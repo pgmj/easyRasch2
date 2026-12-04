@@ -1,0 +1,47 @@
+This is easyRasch2 1.4.0.9011.
+For recent changes type news(package = 'easyRasch2').
+Current release: https://CRAN.R-project.org/package=easyRasch2
+12:13  block 1/30  failed 0  1.8 min
+12:15  block 2/30  failed 0  1.7 min
+12:16  block 3/30  failed 0  1.7 min
+12:18  block 4/30  failed 0  1.7 min
+12:20  block 5/30  failed 0  1.7 min
+12:21  block 6/30  failed 0  1.7 min
+12:23  block 7/30  failed 0  1.7 min
+12:25  block 8/30  failed 0  1.7 min
+12:26  block 9/30  failed 0  1.6 min
+12:28  block 10/30  failed 0  1.7 min
+12:29  block 11/30  failed 0  1.6 min
+12:31  block 12/30  failed 0  1.7 min
+12:33  block 13/30  failed 0  1.7 min
+12:34  block 14/30  failed 0  1.6 min
+12:36  block 15/30  failed 0  1.6 min
+12:38  block 16/30  failed 0  1.7 min
+12:39  block 17/30  failed 0  1.7 min
+12:41  block 18/30  failed 0  1.7 min
+12:43  block 19/30  failed 0  1.7 min
+12:44  block 20/30  failed 0  1.7 min
+12:46  block 21/30  failed 0  1.7 min
+12:48  block 22/30  failed 0  1.7 min
+12:49  block 23/30  failed 0  1.7 min
+12:51  block 24/30  failed 0  1.7 min
+12:53  block 25/30  failed 0  1.7 min
+12:54  block 26/30  failed 0  1.7 min
+12:56  block 27/30  failed 0  1.7 min
+12:58  block 28/30  failed 0  1.7 min
+12:59  block 29/30  failed 0  1.8 min
+13:01  block 30/30  failed 0  1.8 min
+ statistic       test reps   fwer fwer_mcse
+     infit  C_package  300 0.0467    0.0122
+     infit   C_stage4  300 0.0600    0.0137
+     infit ref_stage4  300 0.0500    0.0126
+    outfit  C_package  300 0.0433    0.0118
+    outfit   C_stage4  300 0.0433    0.0118
+    outfit ref_stage4  300 0.0333    0.0104
+ reps b_c_min b_c_mean sec_c_median n_fail
+  300     253      398         98.8      0
+ statistic   cor mean_abs_diff
+     infit 0.997        0.0167
+    outfit 0.997        0.0174
+Pooled MSQ, package vs script: max diff 0
+Pairing with Stage 4: 300 of 300 replicates paired, max |Tbar - Stage 4 Tbar| = 0

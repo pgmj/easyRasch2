@@ -4,55 +4,99 @@
 \alias{RMitemInfitMI}
 \title{Conditional item infit MSQ for multiply imputed data}
 \usage{
-RMitemInfitMI(mids_object, cutoff = NULL, output = "kable", sort)
+RMitemInfitMI(
+  mids_object,
+  cutoff = NULL,
+  p_value = NULL,
+  correction = c("fwer", "fdr_bh", "fdr_by", "none"),
+  alpha = 0.05,
+  output = "kable",
+  sort,
+  statistic = "infit"
+)
 }
 \arguments{
 \item{mids_object}{A \code{mids} object from \code{mice::mice()}. Each completed
-dataset must contain only the item response columns, with no ID or
-grouping variables. Items are scored from 0. Items imputed as
-factors, as the \code{polr} method needs, are converted back to numbers.
-Their levels must be the response codes (\code{"0"}, \code{"1"}, ...).}
+dataset must contain only the item response columns, with no ID,
+grouping or auxiliary variables. Items are scored from 0. Items
+imputed as factors, as the \code{polr} method needs, are converted back to
+numbers. Their levels must be the response codes (\code{"0"}, \code{"1"}, ...).}
 
-\item{cutoff}{Optional. Default \code{NULL} (no cutoff applied). Can be:
+\item{cutoff}{Optional. Default \code{NULL}, no flagging. Either of:
 \itemize{
-\item The result of \code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} (or \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}):
-its \verb{$item_cutoffs} are used, and the caption reports the
-simulation settings.
-\item The \verb{$item_cutoffs} data.frame directly: must have columns \code{Item},
-\code{infit_low}, and \code{infit_high}.
-When provided, adds columns \code{Infit_low}, \code{Infit_high}, and \code{Flagged} to
-the result. \code{Flagged} is a character column labelling the misfit
-direction: \code{"overfit"} (pooled infit below the range), \code{"underfit"}
-(above), or \code{""} (within range).
-}}
+\item The full result of \code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} made from the same
+\code{mids_object}. This enables the p-values (see \code{p_value}), and the
+caption reports the number of iterations.
+\item Its \verb{$item_cutoffs} data.frame alone, with columns \code{Item},
+\code{infit_low} and \code{infit_high} (or \code{outfit_low} and \code{outfit_high} with
+\code{statistic = "outfit"}). Items are then flagged against the interval.
+}
 
-\item{output}{Character string controlling the return value. Either
-\code{"kable"} (default) for a formatted \code{knitr::kable()} table, or
-\code{"dataframe"} for the underlying data.frame.}
+A result of \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}} gives an error: its simulations come
+from complete data, which vary less than the pooled statistic, so
+flags against them are too frequent. Either adds the columns
+\code{Infit_low}, \code{Infit_high} and \code{Flagged}. \code{Flagged} gives the direction
+of misfit: \code{"overfit"} (below 1, or below the interval), \code{"underfit"}
+(above) or \code{""} (no misfit).}
 
-\item{sort}{Optional. \code{sort = "infit"} sorts the rows by \code{Infit_MSQ},
-largest first.}
+\item{p_value}{Logical or \code{NULL}. Whether to flag on bootstrap p-values
+computed from the simulated values in \code{cutoff}. \code{NULL} (default) uses
+them whenever \code{cutoff} is the full \code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} result, and
+flags against the interval otherwise. \code{TRUE} without the full result is
+an error. With \code{FALSE}, items are flagged against the interval, and a
+one-time message gives the family-wise error rate that implies, as in
+\code{\link[=RMitemInfit]{RMitemInfit()}}.}
+
+\item{correction}{Character. Correction of the p-values across items
+when they are used: \code{"fwer"} (default, Westfall-Young step-down,
+controls the family-wise error rate), \code{"fdr_bh"} or \code{"fdr_by"}
+(Benjamini-Hochberg or Benjamini-Yekutieli, control the false
+discovery rate), or \code{"none"}.}
+
+\item{alpha}{Numeric in (0, 1). An item is flagged when its corrected
+p-value is below \code{alpha}. Default \code{0.05}. Used only with p-values.}
+
+\item{output}{Character. \code{"kable"} (default) for a \code{knitr::kable()}
+table, or \code{"dataframe"}.}
+
+\item{sort}{Optional. \code{sort = "infit"} (or \code{"outfit"}, matching
+\code{statistic}) sorts the rows by pooled MSQ, largest first. Other values
+leave the order unchanged.}
+
+\item{statistic}{Character. Which conditional fit statistic to report
+and test: \code{"infit"} (default) or \code{"outfit"}. Both come from the same
+\code{iarm::out_infit()} call and the same simulations, and the column
+names, interval, p-values and \code{Flagged} follow the choice. The
+correction is applied across the k items for the chosen statistic.
+Testing both statistics and reporting whichever flags is a family of
+2k tests, larger than either call corrects for.}
 }
 \value{
 \itemize{
-\item If \code{output = "kable"}: a \code{knitr_kable} object (plain text table via
-\code{format = "pipe"}) with columns "Item", "Infit MSQ", "Infit SE",
-"Relative location", and a caption noting the number of imputations and
-complete cases. When \code{cutoff} is provided, columns "Infit low",
-"Infit high", and "Flagged" are also included.
-\item If \code{output = "dataframe"}: a data.frame with columns \code{Item},
-\code{Infit_MSQ}, \code{Infit_SE}, and \code{Relative_location}. When \code{cutoff} is
-provided, columns \code{Infit_low}, \code{Infit_high}, and \code{Flagged} are also
-included (inserted after \code{Infit_SE}, before \code{Relative_location}).
-\code{Flagged} is \code{"overfit"}, \code{"underfit"} or \code{""}.
+\item \code{output = "kable"}: a \code{knitr_kable} table with the columns "Item",
+"Infit MSQ", "Infit SE" and "Relative location", and a caption with
+the number of imputations and the sample size. With \code{cutoff}, also
+"Infit low", "Infit high" and "Flagged", and with p-values "p" and
+"p (adj)".
+\item \code{output = "dataframe"}: a data.frame with the columns \code{Item},
+\code{Infit_MSQ}, \code{Infit_SE} and \code{Relative_location}. With \code{cutoff}, also
+\code{Infit_low}, \code{Infit_high} and \code{Flagged} (after \code{Infit_SE}). With
+p-values, also \code{p_infit} (uncorrected two-sided p) and \code{padj_infit}
+(corrected p), before \code{Flagged}. \code{Flagged} then marks items with
+\code{padj_infit < alpha}, with the direction from \code{Infit_MSQ} relative
+to 1.
 }
+
+With \code{statistic = "outfit"} the columns are named after it:
+\code{Outfit_MSQ}, \code{Outfit_SE}, \code{Outfit_low}, \code{Outfit_high}, \code{p_outfit},
+\code{padj_outfit}.
 }
 \description{
 The counterpart of \code{\link[=RMitemInfit]{RMitemInfit()}} for data imputed with the \pkg{mice}
 package. Computes the conditional infit MSQ in each imputed dataset and
-pools the results with Rubin's rules. Items are flagged against the
-simulated interval, since this function has no p-values yet (see the
-section below).
+pools the results with Rubin's rules. Given the result of
+\code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}}, it also flags misfitting items, by default on a
+bootstrap p-value corrected across items.
 }
 \details{
 For each of the \code{m} imputed datasets, the function:
@@ -60,15 +104,15 @@ For each of the \code{m} imputed datasets, the function:
 \item Fits a Rasch model by CML via \code{psychotools::pcmodel()} (a
 dichotomous item is a 2-category partial credit model), consistent with
 \code{\link{RMitemInfit}} and the rest of the package.
-\item Computes conditional infit MSQ and its standard error via
-\code{iarm::out_infit()}.
+\item Computes conditional infit and outfit MSQ and their standard
+errors via \code{iarm::out_infit()}.
 \item Computes item locations (mean of the grand-mean-centred CML
 Andrich thresholds) and the mean WLE person location.
 }
 
 The per-imputation estimates are then pooled using Rubin's rules:
 \describe{
-\item{Pooled MSQ}{The mean of the \code{m} infit MSQ point estimates.}
+\item{Pooled MSQ}{The mean of the \code{m} MSQ point estimates.}
 \item{Within-imputation variance}{The mean of the \code{m} squared standard
 errors.}
 \item{Between-imputation variance}{The sample variance of the \code{m} point
@@ -80,14 +124,29 @@ estimates.}
 Relative item location is the mean of per-imputation relative locations
 (item location minus sample mean person location).
 
+\strong{Bootstrap p-values.} The pooled MSQ of each item is compared with the
+pooled MSQ of the simulated datasets in \code{cutoff$results}, which
+\code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} imputed again with the same settings. The test
+statistic, the two-sided p and the corrections are those of
+\code{\link[=RMitemInfit]{RMitemInfit()}}. The uncorrected p can be no smaller than
+\code{1 / (B + 1)} for B simulated datasets. In simulations (see
+\code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}}) the Westfall-Young corrected p-values held the
+family-wise error rate at 5\% for infit and outfit with \code{pmm}
+imputation.
+
+The decisions need not agree with those on the complete data. The
+imputed values add noise to the pooled statistic, so with missing data
+the test has less power than with complete data, and the items it flags
+in a given dataset can differ from those a test on the complete data
+would flag.
+
 \strong{Caveat on the pooled SE.} The within-imputation variance is the
-squared conditional infit SE from \code{iarm::out_infit()}. Müller (2020)
+squared conditional SE from \code{iarm::out_infit()}. Müller (2020)
 showed that this asymptotic SE is an unreliable measure of uncertainty
 for the conditional infit statistic, and Rubin's pooled SE inherits that
-limitation. Read the \code{Infit_SE} column as a rough indication of the
+limitation. Read the SE column as a rough indication of the
 variability between imputations, not as a standard error for
-inference. For item misfit decisions, prefer the simulation-based
-cutoffs from \code{\link{RMitemInfitCutoffMI}}.
+inference. For item misfit decisions, use the p-values.
 
 Imputed datasets in which the model cannot be fitted are dropped with a
 warning. So are imputed datasets in which an item lacks its lowest or a
@@ -102,15 +161,13 @@ imputations must succeed to estimate the between-imputation variance.
 The \pkg{mice} and \pkg{iarm} packages must be installed (they are in
 Suggests).
 }
-\section{Flagging differs from the complete-data function}{
+\section{Cutoff objects from earlier versions}{
 
-\code{\link{RMitemInfit}} flags on the Westfall-Young corrected p-value by
-default. This function has no p-value path and flags against the interval,
-so the two are not directly comparable. Combining bootstrap p-values across
-imputations is planned but needs calibration of its own, since Johansson
-(2026) studied complete data. Until then \code{\link{RMitemInfitCutoffMI}}
-keeps \code{hdci_width = 0.999}, a width suited to a decision rule, and the
-family-wise error rate of that rule is \code{1 - 0.999^k} over \code{k} items.
+Before easyRasch2 1.5.0, \code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} stacked complete-data
+simulations from each imputed dataset. Those simulations are too narrow
+for the pooled statistic, so such an object gives no p-values: items are
+flagged against its interval, with a message. Rerun
+\code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}} for p-values.
 }
 
 \examples{
@@ -118,33 +175,28 @@ family-wise error rate of that rule is \code{1 - 0.999^k} over \code{k} items.
 if (requireNamespace("mice", quietly = TRUE) &&
     requireNamespace("iarm", quietly = TRUE) &&
     requireNamespace("ggdist", quietly = TRUE)) {
-  # Create example data with ~10\% MCAR missingness
+  # Example data with about 10\% of responses missing completely at random
   set.seed(42)
   mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
   mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
   sim_data <- as.data.frame(mat)
   colnames(sim_data) <- paste0("Item", 1:8)
 
-  # mice's ordinal method (`polr`) requires the items to be ordered
-  # factors, so code them as such before imputing. RMitemInfitMI()
-  # converts the completed factors back to numeric internally.
-  sim_data[] <- lapply(sim_data, function(x) factor(x, ordered = TRUE))
-
-  # Impute (use more imputations, e.g. m = 5+, in real analyses)
-  imp <- mice::mice(sim_data, m = 2, method = "polr", seed = 123,
+  # Impute (use m = 5 or more in real analyses)
+  imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
                     printFlag = FALSE)
 
   # Pooled infit table (no cutoffs)
   RMitemInfitMI(imp)
 
-  # With simulation-based cutoffs (use far more iterations in real
-  # analyses, see RMitemInfitCutoffMI())
-  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 50, parallel = FALSE,
-                                seed = 42)
+  # Corrected p-values (use the default 400 iterations in real analyses)
+  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+                                   seed = 42)
   RMitemInfitMI(imp, cutoff = cutoff_mi)
 
-  # As data.frame
-  df <- RMitemInfitMI(imp, cutoff = cutoff_mi, output = "dataframe")
+  # Outfit, as data.frame
+  RMitemInfitMI(imp, cutoff = cutoff_mi, statistic = "outfit",
+                output = "dataframe")
 }
 }
 }

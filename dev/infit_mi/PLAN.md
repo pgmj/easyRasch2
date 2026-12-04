@@ -287,6 +287,39 @@ follows the package commit.
    4.5 min per test on one core for 9 to 20 items. Help page gets run-time
    examples (draft text in the implementation section).
 
+7. **Implementation details (user, 2026-12-04, before coding):**
+   - `RMitemInfitMI()` **errors** on a complete-data `RMitemInfitCutoff()`
+     object, mirroring `RMitemInfit()`'s refusal of an MI object. Comparing
+     the pooled infit with a complete-data null is Option A (Stage 2: FWER
+     12-18%).
+   - `Infit_SE` (Rubin's pooled SE) **stays**. With `statistic = "outfit"`
+     it becomes `Outfit_SE`, from iarm's `Outfit.se`.
+   - The pooled null values in `$results` stay **unrounded**, as Stage 4
+     calibrated them.
+   - `statistic = "outfit"` is optional; the default stays `"infit"`.
+   - Failed replicates are reported in the caption with `.attrition_clause()`,
+     as `RMitemInfitCutoff()` does, not with `.notify_dropped_resamples()`,
+     whose message is about bootstrap resamples. The object also keeps a
+     table of failure reasons (validation, mice, fit).
+
+8. **No auxiliary variables (user, 2026-12-04).** The package keeps refusing
+   non-item columns in the mids object. Option C reads the mice settings
+   from the mids, and jamovi `iteminfitmi` currently imputes with `auxVars`
+   and then strips them with `complete(action = "long")` +
+   `mice::as.mids()` on the items. Checked: that round trip leaves
+   `iteration = 0`, mice's default `method` (not the analyst's) and an
+   items-only `predictorMatrix`, so an Option C null built from it would
+   re-impute with no iterations and a different model, silently. Hence:
+   - **Guard:** `RMitemInfitCutoffMI()` stops on a mids with
+     `iteration == 0`, saying the null needs the mice settings of the
+     imputation that was analysed.
+   - **jamovi:** remove `auxVars` from `iteminfitmi` when the module is
+     updated to the Option C package version (ask first, package boundary),
+     and pass the mids object directly, no round trip.
+   - Auxiliary support (an `items` argument, resampling whole respondents
+     with their auxiliary values and mask row) would need its own
+     calibration and is not planned.
+
 ## Log
 
 - 2026-11-28: Stage 1 script written, `dev/infit_mi/stage1_null_shift.R`
@@ -752,3 +785,93 @@ before anything is cited. Not verified, not fetched.
   failures) and passes on the new; `test-infit_mi.R` passes in full with
   NOT_CRAN=true. One-line NEWS bug-fix bullet. Item cutoffs unchanged
   (they use the marginals).
+- 2026-12-04: **Option C implemented** (user go-ahead, decisions 7 and 8).
+  `RMitemInfitCutoffMI()` rewritten: `.run_mi_pipeline_replicate()` is
+  Stage 4's `pipeline_null()` per iteration (random completed dataset ->
+  `.wle_theta_pool()` -> resampled WLE -> category validation as
+  `RMitemInfitCutoff()` -> `mids$where` -> `mice()` with `m`, `method`,
+  `predictorMatrix`, `visitSequence`, `blocks`, `post`, `maxit =
+  iteration` -> pooled infit/outfit over >= 2 fitted imputations), with
+  sequential and mirai runners as in `RMitemInfitCutoff()`. One change from
+  Stage 4: the category check uses the chosen generating model's category
+  counts, not the first one's (identical when all completed datasets have
+  the same categories). **Checked against Stage 4:** same mids, same seed,
+  6 iterations, `pipeline_null()` and the package give identical pooled
+  infit and outfit (max |diff| 0), and parallel equals sequential. New
+  object: `$results` (iteration, Item, InfitMSQ, OutfitMSQ, pooled,
+  unrounded), `failures` (validation, mice, fit), `n_imputations`,
+  `maxit`, `imputation_method`, `null = "pipeline"`. Dropped:
+  `imputation` column, `iterations_per_imputation`,
+  `actual_iterations_per_imputation`. Guard on `iteration == 0`.
+  `RMitemInfitMI()`: arguments `mids_object, cutoff, p_value, correction,
+  alpha, output, sort, statistic` (positional `output` breaks), columns as
+  `RMitemInfit()` plus the SE column (`Infit_SE`/`Outfit_SE`), errors on a
+  complete-data cutoff, legacy stacked objects (no `null` field) flag on
+  the interval with a once-per-session message. Also, separately (user):
+  `RMitemInfitCutoff()` no longer rounds simulated values to 3 decimals.
+  NEWS, vignette note (text only, no re-knit needed), tests rewritten in
+  `test-infit_mi.R` (structure, items together, unrounded, seed,
+  parallel = sequential, guard, p-value columns and flags, outfit, CD
+  refusal, legacy fallback, p_value = TRUE needs full object, captions).
+  Not done: null-uniformity smoke test (the calibration is Stage 4, too
+  slow for testthat), re-timing the run-time section on the host, the
+  rasch_book chapter link in both help pages, jamovi (ask first).
+- 2026-12-04: **Dev qmd updated** (user): Purpose now describes the pre-1.5.0
+  stacked null as past behaviour, new section "Implementation in the
+  package" (reproduction check, design choices, no auxiliary variables and
+  the jamovi `as.mids()` round trip), header comment lists the three MI
+  references with DOIs (PDFs requested from the user). New
+  `impl_check.R` -> `impl_check.rds` (tracked): Stage 4's
+  `pipeline_null()` vs the package, phq9 and dich20 at n = 250, 8
+  replicates, max |diff| 0 for infit and outfit, parallel = sequential.
+  Rendered to Typst PDF. The TODO on a Stage 2 figure stays open.
+- 2026-12-04: **Stage 2 figure added to the dev qmd** (user), closing its
+  TODO. Familywise error by cell (8 rows: item set x n x method), option
+  (reference, A, B median, B twice the median) and statistic (facets),
+  95% Monte Carlo bars, Okabe-Ito four-colour set (reference blue as in the
+  Option C figure, low-contrast #56B4E9 on B median) plus line type and
+  shape, checked in colour and greyscale. New text below it reports the
+  two results only the log had: outfit on dich20 is not inflated under A
+  (familywise 0.8-2.2% vs reference 1.6-2.2%, though A's per-item rate is
+  5.0-5.5% vs 3.0-3.2%), and the dich20 infit reference is at 1.0-3.2%.
+  Both computed inline from stage2_summary.rds. Not investigated.
+- 2026-12-04: **Host timing of the implemented function** (user):
+  `RMitemInfitCutoffMI()` defaults (400 iterations, sequential) on phq9
+  (n = 600, 9 items, 25% MCAR, mice pmm defaults m = 5, maxit = 5): 137 s
+  elapsed, about 2.3 min. In line with the help page (study script: 1.5 min
+  at n = 250, 2 min at n = 500), so the run-time section stands.
+- 2026-12-04: **MI references read and cited in the dev qmd** (PDFs in
+  articles/imputation/, Vovk & Wang as arXiv v5). Schomaker & Heumann (2018):
+  Option C has the structure of their "Boot MI" (resample, impute m times,
+  average within resample), valid for intervals; their "Boot MI (PS)"
+  (pooling B x m single-imputation estimates) is too wide. Their "MI Boot
+  (PS)" resembles Option A and was valid for intervals. The qmd gives a
+  likely reason A fails for infit (the null hardly depends on the
+  generating parameters, so stacking does not widen it), marked as not
+  tested. Eekhout et al. (2017): Option B median is their median P rule.
+  Its error control rests on the per-imputation tests (bound from an MVN
+  assumption on probit-scale p-values, van de Wiel et al. 2009, not read).
+  Vovk & Wang (2020), after Rüger: K/ceil(K/2) times the median, so at most
+  twice the median, is a valid p-value under any dependence if each p is
+  valid. Stage 2's single-dataset per-item rates (11.5-14.9% vs 3.3-5.1%)
+  show they are not, which explains B's failure. Narrative citations
+  rewritten as "Name [@key]" (the numeric style printed full author lists).
+- 2026-12-04, code review (dev/code-review/infit-mi-option-c.md). IM1: the
+  re-imputation now repeats all stored mice settings (formulas, blots,
+  ignore, extra call arguments such as donors). IM2: Stage 4 passed the
+  replicate seed to mice(), which reset the stream and reused the uniforms
+  that drew the data. The package now draws a separate mice seed, so its
+  values differ from Stage 4. impl_check.R compares with Stage 4 both as run
+  (max infit diff 0.10) and with the one-line change (diff 0). IM4: cutoff
+  stores n_missing, RMitemInfitMI() warns on a mismatched imputation. IM5:
+  captions name the failure reasons. IM3 by design (jmv). IM6 doc only.
+  Stage 4b (stage4b_recal.R): phq9 n = 250 MCAR, 300 reps, B = 400, through
+  RMitemInfitCutoffMI() + RMitemInfitMI() themselves, paired with Stage 4.
+  Smoke passed in the container. Host run pending (about 1 h, 10 workers).
+  The qmd implementation section says what the check is for, the result
+  goes in once stage4b_summary.rds exists.
+- 2026-12-04, Stage 4b done on host (300 reps, 0 failed, 98.8 s median per
+  rep). FWER infit: package 4.7%, Stage 4 as run 6.0%, complete-data ref
+  5.0%. Outfit: 4.3%, 4.3%, 3.3%. Observed pooled stats identical to Stage 4
+  (max diff 0), per-item p cor 0.997. Calibration holds for the package.
+  Result added to qmd sec-impl, PDF re-rendered.

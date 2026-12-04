@@ -20,7 +20,7 @@
       RMitemInfitMI(imp, cutoff = "abc")
     Condition
       Error:
-      ! `cutoff` must be NULL, the return value of RMitemInfitCutoff() / RMitemInfitCutoffMI(), or its $item_cutoffs data.frame.
+      ! `cutoff` must be NULL, the return value of RMitemInfitCutoffMI(), or its $item_cutoffs data.frame.
 
 ---
 

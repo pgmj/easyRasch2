@@ -414,8 +414,8 @@ run_single_infit_sim <- function(seed, data_list) {
 
       data.frame(
         Item = data_list$item_names,
-        InfitMSQ = round(cfit$Infit, 3),
-        OutfitMSQ = round(cfit$Outfit, 3),
+        InfitMSQ = as.numeric(cfit$Infit),
+        OutfitMSQ = as.numeric(cfit$Outfit),
         stringsAsFactors = FALSE,
         row.names = NULL
       )

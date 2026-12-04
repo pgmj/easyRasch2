@@ -54,6 +54,7 @@ dev/infit_mi/stage3a_reps*.rds
 dev/infit_mi/stage3b_reps*.rds
 dev/infit_mi/stage3c_reps*.rds
 dev/infit_mi/stage4_reps*.rds
+dev/infit_mi/stage4b_reps*.rds
 dev/**/*smoke*.rds
 dev/**/render*.log
 tests/testthat/_problems/

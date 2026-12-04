@@ -2,115 +2,166 @@
 % Please edit documentation in R/infit_cutoff_mi.R
 \name{RMitemInfitCutoffMI}
 \alias{RMitemInfitCutoffMI}
-\title{Simulation-based infit MSQ cutoffs for multiply imputed data}
+\title{Simulation-based infit MSQ null for multiply imputed data}
 \usage{
 RMitemInfitCutoffMI(
   mids_object,
-  iterations = 500,
+  iterations = 400,
   parallel = TRUE,
   n_cores = NULL,
   verbose = FALSE,
   seed = NULL,
   cutoff_method = "hdci",
-  hdci_width = 0.999
+  hdci_width = 0.95
 )
 }
 \arguments{
 \item{mids_object}{A \code{mids} object from \code{mice::mice()}. Each completed
-dataset must contain only the item response columns, with no ID or
-grouping variables. Items are scored from 0. Items imputed as
-factors, as the \code{polr} method needs, are converted back to numbers.
-Their levels must be the response codes (\code{"0"}, \code{"1"}, ...).}
+dataset must contain only the item response columns, with no ID,
+grouping or auxiliary variables. Items are scored from 0. Items
+imputed as factors, as the \code{polr} method needs, are converted back to
+numbers. Their levels must be the response codes (\code{"0"}, \code{"1"}, ...).
+The object must come from a \code{mice()} run with at least one iteration,
+since its settings are reused (see Details).}
 
-\item{iterations}{Integer. Total number of simulated datasets across all
-imputations, split about evenly between the \code{m} imputed datasets, so
-at least \code{m}.
-Default \code{500}. See the section on interval width.}
+\item{iterations}{Integer. Number of simulated datasets, each imputed
+\code{m} times and pooled. Default \code{400}. See the section on run time.}
 
-\item{parallel}{Logical. Run the simulations within each imputed
-dataset in parallel via \pkg{mirai}. Default \code{TRUE}. Passed to
-\code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}.}
+\item{parallel}{Logical. Run the iterations in parallel via \pkg{mirai}.
+Default \code{TRUE}.}
 
-\item{n_cores}{Integer or \code{NULL}. Number of parallel workers. Passed to
-\code{\link{RMitemInfitCutoff}}.}
+\item{n_cores}{Integer or \code{NULL}. Number of parallel workers. When
+\code{NULL}, \code{getOption("mc.cores")} is used, and without it the function
+runs sequentially with a warning.}
 
-\item{verbose}{Logical. Show progress messages (default \code{FALSE}).}
+\item{verbose}{Logical. Show a progress bar. Default \code{FALSE}.}
 
-\item{seed}{Integer or \code{NULL}. Random seed for reproducibility, from
-which a seed for each imputation is derived. See
+\item{seed}{Integer or \code{NULL}. Random seed for reproducibility. See
 \link{easyRasch2-reproducibility} for what this guarantees and how it
 interacts with \code{parallel}.}
 
 \item{cutoff_method}{Character. How the interval per item is computed
-from the stacked simulations: \code{"hdci"} (default), the highest-density
-continuous interval from \code{ggdist::hdci()} (needs \pkg{ggdist}), or
-\code{"quantile"}, the 2.5th to 97.5th percentiles.}
+from the simulated pooled values: \code{"hdci"} (default), the
+highest-density continuous interval from \code{ggdist::hdci()} (needs
+\pkg{ggdist}), or \code{"quantile"}, the 2.5th to 97.5th percentiles.}
 
 \item{hdci_width}{Numeric. Width of the interval with
-\code{cutoff_method = "hdci"}. Default \code{0.999}, see the section on interval
-width. Ignored with \code{"quantile"}.}
+\code{cutoff_method = "hdci"}. Default \code{0.95}, as in \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}.
+Ignored with \code{"quantile"}.}
 }
 \value{
 A list like that of \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}, which
 \code{\link[=RMitemInfitMI]{RMitemInfitMI()}} and \code{\link[=RMitemInfitPlot]{RMitemInfitPlot()}} accept, with:
 \describe{
-\item{\code{results}}{data.frame with the columns \code{iteration},
-\code{imputation}, \code{Item}, \code{InfitMSQ} and \code{OutfitMSQ}, the stacked
-simulations from all imputed datasets. \code{iteration} is numbered within
-each imputation, so \code{imputation} and \code{iteration} together identify
-one simulated dataset.}
-\item{\code{item_cutoffs}}{data.frame with per-item cutoff summaries: \code{Item},
-\code{infit_low}, \code{infit_high}, \code{outfit_low}, \code{outfit_high}. Computed from
-the stacked distribution.}
-\item{\code{actual_iterations}}{Total number of successful iterations across
-all imputations.}
-\item{\code{requested_iterations}}{The \code{iterations} requested.}
+\item{\code{results}}{data.frame with the columns \code{iteration}, \code{Item},
+\code{InfitMSQ} and \code{OutfitMSQ}, one row per item and simulated dataset.
+The values are pooled: the mean over the \code{m} imputations of that
+simulated dataset.}
+\item{\code{item_cutoffs}}{data.frame with the interval per item: \code{Item},
+\code{infit_low}, \code{infit_high}, \code{outfit_low}, \code{outfit_high}, computed by
+\code{cutoff_method}.}
+\item{\code{actual_iterations}}{Number of simulated datasets that could be
+used, the number to report.}
+\item{\code{requested_iterations}}{The \code{iterations} argument.}
+\item{\code{failures}}{Named integer vector: how many iterations were lost
+because a simulated item lacked a response category
+(\code{validation}), because \code{mice()} failed (\code{mice}), or because fewer
+than two imputations could be fitted (\code{fit}). \code{fit} includes
+imputed datasets in which an item lacks a category, which can happen
+when the deleted cells held all of an item's responses in that
+category.}
 \item{\code{sample_n}}{Number of rows (respondents) per imputed dataset.}
 \item{\code{sample_n_total}, \code{sample_has_na}}{As in \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}:
 \code{sample_n} and \code{FALSE}, since imputed datasets drop no one.}
-\item{\code{sample_summary}}{Summary statistics of estimated person parameters
-from the first imputed dataset.}
-\item{\code{item_names}}{Character vector of item names.}
-\item{\code{cutoff_method}}{The method used to compute cutoffs.}
-\item{\code{hdci_width}}{The HDCI width used.}
-\item{\code{n_imputations}}{Number of imputed datasets used.}
-\item{\code{iterations_per_imputation}}{Integer vector of requested iterations
-per imputed dataset.}
-\item{\code{actual_iterations_per_imputation}}{Integer vector of successful
-iterations per imputed dataset.}
-\item{\code{dgp}}{\code{"resample"}, the data-generating process used in each
-imputed dataset.}
+\item{\code{sample_summary}}{Summary of the WLE person locations in the
+first completed dataset.}
+\item{\code{item_names}}{Item names.}
+\item{\code{cutoff_method}}{\code{"hdci"} or \code{"quantile"}.}
+\item{\code{hdci_width}}{The HDCI width (used only with \code{"hdci"}).}
+\item{\code{n_imputations}}{\code{m}, the number of imputations per simulated
+dataset.}
+\item{\code{maxit}}{Number of \pkg{mice} iterations per imputation, taken
+from \code{mids_object}.}
+\item{\code{imputation_method}}{The \pkg{mice} method per item.}
+\item{\code{n_missing}}{Number of missing responses per item in
+\code{mids_object}, the pattern the null was simulated with.}
+\item{\code{null}}{\code{"pipeline"}: the values are pooled over re-imputed
+simulated datasets. Objects made before easyRasch2 1.5.0 lack it.}
+\item{\code{dgp}}{\code{"resample"}.}
 }
 }
 \description{
 The counterpart of \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}} for data imputed with the
-\pkg{mice} package. Runs the simulations in each imputed dataset and
-stacks them, so that the interval per item reflects both sampling
-variability and the uncertainty from imputation. The result is used by
-\code{\link[=RMitemInfitMI]{RMitemInfitMI()}}.
+\pkg{mice} package. Each iteration repeats the whole analysis: it
+simulates a dataset from the fitted Rasch model, deletes the cells that
+are missing in the real data, imputes it again with the same \pkg{mice}
+settings and pools infit and outfit over the imputations. The pooled
+values form the null distribution of the pooled statistic, imputation
+included, which \code{\link[=RMitemInfitMI]{RMitemInfitMI()}} uses for corrected p-values.
 }
 \details{
-Each of the \code{m} imputed datasets is completed with \code{mice::complete()} and
-passed to \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}, with \code{ceiling(iterations / m)} or
-\code{floor(iterations / m)} iterations each. The simulations from all
-imputations are stacked, and the interval per item is computed from the
-stack.
-
-Imputed datasets in which the model cannot be fitted are dropped with a
-warning. If all imputations fail, the function stops with an error.
-
-The \pkg{mice} package must be installed (it is in Suggests).
+Each iteration does what the analysis did:
+\enumerate{
+\item Picks one of the \code{m} completed datasets at random, takes its CML
+item thresholds and WLE person locations, and simulates a complete
+dataset of the same size by resampling the locations, as
+\code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}} does. A simulated dataset in which an item
+lacks a response category is discarded.
+\item Sets the cells that were missing in the real data
+(\code{mids_object$where}) to \code{NA}.
+\item Imputes it with \code{mice::mice()}, using the settings stored in
+\code{mids_object}: \code{m}, \code{method}, \code{predictorMatrix} (or \code{formulas}),
+\code{visitSequence}, \code{blocks}, \code{post}, \code{blots}, \code{ignore}, and its number
+of iterations as \code{maxit}. Arguments passed on to the imputation
+methods, such as \code{donors = 3}, are taken from the \code{mice()} call
+stored in the object and evaluated where \code{RMitemInfitCutoffMI()} is
+called. For an object continued with \code{mice::mice.mids()}, only the
+arguments of the last call are stored, and only those are reused.
+\item Computes the conditional infit and outfit MSQ in each completed
+dataset and averages them over the imputations, as
+\code{\link[=RMitemInfitMI]{RMitemInfitMI()}} does with the real data.
 }
-\section{Interval width under multiple imputation}{
 
-\code{hdci_width} defaults to \code{0.999} here, not to the \code{0.95} of
-\code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}. \code{\link[=RMitemInfitMI]{RMitemInfitMI()}} has no corrected p-value yet, so
-under imputation the interval is still the decision rule, and it keeps a
-width chosen for that. Its family-wise error rate is \code{1 - 0.999^k} over
-\code{k} items. An interval this wide needs roughly 5000 iterations in all
-before it reaches its stated width (Johansson, 2026). Combining bootstrap
-p-values across imputations is planned but needs its own calibration,
-since Johansson (2026) covers complete data only.
+Imputation changes the pooled statistic: it varies more than infit on
+complete data, and the imputation model can move it. A null simulated
+from complete data, or one simulated within each completed dataset, has
+neither property, and its corrected p-values reject too often. The
+rebuilt null carries both. In simulations with \code{pmm}, \code{m = 5} and 25\%
+missing responses, missing completely at random or at random given a
+fully observed item, the family-wise error rate of the Westfall-Young
+corrected p-values in \code{\link[=RMitemInfitMI]{RMitemInfitMI()}} was at the nominal 5\%, for infit
+and for outfit. Other imputation methods were not checked for error
+rates, nor were stronger missing-at-random mechanisms or missingness
+that depends on the missing values themselves.
+
+The missingness pattern is reused as it is, so in every simulated
+dataset the same respondents miss the same items, whatever their
+simulated responses. Auxiliary variables in the imputation model are not
+supported, since the null would have to simulate them too.
+
+The \pkg{mice} and \pkg{iarm} packages must be installed (they are in
+Suggests).
+}
+\section{Run time}{
+
+Each iteration imputes a simulated dataset \code{m} times and fits the model
+to every completed dataset, so the run time is roughly \code{iterations}
+times one call to \code{mice()} plus \code{m} model fits. Most of it is \code{mice()},
+whose cost grows faster than the number of items and slowly with the
+number of respondents. In the simulations above, the default 400
+iterations took about 1.5 minutes on one core for 9 items with four
+categories and 250 respondents, about 2 minutes for 500 respondents,
+and about 4.5 minutes for 20 dichotomous items and 250 respondents
+(\code{pmm}, \code{m = 5}, \code{maxit = 5}). \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}} takes seconds for
+the same data. The time drops with the number of parallel workers. A
+predictor matrix from \code{mice::quickpred()} makes each \code{mice()} call
+cheaper on long scales, and the null uses whatever imputation model
+\code{mids_object} holds.
+
+Fewer iterations (100 to 200) kept the error rate in the simulations,
+but give p-values that vary more between seeds. Use them to explore,
+and the default or more before reporting, in particular when an item's
+p-value is close to \code{alpha}.
 }
 
 \examples{
@@ -118,29 +169,24 @@ since Johansson (2026) covers complete data only.
 if (requireNamespace("mice", quietly = TRUE) &&
     requireNamespace("iarm", quietly = TRUE) &&
     requireNamespace("ggdist", quietly = TRUE)) {
-  # Create example data with ~10\% MCAR missingness
+  # Example data with about 10\% of responses missing completely at random
   set.seed(42)
   mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
   mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
   sim_data <- as.data.frame(mat)
   colnames(sim_data) <- paste0("Item", 1:8)
 
-  # mice's ordinal method (`polr`) requires the items to be ordered
-  # factors, so code them as such before imputing. RMitemInfitCutoffMI()
-  # converts the completed factors back to numeric internally.
-  sim_data[] <- lapply(sim_data, function(x) factor(x, ordered = TRUE))
-
-  # Impute (use more imputations, e.g. m = 5+, in real analyses)
-  imp <- mice::mice(sim_data, m = 2, method = "polr", seed = 123,
+  # Impute (use m = 5 or more in real analyses)
+  imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
                     printFlag = FALSE)
 
-  # Simulation-based cutoffs across imputations (use far more
-  # iterations in real analyses, see the section on interval width)
-  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 50, parallel = FALSE,
-                                seed = 42)
+  # Null of the pooled statistic. Each iteration runs mice() once, so
+  # this is slow. Use the default 400 iterations in real analyses.
+  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+                                   seed = 42)
   cutoff_mi$item_cutoffs
 
-  # Use with RMitemInfitMI()
+  # Corrected p-values with RMitemInfitMI()
   RMitemInfitMI(imp, cutoff = cutoff_mi)
 }
 }

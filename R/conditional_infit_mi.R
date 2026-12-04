@@ -2,42 +2,73 @@
 #'
 #' The counterpart of [RMitemInfit()] for data imputed with the \pkg{mice}
 #' package. Computes the conditional infit MSQ in each imputed dataset and
-#' pools the results with Rubin's rules. Items are flagged against the
-#' simulated interval, since this function has no p-values yet (see the
-#' section below).
+#' pools the results with Rubin's rules. Given the result of
+#' [RMitemInfitCutoffMI()], it also flags misfitting items, by default on a
+#' bootstrap p-value corrected across items.
 #'
 #' @param mids_object A `mids` object from `mice::mice()`. Each completed
-#'   dataset must contain only the item response columns, with no ID or
-#'   grouping variables. Items are scored from 0. Items imputed as
-#'   factors, as the `polr` method needs, are converted back to numbers.
-#'   Their levels must be the response codes (`"0"`, `"1"`, ...).
-#' @param cutoff Optional. Default `NULL` (no cutoff applied). Can be:
-#'   * The result of [RMitemInfitCutoffMI()] (or [RMitemInfitCutoff()]):
-#'     its `$item_cutoffs` are used, and the caption reports the
-#'     simulation settings.
-#'   * The `$item_cutoffs` data.frame directly: must have columns `Item`,
-#'     `infit_low`, and `infit_high`.
-#'   When provided, adds columns `Infit_low`, `Infit_high`, and `Flagged` to
-#'   the result. `Flagged` is a character column labelling the misfit
-#'   direction: `"overfit"` (pooled infit below the range), `"underfit"`
-#'   (above), or `""` (within range).
-#' @param output Character string controlling the return value. Either
-#'   `"kable"` (default) for a formatted `knitr::kable()` table, or
-#'   `"dataframe"` for the underlying data.frame.
-#' @param sort Optional. `sort = "infit"` sorts the rows by `Infit_MSQ`,
-#'   largest first.
+#'   dataset must contain only the item response columns, with no ID,
+#'   grouping or auxiliary variables. Items are scored from 0. Items
+#'   imputed as factors, as the `polr` method needs, are converted back to
+#'   numbers. Their levels must be the response codes (`"0"`, `"1"`, ...).
+#' @param cutoff Optional. Default `NULL`, no flagging. Either of:
+#'   * The full result of [RMitemInfitCutoffMI()] made from the same
+#'     `mids_object`. This enables the p-values (see `p_value`), and the
+#'     caption reports the number of iterations.
+#'   * Its `$item_cutoffs` data.frame alone, with columns `Item`,
+#'     `infit_low` and `infit_high` (or `outfit_low` and `outfit_high` with
+#'     `statistic = "outfit"`). Items are then flagged against the interval.
+#'
+#'   A result of [RMitemInfitCutoff()] gives an error: its simulations come
+#'   from complete data, which vary less than the pooled statistic, so
+#'   flags against them are too frequent. Either adds the columns
+#'   `Infit_low`, `Infit_high` and `Flagged`. `Flagged` gives the direction
+#'   of misfit: `"overfit"` (below 1, or below the interval), `"underfit"`
+#'   (above) or `""` (no misfit).
+#' @param p_value Logical or `NULL`. Whether to flag on bootstrap p-values
+#'   computed from the simulated values in `cutoff`. `NULL` (default) uses
+#'   them whenever `cutoff` is the full [RMitemInfitCutoffMI()] result, and
+#'   flags against the interval otherwise. `TRUE` without the full result is
+#'   an error. With `FALSE`, items are flagged against the interval, and a
+#'   one-time message gives the family-wise error rate that implies, as in
+#'   [RMitemInfit()].
+#' @param correction Character. Correction of the p-values across items
+#'   when they are used: `"fwer"` (default, Westfall-Young step-down,
+#'   controls the family-wise error rate), `"fdr_bh"` or `"fdr_by"`
+#'   (Benjamini-Hochberg or Benjamini-Yekutieli, control the false
+#'   discovery rate), or `"none"`.
+#' @param alpha Numeric in (0, 1). An item is flagged when its corrected
+#'   p-value is below `alpha`. Default `0.05`. Used only with p-values.
+#' @param output Character. `"kable"` (default) for a `knitr::kable()`
+#'   table, or `"dataframe"`.
+#' @param sort Optional. `sort = "infit"` (or `"outfit"`, matching
+#'   `statistic`) sorts the rows by pooled MSQ, largest first. Other values
+#'   leave the order unchanged.
+#' @param statistic Character. Which conditional fit statistic to report
+#'   and test: `"infit"` (default) or `"outfit"`. Both come from the same
+#'   `iarm::out_infit()` call and the same simulations, and the column
+#'   names, interval, p-values and `Flagged` follow the choice. The
+#'   correction is applied across the k items for the chosen statistic.
+#'   Testing both statistics and reporting whichever flags is a family of
+#'   2k tests, larger than either call corrects for.
 #'
 #' @return
-#' * If `output = "kable"`: a `knitr_kable` object (plain text table via
-#'   `format = "pipe"`) with columns "Item", "Infit MSQ", "Infit SE",
-#'   "Relative location", and a caption noting the number of imputations and
-#'   complete cases. When `cutoff` is provided, columns "Infit low",
-#'   "Infit high", and "Flagged" are also included.
-#' * If `output = "dataframe"`: a data.frame with columns `Item`,
-#'   `Infit_MSQ`, `Infit_SE`, and `Relative_location`. When `cutoff` is
-#'   provided, columns `Infit_low`, `Infit_high`, and `Flagged` are also
-#'   included (inserted after `Infit_SE`, before `Relative_location`).
-#'   `Flagged` is `"overfit"`, `"underfit"` or `""`.
+#' * `output = "kable"`: a `knitr_kable` table with the columns "Item",
+#'   "Infit MSQ", "Infit SE" and "Relative location", and a caption with
+#'   the number of imputations and the sample size. With `cutoff`, also
+#'   "Infit low", "Infit high" and "Flagged", and with p-values "p" and
+#'   "p (adj)".
+#' * `output = "dataframe"`: a data.frame with the columns `Item`,
+#'   `Infit_MSQ`, `Infit_SE` and `Relative_location`. With `cutoff`, also
+#'   `Infit_low`, `Infit_high` and `Flagged` (after `Infit_SE`). With
+#'   p-values, also `p_infit` (uncorrected two-sided p) and `padj_infit`
+#'   (corrected p), before `Flagged`. `Flagged` then marks items with
+#'   `padj_infit < alpha`, with the direction from `Infit_MSQ` relative
+#'   to 1.
+#'
+#' With `statistic = "outfit"` the columns are named after it:
+#' `Outfit_MSQ`, `Outfit_SE`, `Outfit_low`, `Outfit_high`, `p_outfit`,
+#' `padj_outfit`.
 #'
 #' @details
 #' For each of the `m` imputed datasets, the function:
@@ -45,15 +76,15 @@
 #'   \item Fits a Rasch model by CML via `psychotools::pcmodel()` (a
 #'     dichotomous item is a 2-category partial credit model), consistent with
 #'     \code{\link{RMitemInfit}} and the rest of the package.
-#'   \item Computes conditional infit MSQ and its standard error via
-#'     `iarm::out_infit()`.
+#'   \item Computes conditional infit and outfit MSQ and their standard
+#'     errors via `iarm::out_infit()`.
 #'   \item Computes item locations (mean of the grand-mean-centred CML
 #'     Andrich thresholds) and the mean WLE person location.
 #' }
 #'
 #' The per-imputation estimates are then pooled using Rubin's rules:
 #' \describe{
-#'   \item{Pooled MSQ}{The mean of the `m` infit MSQ point estimates.}
+#'   \item{Pooled MSQ}{The mean of the `m` MSQ point estimates.}
 #'   \item{Within-imputation variance}{The mean of the `m` squared standard
 #'     errors.}
 #'   \item{Between-imputation variance}{The sample variance of the `m` point
@@ -65,14 +96,29 @@
 #' Relative item location is the mean of per-imputation relative locations
 #' (item location minus sample mean person location).
 #'
+#' **Bootstrap p-values.** The pooled MSQ of each item is compared with the
+#' pooled MSQ of the simulated datasets in `cutoff$results`, which
+#' [RMitemInfitCutoffMI()] imputed again with the same settings. The test
+#' statistic, the two-sided p and the corrections are those of
+#' [RMitemInfit()]. The uncorrected p can be no smaller than
+#' `1 / (B + 1)` for B simulated datasets. In simulations (see
+#' [RMitemInfitCutoffMI()]) the Westfall-Young corrected p-values held the
+#' family-wise error rate at 5% for infit and outfit with `pmm`
+#' imputation.
+#'
+#' The decisions need not agree with those on the complete data. The
+#' imputed values add noise to the pooled statistic, so with missing data
+#' the test has less power than with complete data, and the items it flags
+#' in a given dataset can differ from those a test on the complete data
+#' would flag.
+#'
 #' \strong{Caveat on the pooled SE.} The within-imputation variance is the
-#' squared conditional infit SE from `iarm::out_infit()`. Müller (2020)
+#' squared conditional SE from `iarm::out_infit()`. Müller (2020)
 #' showed that this asymptotic SE is an unreliable measure of uncertainty
 #' for the conditional infit statistic, and Rubin's pooled SE inherits that
-#' limitation. Read the `Infit_SE` column as a rough indication of the
+#' limitation. Read the SE column as a rough indication of the
 #' variability between imputations, not as a standard error for
-#' inference. For item misfit decisions, prefer the simulation-based
-#' cutoffs from \code{\link{RMitemInfitCutoffMI}}.
+#' inference. For item misfit decisions, use the p-values.
 #'
 #' Imputed datasets in which the model cannot be fitted are dropped with a
 #' warning. So are imputed datasets in which an item lacks its lowest or a
@@ -87,6 +133,13 @@
 #' The \pkg{mice} and \pkg{iarm} packages must be installed (they are in
 #' Suggests).
 #'
+#' @section Cutoff objects from earlier versions:
+#' Before easyRasch2 1.5.0, [RMitemInfitCutoffMI()] stacked complete-data
+#' simulations from each imputed dataset. Those simulations are too narrow
+#' for the pooled statistic, so such an object gives no p-values: items are
+#' flagged against its interval, with a message. Rerun
+#' [RMitemInfitCutoffMI()] for p-values.
+#'
 #' @references
 #' Johansson, M. (2026). Simulation-based cutoffs for conditional item fit in
 #' Rasch models: Iterations, multiplicity correction, and decision stability.
@@ -95,15 +148,6 @@
 #' Müller, M. (2020). Item fit statistics for Rasch analysis: Can we trust
 #' them? *Journal of Statistical Distributions and Applications*, 7(5).
 #' \doi{10.1186/s40488-020-00108-7}
-#'
-#' @section Flagging differs from the complete-data function:
-#' \code{\link{RMitemInfit}} flags on the Westfall-Young corrected p-value by
-#' default. This function has no p-value path and flags against the interval,
-#' so the two are not directly comparable. Combining bootstrap p-values across
-#' imputations is planned but needs calibration of its own, since Johansson
-#' (2026) studied complete data. Until then \code{\link{RMitemInfitCutoffMI}}
-#' keeps `hdci_width = 0.999`, a width suited to a decision rule, and the
-#' family-wise error rate of that rule is `1 - 0.999^k` over `k` items.
 #'
 #' @seealso [RMitemInfitCutoffMI()] for the simulations, [RMitemInfit()]
 #'   for complete data.
@@ -115,37 +159,47 @@
 #' if (requireNamespace("mice", quietly = TRUE) &&
 #'     requireNamespace("iarm", quietly = TRUE) &&
 #'     requireNamespace("ggdist", quietly = TRUE)) {
-#'   # Create example data with ~10% MCAR missingness
+#'   # Example data with about 10% of responses missing completely at random
 #'   set.seed(42)
 #'   mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
 #'   mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
 #'   sim_data <- as.data.frame(mat)
 #'   colnames(sim_data) <- paste0("Item", 1:8)
 #'
-#'   # mice's ordinal method (`polr`) requires the items to be ordered
-#'   # factors, so code them as such before imputing. RMitemInfitMI()
-#'   # converts the completed factors back to numeric internally.
-#'   sim_data[] <- lapply(sim_data, function(x) factor(x, ordered = TRUE))
-#'
-#'   # Impute (use more imputations, e.g. m = 5+, in real analyses)
-#'   imp <- mice::mice(sim_data, m = 2, method = "polr", seed = 123,
+#'   # Impute (use m = 5 or more in real analyses)
+#'   imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
 #'                     printFlag = FALSE)
 #'
 #'   # Pooled infit table (no cutoffs)
 #'   RMitemInfitMI(imp)
 #'
-#'   # With simulation-based cutoffs (use far more iterations in real
-#'   # analyses, see RMitemInfitCutoffMI())
-#'   cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 50, parallel = FALSE,
-#'                                 seed = 42)
+#'   # Corrected p-values (use the default 400 iterations in real analyses)
+#'   cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+#'                                    seed = 42)
 #'   RMitemInfitMI(imp, cutoff = cutoff_mi)
 #'
-#'   # As data.frame
-#'   df <- RMitemInfitMI(imp, cutoff = cutoff_mi, output = "dataframe")
+#'   # Outfit, as data.frame
+#'   RMitemInfitMI(imp, cutoff = cutoff_mi, statistic = "outfit",
+#'                 output = "dataframe")
 #' }
 #' }
-RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
-  # --- Check required packages ------------------------------------------------
+RMitemInfitMI <- function(
+  mids_object,
+  cutoff = NULL,
+  p_value = NULL,
+  correction = c("fwer", "fdr_bh", "fdr_by", "none"),
+  alpha = 0.05,
+  output = "kable",
+  sort,
+  statistic = "infit"
+) {
+  # --- Check arguments and packages ------------------------------------------
+  if (
+    !is.null(p_value) &&
+      (!is.logical(p_value) || length(p_value) != 1L || is.na(p_value))
+  ) {
+    stop("`p_value` must be NULL, TRUE or FALSE.", call. = FALSE)
+  }
   if (!requireNamespace("mice", quietly = TRUE)) {
     stop(
       "Package 'mice' is required for RMitemInfitMI() but is not installed.\n",
@@ -153,7 +207,6 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
       call. = FALSE
     )
   }
-
   if (!requireNamespace("iarm", quietly = TRUE)) {
     stop(
       "Package 'iarm' is required for RMitemInfitMI() but is not installed.\n",
@@ -161,7 +214,6 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
       call. = FALSE
     )
   }
-
   if (!inherits(mids_object, "mids")) {
     stop(
       "`mids_object` must be a 'mids' object as returned by mice::mice().",
@@ -170,34 +222,72 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
   }
 
   output <- match.arg(output, c("kable", "dataframe"))
+  correction <- match.arg(correction)
+  statistic <- match.arg(statistic, c("infit", "outfit"))
+  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
+    stop("`alpha` must be a single number in (0, 1).", call. = FALSE)
+  }
+
+  # Column names follow the reported statistic, as in RMitemInfit().
+  stat_title <- if (statistic == "outfit") "Outfit" else "Infit"
+  msq_col <- paste0(stat_title, "_MSQ")
+  se_col <- paste0(stat_title, "_SE")
+  low_col <- paste0(stat_title, "_low")
+  high_col <- paste0(stat_title, "_high")
+  cut_low <- paste0(statistic, "_low")
+  cut_high <- paste0(statistic, "_high")
+  p_col <- paste0("p_", statistic)
+  padj_col <- paste0("padj_", statistic)
+  sim_col <- paste0(stat_title, "MSQ")
 
   # --- Validate and normalise cutoff ------------------------------------------
   cutoff_n_iter <- NULL
+  cutoff_req_iter <- NULL
   cutoff_method <- NULL
   cutoff_hdci_width <- NULL
-  cutoff_n_imp <- NULL
   cutoff_sample_n <- NULL
+  cutoff_full <- NULL # full pipeline object (carries $results for p-values)
+  cutoff_failures <- NULL
+  legacy_cutoff <- FALSE
   if (!is.null(cutoff)) {
     if (
       is.list(cutoff) &&
         !is.data.frame(cutoff) &&
         "item_cutoffs" %in% names(cutoff)
     ) {
+      # A complete-data null is narrower than the null of the pooled
+      # statistic, so flags against it are too frequent (dev/infit_mi,
+      # Stage 2: family-wise error 12-18% at a nominal 5%).
+      if (is.null(cutoff$n_imputations)) {
+        stop(
+          "`cutoff` is a result of RMitemInfitCutoff(), made from complete ",
+          "data. Its simulations vary less than the pooled statistic, so ",
+          "items would be flagged too often. Use RMitemInfitCutoffMI() on ",
+          "the mids object passed to RMitemInfitMI().",
+          call. = FALSE
+        )
+      }
+      if (identical(cutoff$null, "pipeline")) {
+        cutoff_full <- cutoff
+      } else {
+        legacy_cutoff <- TRUE
+      }
       cutoff_n_iter <- cutoff$actual_iterations
+      cutoff_req_iter <- cutoff$requested_iterations
       cutoff_method <- cutoff$cutoff_method
       cutoff_hdci_width <- cutoff$hdci_width
-      cutoff_n_imp <- cutoff$n_imputations
       cutoff_sample_n <- cutoff$sample_n
+      cutoff_failures <- cutoff$failures
       cutoff <- cutoff$item_cutoffs
     }
     if (!is.data.frame(cutoff)) {
       stop(
-        "`cutoff` must be NULL, the return value of RMitemInfitCutoff() / ",
-        "RMitemInfitCutoffMI(), or its $item_cutoffs data.frame.",
+        "`cutoff` must be NULL, the return value of RMitemInfitCutoffMI(), ",
+        "or its $item_cutoffs data.frame.",
         call. = FALSE
       )
     }
-    required_cols <- c("Item", "infit_low", "infit_high")
+    required_cols <- c("Item", cut_low, cut_high)
     missing_cols <- setdiff(required_cols, names(cutoff))
     if (length(missing_cols) > 0L) {
       stop(
@@ -209,6 +299,50 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
     }
   }
 
+  # --- Resolve p_value --------------------------------------------------------
+  have_sims <- !is.null(cutoff_full) && !is.null(cutoff_full$results)
+  if (is.null(p_value)) {
+    p_value <- have_sims
+  }
+  if (p_value) {
+    if (!have_sims) {
+      stop(
+        "`p_value = TRUE` requires the full RMitemInfitCutoffMI() object ",
+        "from easyRasch2 1.5.0 or later (it carries the simulated pooled ",
+        "values in $results). A NULL cutoff, the bare $item_cutoffs ",
+        "data.frame or an object from an earlier version is not sufficient.",
+        call. = FALSE
+      )
+    }
+    if (!is.null(cutoff_n_iter) && cutoff_n_iter < 400L) {
+      # The requested count is left out: its message blames lost
+      # iterations on unused categories, while here they can also fail in
+      # mice(). The caption gives the breakdown.
+      .notify_low_iterations(cutoff_n_iter, NULL,
+                             fn = "RMitemInfitCutoffMI()",
+                             correction = correction)
+    }
+  } else if (!is.null(cutoff)) {
+    if (legacy_cutoff) {
+      rlang::inform(
+        c(
+          paste0(
+            "`cutoff` was made by RMitemInfitCutoffMI() before easyRasch2 ",
+            "1.5.0, from complete-data simulations, so it gives no p-values."
+          ),
+          i = "Items are flagged against its interval. Rerun RMitemInfitCutoffMI() for p-values."
+        ),
+        .frequency = "once",
+        .frequency_id = "easyRasch2_legacy_mi_cutoff"
+      )
+    }
+    .notify_band_flagging(
+      if (identical(cutoff_method, "quantile")) 0.95 else cutoff_hdci_width,
+      nrow(cutoff),
+      fn = "RMitemInfitCutoffMI()"
+    )
+  }
+
   # --- rgl workaround ---------------------------------------------------------
   old_rgl <- getOption("rgl.useNULL")
   options(rgl.useNULL = TRUE)
@@ -216,7 +350,7 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
 
   m <- mids_object$m
 
-  # --- Compute infit on each imputed dataset ----------------------------------
+  # --- Compute fit on each imputed dataset ------------------------------------
   per_imp <- vector("list", m)
   n_failed <- 0L
   n_complete_first <- NULL
@@ -226,6 +360,9 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
   cat_errors <- list()
 
   item_names <- .mi_validate_structure(mids_object) # once, not per imputation
+  if (!is.null(cutoff_full)) {
+    .mi_check_cutoff_match(cutoff_full, mids_object, item_names)
+  }
 
   for (i in seq_len(m)) {
     completed_data <- .mi_completed_to_numeric(
@@ -241,9 +378,7 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
 
         # CML item parameters (psychotools; a dichotomous item is a 2-category
         # PCM) and WLE person locations, consistent with RMitemInfit() and the
-        # rest of the package. The conditional infit/outfit statistic from iarm
-        # is engine-invariant; only the relative-location reference shifts
-        # slightly (WLE vs eRm MLE person mean).
+        # rest of the package.
         fit <- .cml_fit(completed_data) # shared category check
         thr_list <- .center_thresholds(lapply(
           psychotools::threshpar(fit),
@@ -257,12 +392,12 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
 
         relative_locations <- item_avg_locations - person_avg_location
 
-        # Conditional infit
+        # Conditional infit and outfit
         cfit <- iarm::out_infit(fit)
 
         list(
-          infit_msq = cfit$Infit,
-          infit_se = cfit$Infit.se,
+          msq = as.numeric(if (statistic == "outfit") cfit$Outfit else cfit$Infit),
+          se = as.numeric(if (statistic == "outfit") cfit$Outfit.se else cfit$Infit.se),
           relative_location = as.numeric(relative_locations),
           n_complete = n_complete
         )
@@ -311,9 +446,7 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
     )
   }
 
-  # Imputed datasets have no missing values, so the sample is every row. A
-  # cutoff from RMitemInfitCutoff() on the incomplete data was simulated at
-  # the complete-case n and is too wide for the imputed data.
+  # Imputed datasets have no missing values, so the sample is every row.
   .check_cutoff_sample(
     cutoff_sample_n,
     n_complete_first,
@@ -362,121 +495,112 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
   }
 
   # --- Pool using Rubin's rules -----------------------------------------------
-  n_items <- length(item_names)
+  msq_mat <- vapply(successful, `[[`, numeric(length(item_names)), "msq")
+  se_mat <- vapply(successful, `[[`, numeric(length(item_names)), "se")
+  loc_mat <- vapply(successful, `[[`, numeric(length(item_names)), "relative_location")
+  # vapply drops to a vector with one item; keep items x imputations
+  dim(msq_mat) <- dim(se_mat) <- dim(loc_mat) <- c(length(item_names), m_ok)
 
-  # Collect per-imputation vectors into matrices (items x imputations)
-  msq_mat <- matrix(NA_real_, nrow = n_items, ncol = m_ok)
-  se_mat <- matrix(NA_real_, nrow = n_items, ncol = m_ok)
-  loc_mat <- matrix(NA_real_, nrow = n_items, ncol = m_ok)
-
-  for (j in seq_len(m_ok)) {
-    msq_mat[, j] <- successful[[j]]$infit_msq
-    se_mat[, j] <- successful[[j]]$infit_se
-    loc_mat[, j] <- successful[[j]]$relative_location
-  }
-
-  # Pooled point estimate: mean across imputations
   pooled_msq <- rowMeans(msq_mat)
-
-  # Within-imputation variance: mean of squared SEs
   within_var <- rowMeans(se_mat^2)
-
-  # Between-imputation variance: sample variance of point estimates
   between_var <- apply(msq_mat, 1, stats::var)
-
-  # Total variance (Rubin's combining rule)
-  total_var <- within_var + (1 + 1 / m_ok) * between_var
-
-  # Pooled SE
-  pooled_se <- sqrt(total_var)
-
-  # Pooled relative location: simple mean
-
+  pooled_se <- sqrt(within_var + (1 + 1 / m_ok) * between_var)
   pooled_location <- rowMeans(loc_mat)
 
-  # --- Assemble result data.frame ---------------------------------------------
-  # Unrounded values; the kable path rounds a display copy before rendering.
+  # --- Assemble result data.frame (unrounded; kable rounds for display) -------
   item_fit_table <- data.frame(
     Item = item_names,
-    Infit_MSQ = pooled_msq,
-    Infit_SE = pooled_se,
+    MSQ = pooled_msq,
+    SE = pooled_se,
     Relative_location = pooled_location,
     stringsAsFactors = FALSE,
     row.names = NULL
   )
+  names(item_fit_table)[2:3] <- c(msq_col, se_col)
 
   # --- Apply cutoff if provided -----------------------------------------------
   if (!is.null(cutoff)) {
     data_items <- item_fit_table$Item
-    cutoff_items <- cutoff$Item
-    if (!setequal(data_items, cutoff_items)) {
+    if (!setequal(data_items, cutoff$Item)) {
       stop(
         "Item names in `cutoff` do not match item names in `data`.\n",
         "  data items  : ",
         paste(data_items, collapse = ", "),
         "\n",
         "  cutoff items: ",
-        paste(cutoff_items, collapse = ", "),
+        paste(cutoff$Item, collapse = ", "),
         call. = FALSE
       )
     }
-    cutoff_sub <- cutoff[, c("Item", "infit_low", "infit_high")]
-    item_fit_table <- merge(
-      item_fit_table,
-      cutoff_sub,
-      by = "Item",
-      sort = FALSE
-    )
-    # Restore original row order
-    item_fit_table <- item_fit_table[match(data_items, item_fit_table$Item), ]
-    rownames(item_fit_table) <- NULL
-    item_fit_table$Infit_low <- item_fit_table$infit_low
-    item_fit_table$Infit_high <- item_fit_table$infit_high
-    item_fit_table$infit_low <- NULL
-    item_fit_table$infit_high <- NULL
-    # Flagged labels the misfit direction: overfit (pooled infit below the
-    # range), underfit (above), "" within range.
+    idx_cut <- match(data_items, cutoff$Item)
+    item_fit_table[[low_col]] <- cutoff[[cut_low]][idx_cut]
+    item_fit_table[[high_col]] <- cutoff[[cut_high]][idx_cut]
+    # Flagged labels the misfit direction: pooled MSQ below the range =
+    # overfit, above = underfit, "" within range.
     item_fit_table$Flagged <- ifelse(
-      item_fit_table$Infit_MSQ < item_fit_table$Infit_low,
+      item_fit_table[[msq_col]] < item_fit_table[[low_col]],
       "overfit",
       ifelse(
-        item_fit_table$Infit_MSQ > item_fit_table$Infit_high,
+        item_fit_table[[msq_col]] > item_fit_table[[high_col]],
         "underfit",
         ""
       )
     )
-    # Reorder columns
-    item_fit_table <- item_fit_table[, c(
-      "Item",
-      "Infit_MSQ",
-      "Infit_SE",
-      "Infit_low",
-      "Infit_high",
-      "Flagged",
-      "Relative_location"
-    )]
+    col_order <- c("Item", msq_col, se_col, low_col, high_col, "Flagged",
+                   "Relative_location")
+
+    if (p_value) {
+      sim_res <- cutoff_full$results
+      if (!setequal(data_items, unique(sim_res$Item))) {
+        stop(
+          "Item names in the cutoff simulations ($results) do not match ",
+          "`mids_object`.",
+          call. = FALSE
+        )
+      }
+      sim_mat <- tapply(
+        sim_res[[sim_col]],
+        list(sim_res$iteration, sim_res$Item),
+        function(x) x[1L]
+      )
+      observed <- stats::setNames(item_fit_table[[msq_col]], data_items)
+      pv <- .bootstrap_pvalues(observed, sim_mat, correction = correction)
+      idx <- match(data_items, pv$name)
+      item_fit_table[[p_col]] <- pv$p[idx]
+      item_fit_table[[padj_col]] <- pv$padj[idx]
+      sig <- item_fit_table[[padj_col]] < alpha
+      item_fit_table$Flagged <- ifelse(
+        is.na(sig) | !sig,
+        "",
+        ifelse(item_fit_table[[msq_col]] > 1, "underfit", "overfit")
+      )
+      col_order <- c("Item", msq_col, se_col, low_col, high_col, p_col,
+                     padj_col, "Flagged", "Relative_location")
+    }
+    item_fit_table <- item_fit_table[, col_order]
   }
 
   # --- Sort if requested ------------------------------------------------------
-  if (!missing(sort) && identical(sort, "infit")) {
+  if (!missing(sort) && identical(sort, statistic)) {
     item_fit_table <- item_fit_table[
-      order(item_fit_table$Infit_MSQ, decreasing = TRUE),
+      order(item_fit_table[[msq_col]], decreasing = TRUE),
     ]
-    rownames(item_fit_table) <- NULL
   }
+  rownames(item_fit_table) <- NULL
 
   # --- Return -----------------------------------------------------------------
   if (output == "dataframe") {
     return(item_fit_table)
   }
 
-  # Kable display rounding (the dataframe output above stays unrounded)
-  item_fit_table <- .round_display(item_fit_table, c(
-    Infit_MSQ = 3, Infit_SE = 3, Infit_low = 3, Infit_high = 3,
-    Relative_location = 2
-  ))
+  item_fit_table <- .round_display(
+    item_fit_table,
+    stats::setNames(
+      c(3, 3, 3, 3, 4, 4, 2),
+      c(msq_col, se_col, low_col, high_col, p_col, padj_col, "Relative_location")
+    )
+  )
 
-  # Build caption
   base_caption <- paste0(
     "Pooled MSQ values from ",
     m_ok,
@@ -489,57 +613,166 @@ RMitemInfitMI <- function(mids_object, cutoff = NULL, output = "kable", sort) {
     " per imputed dataset."
   )
 
-  cutoff_caption <- NULL
-  if (!is.null(cutoff)) {
-    if (!is.null(cutoff_n_iter)) {
-      method_label <- .format_cutoff_method_label(
-        cutoff_method,
-        cutoff_hdci_width
-      )
-      iter_part <- paste0(cutoff_n_iter, " total simulation iterations")
-      imp_part <- if (!is.null(cutoff_n_imp)) {
-        paste0(" across ", cutoff_n_imp, " imputations")
+  if (p_value) {
+    kbl_colnames <- c("Item", paste(stat_title, "MSQ"), paste(stat_title, "SE"),
+                      paste(stat_title, "low"), paste(stat_title, "high"),
+                      "p", "p (adj)", "Flagged", "Relative location")
+    kbl_caption <- paste0(
+      base_caption,
+      " Two-sided bootstrap p-values from ",
+      cutoff_n_iter,
+      " simulated datasets, each imputed again with the same mice settings",
+      " and pooled. Multiplicity correction: ",
+      .correction_label(correction),
+      ". Flagged on the corrected p-value at alpha = ",
+      alpha,
+      ". p-values cannot be smaller than 1/(",
+      cutoff_n_iter,
+      "+1) = ",
+      .fmt_small(1 / (cutoff_n_iter + 1)),
+      ".",
+      if (cutoff_n_iter < 400L) {
+        paste0(
+          " This is below the recommended 400. ",
+          .error_rate_sentence(correction, "any"),
+          " Decisions depend on the seed."
+        )
       } else {
         ""
-      }
-      cutoff_caption <- paste0(
+      },
+      .mi_attrition_clause(cutoff_n_iter, cutoff_req_iter, cutoff_failures),
+      " Flagged: underfit (",
+      statistic,
+      " > 1) / overfit (",
+      statistic,
+      " < 1)."
+    )
+  } else if (is.null(cutoff)) {
+    kbl_colnames <- c("Item", paste(stat_title, "MSQ"), paste(stat_title, "SE"),
+                      "Relative location")
+    kbl_caption <- base_caption
+  } else {
+    kbl_colnames <- c("Item", paste(stat_title, "MSQ"), paste(stat_title, "SE"),
+                      paste(stat_title, "low"), paste(stat_title, "high"),
+                      "Flagged", "Relative location")
+    cutoff_caption <- if (!is.null(cutoff_n_iter)) {
+      method_label <- .format_cutoff_method_label(cutoff_method, cutoff_hdci_width)
+      paste0(
         " Cutoff values based on ",
-        if (!is.null(method_label)) {
-          paste0(iter_part, imp_part, " (", method_label, ").")
-        } else {
-          paste0(iter_part, imp_part, ".")
-        }
+        cutoff_n_iter,
+        " simulated datasets",
+        if (!is.null(method_label)) paste0(" (", method_label, ")"),
+        "."
       )
     } else {
-      cutoff_caption <- " Simulation-based cutoff values applied."
+      " Simulation-based cutoff values applied."
     }
-  }
-
-  caption <- paste0(base_caption, if (!is.null(cutoff_caption)) cutoff_caption)
-  if (!is.null(cutoff)) {
-    caption <- paste0(
-      caption,
-      " Flagged: overfit = infit below range; ",
-      "underfit = above range."
+    kbl_caption <- paste0(
+      base_caption,
+      cutoff_caption,
+      " Flagged: overfit = ",
+      statistic,
+      " below range, underfit = above range.",
+      .band_error_clause(
+        if (identical(cutoff_method, "quantile")) 0.95 else cutoff_hdci_width,
+        nrow(item_fit_table)
+      ),
+      .mi_attrition_clause(cutoff_n_iter, cutoff_req_iter, cutoff_failures)
     )
   }
 
   knitr::kable(
     item_fit_table,
     format = "pipe",
-    col.names = if (is.null(cutoff)) {
-      c("Item", "Infit MSQ", "Infit SE", "Relative location")
-    } else {
-      c(
-        "Item",
-        "Infit MSQ",
-        "Infit SE",
-        "Infit low",
-        "Infit high",
-        "Flagged",
-        "Relative location"
-      )
-    },
-    caption = caption
+    col.names = kbl_colnames,
+    caption = kbl_caption
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+#' Warn when a cutoff was made from another imputation
+#'
+#' The null of RMitemInfitCutoffMI() repeats one imputation: its `m`,
+#' number of iterations, methods and missingness pattern. A cutoff made from
+#' a different `mids` object gives p-values for another pipeline, so this
+#' names what differs. A warning, as for a sample-size mismatch in
+#' `.check_cutoff_sample()`.
+#'
+#' @param cutoff The full RMitemInfitCutoffMI() result.
+#' @param mids_object The `mids` object passed to RMitemInfitMI().
+#' @param item_names Item names of `mids_object`.
+#' @return Invisibly `NULL`.
+#' @noRd
+.mi_check_cutoff_match <- function(cutoff, mids_object, item_names) {
+  diffs <- character(0)
+  if (!is.null(cutoff$n_imputations) &&
+        !isTRUE(cutoff$n_imputations == mids_object$m)) {
+    diffs <- c(diffs, sprintf("m (%s in the cutoff, %s here)",
+                              cutoff$n_imputations, mids_object$m))
+  }
+  if (!is.null(cutoff$maxit) && !isTRUE(cutoff$maxit == mids_object$iteration)) {
+    diffs <- c(diffs, sprintf("mice iterations (%s in the cutoff, %s here)",
+                              cutoff$maxit, mids_object$iteration))
+  }
+  if (!is.null(cutoff$imputation_method)) {
+    here <- mids_object$method[item_names]
+    there <- cutoff$imputation_method[item_names]
+    if (!identical(unname(here), unname(there))) {
+      diffs <- c(diffs, "the imputation method of at least one item")
+    }
+  }
+  if (!is.null(cutoff$n_missing)) {
+    here <- colSums(mids_object$where[, item_names, drop = FALSE])
+    there <- cutoff$n_missing[item_names]
+    if (!identical(unname(as.numeric(here)), unname(as.numeric(there)))) {
+      diffs <- c(diffs, "the number of missing responses per item")
+    }
+  }
+  if (length(diffs) > 0L) {
+    warning(
+      "`cutoff` was made from a different imputation than `mids_object`: ",
+      paste(diffs, collapse = ", "), ". Its null repeats that imputation, ",
+      "so the p-values do not apply here. Rerun RMitemInfitCutoffMI() on ",
+      "`mids_object`.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
+
+#' Caption clause for simulated datasets lost in the imputation pipeline
+#'
+#' Like `.attrition_clause()`, but names why the iterations were lost:
+#' a simulated item without a response category, a failed `mice()` call, or
+#' fewer than two fitted imputations. Falls back to `.attrition_clause()`
+#' for cutoff objects without a `failures` breakdown.
+#'
+#' @param actual,requested Usable and requested iterations.
+#' @param failures Named integer vector from RMitemInfitCutoffMI(), or NULL.
+#' @return A string starting with a space, or `NULL`.
+#' @noRd
+.mi_attrition_clause <- function(actual, requested, failures) {
+  if (is.null(failures)) {
+    return(.attrition_clause(actual, requested))
+  }
+  if (is.null(requested) || is.null(actual) || !is.finite(requested) ||
+        !is.finite(actual) || actual >= requested) {
+    return(NULL)
+  }
+  labels <- c(
+    validation = "lacked a response category",
+    mice = "failed in mice()",
+    fit = "had fewer than two imputed datasets that could be fitted"
+  )
+  failures <- failures[names(labels)]
+  failures <- failures[!is.na(failures) & failures > 0L]
+  why <- paste0(failures, " ", labels[names(failures)], collapse = ", ")
+  paste0(
+    " ", requested - actual, " of the ", requested, " simulated datasets ",
+    "could not be used (", why, "), so the results above rest on ", actual,
+    ". Raise `iterations` to recover the intended number."
   )
 }

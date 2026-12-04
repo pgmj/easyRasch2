@@ -172,7 +172,7 @@ patterns deviate from the Rasch expectation. With `RMitemInfitCutoff()`, per-ite
 highest-density intervals serve as the reference instead of rule-of-thumb cutoffs
 [@johansson_detecting_2025]. Passing the `RMitemInfitCutoff()` object to RMitemInfit() flags items on a multiplicity-corrected bootstrap *p*-value, with family-wise error rate (FWER; the default) or false discovery rate (FDR) correction, and the interval is reported alongside as a description of where a fitting item's statistic is expected to fall [@johansson_simulationbased_2026].
 
-> **NOTE:** `RMitemInfit()`, `RMitemRestscore()`, `RMlocdepQ3()`, `RMlocdepGamma()` and `RMdifGamma()` use the corrected *p*-value whenever the full cutoff object is supplied. `RMdimCFA()` and `RMdimResidualPCA()` take `p_value = TRUE` as an opt-in, and `RMitemInfitMI()` has no *p*-value path, so it always flags against the interval.
+> **NOTE:** `RMitemInfit()`, `RMitemRestscore()`, `RMlocdepQ3()`, `RMlocdepGamma()`, `RMdifGamma()` and `RMitemInfitMI()` use the corrected *p*-value whenever the full cutoff object is supplied. `RMdimCFA()` and `RMdimResidualPCA()` take `p_value = TRUE` as an opt-in.
 
 
 ``` r
