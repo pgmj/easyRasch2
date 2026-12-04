@@ -89,7 +89,8 @@ accept, with:
 
   data.frame with the columns `iteration`, `imputation`, `Item`,
   `InfitMSQ` and `OutfitMSQ`, the stacked simulations from all imputed
-  datasets.
+  datasets. `iteration` is numbered within each imputation, so
+  `imputation` and `iteration` together identify one simulated dataset.
 
 - `item_cutoffs`:
 

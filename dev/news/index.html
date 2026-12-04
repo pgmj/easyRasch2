@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9011</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,6 +70,7 @@
 <li><p><code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>, <code><a href="../reference/RMitemInfitPlot.html">RMitemInfitPlot()</a></code>, <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code> and <code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> stop when a category, or an item’s highest category, occurs only in incomplete responses. Infit returned 0, or the item was analysed with fewer categories. <strong>Data that ran before can now give an error.</strong></p></li>
 <li><p>Supplied <code>item_params</code> are matched to <code>data</code> by name (<code><a href="../reference/RMpersonParameters.html">RMpersonParameters()</a></code>, <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code>, <code><a href="../reference/RMretestSD.html">RMretestSD()</a></code>, <code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code>). Items could get another item’s thresholds.</p></li>
 <li><p><code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> and <code><a href="../reference/RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()</a></code> stop on imputed factor levels that are labels, and <code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> skips, with a warning, an imputation in which an item lacks a category.</p></li>
+<li><p><code><a href="../reference/RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()</a></code> keeps the per-imputation <code>iteration</code> numbers in <code>$results</code>, so <code>imputation</code> and <code>iteration</code> identify one simulated dataset. Cutoffs and flags do not change.</p></li>
 <li><p><code><a href="../reference/RMdifLR.html">RMdifLR()</a></code> names item, category and group when a category is unused in a group or used only by extreme scores.</p></li>
 <li><p><code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> shows an index lavaan cannot compute as “not tested”, and stops, as does <code><a href="../reference/RMdimCFAPlot.html">RMdimCFAPlot()</a></code>, on a cutoff built with an unscaled estimator or from 3 items.</p></li>
 <li><p><code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> leaves an untestable item out of a resample instead of dropping it, and reports <code>n_tested</code>. Percentages can change for very sparse items.</p></li>

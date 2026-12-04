@@ -17,7 +17,7 @@ RMUreliability()) from plausible values drawn with mirt::fscores()."><meta name=
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9011</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,7 +139,9 @@ the bootstrap. Default <code>FALSE</code>.</p></dd>
 
 <dt id="arg-theta-range">theta_range<a class="anchor" aria-label="anchor" href="#arg-theta-range"></a></dt>
 <dd><p>Numeric vector of length 2. Theta limits passed to
-<code><a href="https://philchalmers.github.io/mirt/reference/fscores.html" class="external-link">mirt::fscores()</a></code>. Default <code>c(-10, 10)</code>.</p></dd>
+<code><a href="https://philchalmers.github.io/mirt/reference/fscores.html" class="external-link">mirt::fscores()</a></code> for the plausible values. Default <code>c(-10, 10)</code>. The
+argument of the same name in <code><a href="RMreliabilityCurve.html">RMreliabilityCurve()</a></code> sets the plotted
+grid instead.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
@@ -159,10 +161,10 @@ table, or <code>"dataframe"</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>With <code>boot = TRUE</code>, alpha, PSI and the marginal reliability get
 confidence intervals from a nonparametric bootstrap that resamples
-respondents and recomputes the coefficients without refitting a <code>mirt</code>
-model. The RMU interval is the HDCI of the correlations across
-plausible-value draws, averaged over <code>rmu_iter</code> random splits of the
-draws.</p>
+respondents. Each resample refits the CML item thresholds and the latent
+mean and SD, but not the <code>mirt</code> model. The RMU interval is the HDCI of
+the correlations across plausible-value draws, averaged over <code>rmu_iter</code>
+random splits of the draws.</p>
 <p><strong>Data.</strong> Respondents with no responses are dropped. Cronbach's
 alpha uses complete cases. PSI and the marginal reliability use every
 respondent's answered items, and PSI leaves out respondents with the
@@ -177,7 +179,8 @@ estimated by marginal maximum likelihood with the items fixed.
 Integrating over the estimated distribution, rather than the
 \(N(0,1)\) that <code><a href="https://philchalmers.github.io/mirt/reference/marginal_rxx.html" class="external-link">mirt::marginal_rxx()</a></code> assumes, keeps it correct on the
 Rasch logit scale, where \(\sigma\) is often well above 1 and an
-\(N(0,1)\) assumption underestimates reliability.</p>
+\(N(0,1)\) assumption underestimates reliability. When \(\sigma\) is
+below 1 it overestimates instead.</p>
 <p>Up to version 1.3.0 \(\mu\) was held at 0. Centring the item thresholds
 fixes the item mean, not where the respondents are, so a normal density
 pinned to 0 could reach an off-target sample only by widening.
@@ -218,12 +221,12 @@ accurate (0.012). They are cited here for their criticism of the
 subtractive coefficient, which this package acted on, not for their
 remedy.</p>
 <p>Up to version 1.2.0 this row used the subtractive coefficient
-\(1 - \overline{1/I(\theta)}/\sigma^2\) (Green et al., 1984, Milanzi et
-al.'s equation 12, attributed there to Lord, 1980). It can fall below
-zero when the average error variance exceeds the trait variance, and
+\(1 - \overline{1/I(\theta)}/\sigma^2\) (Green et al., 1984, and
+Milanzi et al.'s equation 12, which they attribute to Lord). It can fall
+below zero when the average error variance exceeds the trait variance, and
 much of the gap between PSI and that coefficient came from the different
-formulas rather than the sample. It is still returned as the
-<code>marginal_green</code> attribute of <code><a href="RMreliabilityCurve.html">RMreliabilityCurve()</a></code> for comparison.</p>
+formulas rather than the sample. <code><a href="RMreliabilityCurve.html">RMreliabilityCurve()</a></code> still returns it
+as <code>marginal_green</code> (in <code>summary</code> with <code>output = "list"</code>) for comparison.</p>
 <p><strong>PSI</strong> is the WLE-based separation reliability,
 \(1 - \overline{SEM^2} / \mathrm{Var}(\hat\theta)\), from the CML item
 thresholds (<code>psychotools</code>) and the WLE person locations and their SEMs.

@@ -99,8 +99,11 @@ RMreliability(
 - theta_range:
 
   Numeric vector of length 2. Theta limits passed to
-  [`mirt::fscores()`](https://philchalmers.github.io/mirt/reference/fscores.html).
-  Default `c(-10, 10)`.
+  [`mirt::fscores()`](https://philchalmers.github.io/mirt/reference/fscores.html)
+  for the plausible values. Default `c(-10, 10)`. The argument of the
+  same name in
+  [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
+  sets the plotted grid instead.
 
 - output:
 
@@ -121,10 +124,10 @@ RMreliability(
 
 With `boot = TRUE`, alpha, PSI and the marginal reliability get
 confidence intervals from a nonparametric bootstrap that resamples
-respondents and recomputes the coefficients without refitting a `mirt`
-model. The RMU interval is the HDCI of the correlations across
-plausible-value draws, averaged over `rmu_iter` random splits of the
-draws.
+respondents. Each resample refits the CML item thresholds and the latent
+mean and SD, but not the `mirt` model. The RMU interval is the HDCI of
+the correlations across plausible-value draws, averaged over `rmu_iter`
+random splits of the draws.
 
 **Data.** Respondents with no responses are dropped. Cronbach's alpha
 uses complete cases. PSI and the marginal reliability use every
@@ -142,7 +145,7 @@ distribution, rather than the \\N(0,1)\\ that
 [`mirt::marginal_rxx()`](https://philchalmers.github.io/mirt/reference/marginal_rxx.html)
 assumes, keeps it correct on the Rasch logit scale, where \\\sigma\\ is
 often well above 1 and an \\N(0,1)\\ assumption underestimates
-reliability.
+reliability. When \\\sigma\\ is below 1 it overestimates instead.
 
 Up to version 1.3.0 \\\mu\\ was held at 0. Centring the item thresholds
 fixes the item mean, not where the respondents are, so a normal density
@@ -189,14 +192,14 @@ subtractive coefficient, which this package acted on, not for their
 remedy.
 
 Up to version 1.2.0 this row used the subtractive coefficient \\1 -
-\overline{1/I(\theta)}/\sigma^2\\ (Green et al., 1984, Milanzi et al.'s
-equation 12, attributed there to Lord, 1980). It can fall below zero
+\overline{1/I(\theta)}/\sigma^2\\ (Green et al., 1984, and Milanzi et
+al.'s equation 12, which they attribute to Lord). It can fall below zero
 when the average error variance exceeds the trait variance, and much of
 the gap between PSI and that coefficient came from the different
-formulas rather than the sample. It is still returned as the
-`marginal_green` attribute of
+formulas rather than the sample.
 [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
-for comparison.
+still returns it as `marginal_green` (in `summary` with
+`output = "list"`) for comparison.
 
 **PSI** is the WLE-based separation reliability, \\1 - \overline{SEM^2}
 / \mathrm{Var}(\hat\theta)\\, from the CML item thresholds

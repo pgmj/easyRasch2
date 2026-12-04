@@ -210,6 +210,11 @@
   skips, with a warning, an imputation in which an item lacks a
   category.
 
+- [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoffMI.md)
+  keeps the per-imputation `iteration` numbers in `$results`, so
+  `imputation` and `iteration` identify one simulated dataset. Cutoffs
+  and flags do not change.
+
 - [`RMdifLR()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifLR.md)
   names item, category and group when a category is unused in a group or
   used only by extreme scores.
