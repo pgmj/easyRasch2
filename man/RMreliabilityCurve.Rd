@@ -27,7 +27,9 @@ RMreliabilityCurve(
 }
 \arguments{
 \item{data}{A data.frame or matrix of item responses. Items must be scored
-starting at 0 (non-negative integers). Missing values (\code{NA}) are allowed.}
+starting at 0 (non-negative integers). Missing values (\code{NA}) are allowed.
+Respondents with no responses are dropped, and at least two respondents
+with responses are needed.}
 
 \item{statistic}{Character. The quantity on the y-axis: \code{"sem"} (default,
 the conditional standard error in logits), \code{"information"} (test
@@ -65,7 +67,9 @@ given and are \strong{not} re-centred, so their origin defines the origin of
 the theta axis.}
 
 \item{boot}{Logical. If \code{TRUE}, add a bootstrap confidence band to the curve
-by resampling respondents. Default \code{FALSE}.}
+by resampling respondents. Each resample refits the CML item thresholds
+and the latent SD. With \code{item_params} the thresholds are held fixed and
+only the latent SD is re-estimated. Default \code{FALSE}.}
 
 \item{boot_iter}{Integer. Bootstrap iterations when \code{boot = TRUE}. Default
 \code{200}. Resamples that cannot be fitted, usually because a sparse lowest
@@ -89,7 +93,10 @@ bootstrap runs sequentially.}
 background band. Default \code{TRUE}.}
 
 \item{theta_range}{Numeric length-2 vector, or \code{NULL} (default) for
-\eqn{\pm 3\sigma}.}
+\eqn{\mu \pm 3\sigma}. Sets the plotted theta grid only. The marginal
+summaries integrate over the whole latent density and do not depend on
+it. The argument of the same name in \code{\link[=RMreliability]{RMreliability()}} sets the
+\code{mirt::fscores()} limits instead.}
 
 \item{n_nodes}{Integer. Number of points on the theta grid. Default \code{161}.}
 
@@ -171,9 +178,11 @@ Milanzi et al. (2015) report the subtractive coefficient falling to
 \eqn{\sigma^2 = 0.25}. Replicating their design (1000 replications per
 cell) gives a mean absolute error against the exact
 expected-sum-score reliability of \eqn{0.22} for the subtractive form and
-\eqn{0.018} for the ratio form, with the subtractive form negative in 99.7\%
-of replications of their lowest-variance cell. For polytomous Rasch data at
-5 to 20 items the corresponding errors are \eqn{0.18} and \eqn{0.015}.
+\eqn{0.018} for the ratio form, both computed from the averaged error
+variance. The subtractive form was negative in 99.7\% of replications of
+their lowest-variance cell. For polytomous Rasch data at 5 to 20 items the
+corresponding errors are \eqn{0.18} and \eqn{0.015}. The reported
+\code{marginal_ratio} does better still (see below).
 
 The advantage is concentrated where it matters rather than uniform. Where
 information is high relative to the trait variance the two forms are close
@@ -188,10 +197,15 @@ the pair (mean absolute error 0.015 against 0.018 for binary data, 0.010
 against 0.015 for polytomous).
 
 \code{\link[=RMreliability]{RMreliability()}} reports the same ratio-form coefficient in its
-"Marginal (curve mean)" row, so the scalar and the curve agree. The
-superseded subtractive value (Green et al., 1984) is still returned as
-\code{marginal_green} for comparison with easyRasch2 1.2.0 and earlier, and
-with \code{mirt::marginal_rxx()} and similar software.
+"Marginal (curve mean)" row, so the scalar and the curve agree when both
+get the same data. With \code{items} or \code{item_params} they differ, since
+\code{\link[=RMreliability]{RMreliability()}} always estimates the thresholds from all columns of
+\code{data}. \code{mirt::marginal_rxx()} returns the same curve mean only when the
+latent distribution is \eqn{N(0, 1)} (see Details in \code{\link[=RMreliability]{RMreliability()}}).
+The superseded subtractive value (Green et al., 1984, and
+Milanzi et al.'s equation 12, which they attribute to Lord) is still
+returned as \code{marginal_green} for comparison with easyRasch2 1.2.0 and
+earlier.
 
 \strong{Limits.} The information-based standard error is asymptotic, and only
 an approximation for short scales. Milanzi et al. (2015) find the worst

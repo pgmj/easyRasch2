@@ -1,0 +1,502 @@
+---
+title: "Conditional infit after multiple imputation"
+subtitle: "What imputation does to the pooled infit, why complete-data nulls fail, and which imputation method keeps the most power"
+author: "Magnus Johansson"
+date: today
+bibliography: infit-mi-refs.bib
+---
+
+<!-- DRAFT started 2026-12-02. Covers Stages 1, 1b, 2, 3a-3c and 4 (Option
+C, MCAR and MAR, added 2026-12-04) of infit_mi/PLAN.md. Every number in the
+text is computed from the saved summaries, none is typed in. -->
+
+## Purpose
+
+`RMitemInfitMI()` pools the conditional infit of each item over the `m`
+datasets completed by `mice`, and `RMitemInfitCutoffMI()` simulates a
+reference distribution from each completed dataset. For complete data,
+`RMitemInfit()` turns the comparison with simulated values into p-values and
+corrects them across items with a Westfall-Young step-down. That procedure
+was evaluated on complete data only [@johansson2025]. This document asks two questions before the same p-values are
+offered for imputed data:
+
+1. Can a null simulated from complete data be used for the pooled infit, or
+   does imputation change the distribution of infit enough to need a null
+   that includes the imputation step (Option C in `infit_mi/PLAN.md`)?
+2. Which imputation method keeps the most power to detect a misfitting
+   item? Under Option C every method is calibrated by construction, because
+   the null re-imputes with the analyst's own method, so the choice rests on
+   power and cost.
+
+## Design
+
+All studies use two item sets. **phq9** has 9 items with 4 response
+categories (0 to 3), with CML thresholds and the latent mean and SD estimated
+from the `phq9` data in the package. **dich20** has 20 dichotomous items with
+locations evenly spaced from -2 to 2 and a standard normal latent variable.
+Data are simulated from the partial credit model (the Rasch model for
+dich20), 25% of the responses to items 2 to k are deleted completely at
+random (item 1 is always observed), and the data are imputed with `mice`
+using m = 5 imputations and 10 iterations. The pooled infit of an item is the
+mean of its conditional infit over the 5 completed datasets, as
+`RMitemInfitMI()` reports it. Each replicate also keeps the infit of the
+complete data before deletion, so every comparison with complete data is
+paired.
+
+The studies run in stages, each script in `infit_mi/`:
+
+- **Stage 1** (`stage1_null_shift.R`): the model holds. Shift and spread of
+  the pooled infit against complete-data infit, for predictive mean matching
+  (pmm) and proportional odds regression (polr). n = 250 and 500, 500
+  replicates per cell.
+- **Stage 1b** (`stage1b_rf_restscore.R`): as Stage 1, for random-forest
+  imputation (rf, 10 trees) and a restscore pmm (rspmm), which imputes each
+  item from one predictor, the sum of the other items. Paired with the Stage 1
+  pmm replicates.
+- **Stage 2** (`stage2_fwer_ab.R`): the model holds. Familywise error of two
+  cheap options that reuse complete-data simulations: A compares the pooled
+  infit with the stacked per-imputation simulations, B tests each completed
+  dataset and combines the corrected p-values by their median (B, median) or
+  twice the median (B, 2 x median). 100 simulations per dataset.
+- **Stages 3a to 3c** (`stage3a_power_pmm_polr.R`, `stage3b_power_rspmm.R`,
+  `stage3c_power_rf.R`): item 5 of phq9 misfits, either through a second
+  latent dimension correlated .85 with the first (underfit) or through a
+  discrimination of 1.6 (overfit). All four imputation methods are applied to
+  the same 500 replicates per cell, and each pooled infit is tested against
+  the null of its own method from Stages 1 and 1b. These oracle nulls use the
+  generating parameters, so the power is what Option C would reach with the
+  true parameters.
+- **Stage 4** (`stage4_optionC.R`): the model holds. Familywise error of
+  Option C with pmm, against the complete-data test on the same data before
+  deletion, both with B = 400. phq9 at n = 250 and 500 and dich20 at
+  n = 250, 300 replicates per cell, mice with 5 iterations (its default)
+  instead of 10 to halve the cost. Run twice: with responses missing
+  completely at random (MCAR, same seeds as Stage 1, so the complete data
+  equal Stages 1 and 2), and missing at random (MAR) given item 1, where
+  each response to items 2 to k is missing with probability
+  logit^-1^(a + z), z the standardised score on item 1 and a set so that 25%
+  are missing. `stage4_slim.R` derives the agreement and attrition numbers
+  from the per-replicate files.
+
+```{r setup}
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+  library(knitr)
+})
+RES <- "infit_mi"
+s1 <- readRDS(file.path(RES, "stage1_items.rds"))
+s1b <- readRDS(file.path(RES, "stage1b_summary.rds"))
+s2 <- readRDS(file.path(RES, "stage2_summary.rds"))
+s3 <- readRDS(file.path(RES, "stage3c_summary.rds"))
+s4 <- lapply(c(MCAR = "MCAR", MAR = "MAR"), function(m)
+  readRDS(file.path(RES, paste0("stage4_summary_", m, ".rds"))))
+s4_slim <- readRDS(file.path(RES, "stage4_slim.rds"))
+
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+f1 <- function(x) formatC(x, format = "f", digits = 1)
+pct <- function(x) formatC(100 * x, format = "f", digits = 1)
+rng <- function(x, f = f2) paste0(f(min(x)), " to ", f(max(x)))
+
+method_labels <- c(ref = "Complete data", pmm = "pmm", polr = "polr",
+                   rf = "rf", rspmm = "Restscore pmm")
+
+# Two nominal series (null vs misfit): Okabe-Ito blue and vermillion, a
+# subset of the four-colour set validated for all-pairs CVD separation.
+# Distribution type is also coded by line type and point shape.
+pal_dist <- c("Model holds" = "#0072B2", "Item 5 misfits" = "#D55E00")
+```
+
+## Results
+
+### What imputation does to infit when the model holds
+
+```{r stage1-numbers}
+# Stage 1: spread of the pooled infit relative to complete-data infit.
+s1_cell <- s1 |>
+  group_by(id, arm, n, imp) |>
+  summarise(r_pooled = mean(r_Tbar_T0), r_single = mean(r_T1_T0),
+            max_shift_sd = max(abs(shift_std)), .groups = "drop")
+s1_shift_pmm <- max(abs(s1$shift_std[s1$imp == "pmm"]))
+s1_shift_polr <- max(abs(s1$shift_std[s1$imp == "polr"]))
+
+# Stage 1b: rf and rspmm against pmm.
+s1b_cell <- s1b$items |>
+  group_by(arm, n, imp) |>
+  summarise(sd_ratio = median(ratio_sd_Tbar_T0), cor = median(cor_Tbar_T0),
+            .groups = "drop")
+s1b_mse <- s1b$paired_vs_pmm |>
+  group_by(imp, id) |>
+  summarise(rel = median(mse_diff / mse_pmm), .groups = "drop")
+```
+
+Imputation leaves the average infit almost where it was but widens its
+distribution. Across the 8 Stage 1 cells, the SD of the pooled infit is
+`r rng(s1_cell$r_pooled)` times the SD of complete-data infit (mean over
+items), and every item in every cell is above 1. A single completed dataset
+is wider still, `r rng(s1_cell$r_single)` times. The two methods do not
+differ in spread. The mean shift is small: at most
+`r f2(s1_shift_pmm)` SD of complete-data infit for pmm and
+`r f2(s1_shift_polr)` SD for polr. The largest polr shifts are on three
+phq9 items.
+
+A null simulated from complete data is therefore too narrow for the pooled
+infit, which predicts that options A and B flag too often. A shift caused by
+the imputation model would be a second problem that no complete-data null can
+carry. It turned out small for pmm.
+
+Stage 1b adds rf and rspmm. Their pooled infit is less spread out
+(`r rng(s1b_cell$sd_ratio[s1b_cell$imp == "rf"])` times complete data for rf,
+`r rng(s1b_cell$sd_ratio[s1b_cell$imp == "rspmm"])` for rspmm, against
+`r rng(s1b_cell$sd_ratio[s1b_cell$imp == "pmm"])` for pmm, medians over
+items), and its mean squared distance from complete-data infit is
+`r rng(-100 * s1b_mse$rel[s1b_mse$imp == "rf"], f1)`% lower than pmm's for
+rf and `r rng(-100 * s1b_mse$rel[s1b_mse$imp == "rspmm"], f1)`% lower for
+rspmm. The correlation with complete-data infit is the same for all four
+methods (medians `r rng(s1b_cell$cor)`). Closeness to complete data under
+the null is the criterion of @yanarates2026, who compared imputation methods
+for confirmatory factor analysis and found rf closest. Stage 3 shows that
+for infit this criterion picks the wrong method.
+
+### Complete-data nulls flag too often
+
+```{r stage2-numbers}
+fw <- s2$fwer |> filter(statistic == "infit")
+fw_rng <- function(o) rng(fw$fwer[fw$option == o], pct)
+```
+
+When the model holds, the familywise error at a nominal .05 is
+`r fw_rng("A")`% for option A, `r fw_rng("Bmed")`% for B with the median
+and `r fw_rng("B2med")`% for B with twice the median, against
+`r fw_rng("ref")`% for the complete-data test at the same number of
+simulations (500 replicates per cell, Monte Carlo SE about 1 point at 5%).
+Options A and B flag misfit about three times as often as intended, so
+neither can be used. Twice the median is closer to 5% but still above the
+complete-data reference in the same cells and would cost power. This leaves
+Option C, a null that repeats the imputation.
+
+<!-- TODO: consider a figure of FWER by cell and option. -->
+
+### Imputation method and detection power
+
+```{r stage3-data}
+cells <- s3$compare |>
+  mutate(n_lab = paste0("n = ", n),
+         dir_lab = ifelse(direction == "underfit",
+                          "Underfit (second dimension)",
+                          "Overfit (discrimination 1.6)"))
+
+qs <- function(x) {
+  q <- stats::quantile(x, c(0.025, 0.25, 0.5, 0.75, 0.975), names = FALSE)
+  data.frame(lo95 = q[1], lo50 = q[2], med = q[3], hi50 = q[4], hi95 = q[5])
+}
+mis_q <- s3$i5_misfit |>
+  group_by(id, direction, n, method) |>
+  reframe(qs(infit)) |>
+  mutate(dist = "Item 5 misfits")
+null_q <- s3$i5_null |>
+  group_by(n, method) |>
+  reframe(qs(infit)) |>
+  mutate(dist = "Model holds")
+null_q <- distinct(mis_q, id, direction, n) |>
+  left_join(null_q, by = "n", relationship = "many-to-many")
+
+plot_q <- bind_rows(mis_q, null_q) |>
+  mutate(
+    method = factor(method_labels[method], levels = rev(method_labels)),
+    dist = factor(dist, levels = names(pal_dist)),
+    y = as.numeric(method) + ifelse(dist == "Model holds", 0.17, -0.17),
+    n_lab = paste0("n = ", n),
+    dir_lab = factor(ifelse(direction == "underfit",
+                            "Underfit (second dimension)",
+                            "Overfit (discrimination 1.6)"),
+                     levels = c("Underfit (second dimension)",
+                                "Overfit (discrimination 1.6)"))
+  )
+
+pw <- function(dir, nn, m) {
+  cells$power[cells$direction == dir & cells$n == nn & cells$method == m]
+}
+ret <- cells |> filter(method != "ref") |>
+  group_by(method) |> summarise(lo = min(retention), hi = max(retention))
+noise <- cells |> filter(method != "ref") |>
+  group_by(id) |>
+  summarise(red = 1 - min(sd_imp_noise[method %in% c("rf", "rspmm")]) /
+                    sd_imp_noise[method == "pmm"])
+dvp <- cells |> filter(!method %in% c("ref", "pmm"))
+loss <- cells |> group_by(id) |>
+  summarise(loss_min = power[method == "ref"] -
+                       max(power[method %in% c("pmm", "polr", "rf", "rspmm")]),
+            loss_max = power[method == "ref"] -
+                       min(power[method %in% c("pmm", "polr", "rf", "rspmm")]))
+```
+
+```{r fig-stage3}
+#| fig-height: 6.5
+#| fig-cap: "Pooled infit of item 5 when the model holds (upper bar of each pair) and when item 5 misfits (lower bar), by imputation method, sample size (columns) and type of misfit (rows). Points are medians (open: model holds, filled: misfit), thick bars the middle 50% and thin bars (solid: model holds, dashed: misfit) the middle 95% of 500 replicates. Complete data is the infit before deletion. Dotted line at 1. phq9 item parameters, 25% of responses missing completely at random, m = 5 imputations."
+ggplot(plot_q, aes(y = y, colour = dist, linetype = dist, shape = dist)) +
+  geom_vline(xintercept = 1, linetype = "dotted", colour = "grey50") +
+  geom_linerange(aes(xmin = lo95, xmax = hi95), linewidth = 0.5) +
+  geom_linerange(aes(xmin = lo50, xmax = hi50), linewidth = 1.8,
+                 linetype = "solid") +
+  geom_point(aes(x = med), size = 2.4, fill = "white", stroke = 0.9) +
+  facet_grid(dir_lab ~ n_lab) +
+  scale_y_continuous(breaks = seq_along(levels(plot_q$method)),
+                     labels = levels(plot_q$method), expand = c(0.04, 0.04)) +
+  scale_colour_manual(name = NULL, values = pal_dist) +
+  scale_linetype_manual(name = NULL, values = c("Model holds" = "solid",
+                                                "Item 5 misfits" = "22")) +
+  scale_shape_manual(name = NULL, values = c("Model holds" = 21,
+                                             "Item 5 misfits" = 16)) +
+  labs(x = "Infit of item 5", y = NULL) +
+  theme_bw(base_size = 11) +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+        panel.grid.major.y = element_blank(),
+        strip.text = element_text(size = 10))
+```
+
+The figure shows the two things that decide power. The first is how far the
+misfit distribution lies from the null, the second is how wide both are. The
+methods trade one against the other.
+
+1. **pmm keeps the misfit.** The share of the complete-data misfit, measured
+   as the distance of the mean infit from 1, that survives imputation is
+   `r f2(ret$lo[ret$method == "pmm"])` to
+   `r f2(ret$hi[ret$method == "pmm"])` for pmm. It is
+   `r f2(ret$lo[ret$method == "polr"])` to
+   `r f2(ret$hi[ret$method == "polr"])` for polr,
+   `r f2(ret$lo[ret$method == "rf"])` to `r f2(ret$hi[ret$method == "rf"])`
+   for rf and `r f2(ret$lo[ret$method == "rspmm"])` to
+   `r f2(ret$hi[ret$method == "rspmm"])` for rspmm. rf and rspmm pull the
+   misfitting item towards 1.
+2. **pmm also adds the most noise.** The SD of the difference between pooled
+   and complete-data infit is `r rng(100 * noise$red, f1)`% smaller for the
+   better of rf and rspmm than for pmm, and their nulls are narrower too.
+   Why each method dilutes misfit is not studied here.
+3. **The two effects roughly cancel.** No method has clearly more power than
+   pmm in any cell. The largest gain over pmm is
+   `r f1(100 * max(dvp$diff_vs_pmm))` points (SE
+   `r f1(100 * dvp$diff_vs_pmm_se[which.max(dvp$diff_vs_pmm)])`), and the
+   other methods lose up to `r f1(-100 * min(dvp$diff_vs_pmm))` points in
+   some cells. rf has less power than pmm in all four cells. Corrected power
+   for pmm is `r pct(pw("underfit", 250, "pmm"))`% and
+   `r pct(pw("underfit", 500, "pmm"))`% for underfit at n = 250 and 500,
+   and `r pct(pw("overfit", 250, "pmm"))`% and
+   `r pct(pw("overfit", 500, "pmm"))`% for overfit.
+4. **Missing data cost more than the choice of method.** With 25% of
+   responses missing, corrected power is
+   `r rng(100 * loss$loss_min, f1)` points below complete data for the best
+   method in each cell, and up to `r f1(100 * max(loss$loss_max))` points
+   below for the worst.
+
+pmm is the method used for the Option C calibration. The other methods
+remain available to analysts, and Option C stays calibrated for them because
+its null repeats the analyst's imputation. They lose some power.
+
+<!-- Dev history, kept here for the record: Stage 3a compared pmm and polr
+under a decision rule agreed before the run (polr only if more than 3 points
+ahead in some cell) and chose pmm. Stage 3b compared rspmm with pmm under a
+similar rule and chose pmm. Stage 3c dropped the decision rule at the user's
+request and compares all four methods descriptively. -->
+
+### Option C: a null that repeats the imputation
+
+```{r stage4-data}
+cell_lab <- function(arm, n) paste0(arm, ", n = ", n)
+fw4 <- bind_rows(lapply(s4, `[[`, "fwer")) |>
+  mutate(cell = cell_lab(arm, n))
+fw4_get <- function(stat, test, b, mech = c("MCAR", "MAR")) {
+  fw4$fwer[fw4$statistic == stat & fw4$test == test & fw4$B == b &
+             fw4$mech %in% mech]
+}
+fw4_mcse <- range(fw4$fwer_mcse[fw4$B == 400])
+# Largest distance of C from the reference in the same cell, in MCSE units
+fw4_gap <- fw4 |>
+  filter(B == 400) |>
+  select(id, statistic, test, fwer, fwer_mcse) |>
+  pivot_wider(names_from = test, values_from = c(fwer, fwer_mcse)) |>
+  mutate(z = (fwer_C - fwer_ref) / sqrt(fwer_mcse_C^2 + fwer_mcse_ref^2))
+items4 <- bind_rows(lapply(s4, `[[`, "items"))
+cost4 <- bind_rows(lapply(names(s4), function(m)
+  mutate(s4[[m]]$cost, mech = m))) |>
+  left_join(distinct(fw4, id, arm, n), by = "id")
+sec_c <- function(a, nn) median(cost4$sec_c_median[cost4$arm == a & cost4$n == nn])
+sec_ref <- range(cost4$sec_ref_median)
+sl <- s4_slim
+sl_get <- function(col, a, nn, m) sl[[col]][sl$arm == a & sl$n == nn & sl$mech == m]
+
+plot4 <- fw4 |>
+  filter(B == 400) |>
+  mutate(
+    test = factor(ifelse(test == "C", "Option C", "Complete-data reference"),
+                  levels = c("Complete-data reference", "Option C")),
+    mech = factor(mech, levels = c("MCAR", "MAR")),
+    statistic = factor(ifelse(statistic == "infit", "Infit", "Outfit"),
+                       levels = c("Infit", "Outfit")),
+    cell = factor(cell, levels = rev(c("phq9, n = 250", "phq9, n = 500",
+                                       "dich20, n = 250"))),
+    y = as.numeric(cell) + ifelse(test == "Option C", -0.13, 0.13),
+    lo = pmax(0, fwer - 1.96 * fwer_mcse), hi = fwer + 1.96 * fwer_mcse
+  )
+
+# Two nominal series. Okabe-Ito blue and bluish green, two of the four-colour
+# set validated for all-pairs CVD separation. Also coded by line type and
+# point shape.
+pal_test <- c("Complete-data reference" = "#0072B2", "Option C" = "#009E73")
+```
+
+Option C builds the null of the pooled infit the way the observed value was
+built. Each pipeline replicate draws one of the completed datasets at random,
+takes its conditional thresholds and person locations as
+`RMitemInfitCutoff()` does, simulates a new dataset of the same size by
+resampling the locations, deletes the cells that are missing in the observed
+data (`mids$where`), imputes it again with the analyst's `mice` settings, and
+pools the infit and outfit over the m imputations. The observed pooled
+values are then tested against these B replicates with the same
+Westfall-Young step-down as for complete data. The only input is the `mids`
+object.
+
+```{r fig-stage4}
+#| fig-height: 4.6
+#| fig-cap: "Familywise error at a nominal .05 when the model holds, for Option C and for the complete-data test on the same data before deletion, both with B = 400. Points are the share of 300 replicates in which any item was flagged at Westfall-Young corrected p < .05, bars are 95% Monte Carlo intervals (solid: reference, dashed: Option C). Dotted line at 5%. 25% of responses to items 2 to k missing, completely at random (MCAR) or at random given item 1 (MAR), pmm, m = 5 imputations."
+ggplot(plot4, aes(x = 100 * fwer, y = y, colour = test, linetype = test,
+                  shape = test)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey50") +
+  geom_linerange(aes(xmin = 100 * lo, xmax = 100 * hi), linewidth = 0.6) +
+  geom_point(size = 2.4, fill = "white", stroke = 0.9) +
+  facet_grid(statistic ~ mech) +
+  scale_y_continuous(breaks = seq_along(levels(plot4$cell)),
+                     labels = levels(plot4$cell), expand = c(0.08, 0.08)) +
+  scale_colour_manual(name = NULL, values = pal_test) +
+  scale_linetype_manual(name = NULL, values = c("Complete-data reference" = "solid",
+                                                "Option C" = "22")) +
+  scale_shape_manual(name = NULL, values = c("Complete-data reference" = 21,
+                                             "Option C" = 17)) +
+  labs(x = "Familywise error (%)", y = NULL) +
+  theme_bw(base_size = 11) +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+        panel.grid.major.y = element_blank(),
+        strip.text = element_text(size = 10))
+```
+
+1. **Option C holds its error rate.** With B = 400 the familywise error for
+   infit is `r rng(fw4_get("infit", "C", 400, "MCAR"), pct)`% under MCAR and
+   `r rng(fw4_get("infit", "C", 400, "MAR"), pct)`% under MAR, against
+   `r rng(fw4_get("infit", "ref", 400), pct)`% for the complete-data test on
+   the same replicates. For outfit it is
+   `r rng(fw4_get("outfit", "C", 400), pct)`% (reference
+   `r rng(fw4_get("outfit", "ref", 400), pct)`%). The Monte Carlo SE is
+   `r rng(100 * fw4_mcse, f1)` points, and Option C is never more than
+   `r f1(max(abs(fw4_gap$z)))` SE of the difference away from the reference
+   in the same cell. Options A and B in Stage 2 were at three times the
+   nominal rate in the same cells. Per item, the share flagged at corrected
+   p < .05 is `r rng(items4$rej_C_infit, pct)`% for Option C and
+   `r rng(items4$rej_ref_infit, pct)`% for the reference, with no item
+   standing out.
+2. **Smaller B is also calibrated.** Recomputed from the first 100 and 200
+   pipeline replicates, the infit familywise error of Option C is
+   `r rng(fw4_get("infit", "C", 100), pct)`% at B = 100 and
+   `r rng(fw4_get("infit", "C", 200), pct)`% at B = 200 (@tbl-stage4). B does
+   not decide calibration, it decides how stable a p-value is from one seed
+   to the next (see the iteration count below).
+3. **MAR did not break the fixed missingness pattern.** Option C reuses the
+   observed pattern of missing cells with newly resampled person locations,
+   so under MAR the null loses the link between who is missing and their
+   values. Under this MAR mechanism that did not matter. The pooled infit is
+   not shifted either: its mean is `r rng(sl$mean_Tbar, function(x) formatC(x, format = "f", digits = 3))`
+   against `r rng(sl$mean_T0, function(x) formatC(x, format = "f", digits = 3))`
+   for complete data. Only one mechanism was tested, of moderate strength and
+   driven by a fully observed item that is also in the imputation model.
+   Stronger MAR, MAR driven by partly observed items, and missingness that
+   depends on the missing values themselves are not covered.
+4. **A valid test on imputed data is a different test.** Option C and the
+   complete-data test are both calibrated, but they do not flag the same
+   datasets. Their raw infit p-values correlate `r rng(sl$cor_p_infit)`. In
+   phq9 at n = 250 under MCAR, Option C flagged
+   `r sl_get("flag_C", "phq9", 250, "MCAR")` of 300 datasets, the reference
+   `r sl_get("flag_ref", "phq9", 250, "MCAR")`, and only
+   `r sl_get("flag_both", "phq9", 250, "MCAR")` were flagged by both. This
+   is the added imputation noise of Stage 1 (SD of pooled minus complete-data
+   infit `r rng(sl$sd_diff, function(x) formatC(x, format = "f", digits = 3))`),
+   not a fault of the test. An analysis with missing responses should not be
+   expected to reproduce, item by item, what the complete data would have
+   shown.
+5. **Attrition is small.** A pipeline replicate is dropped when the simulated
+   data leave a response category empty, as in `RMitemInfitCutoff()`. This
+   happened only in phq9 at n = 250, where
+   `r sl_get("lossy_C", "phq9", 250, "MCAR")` (MCAR) and
+   `r sl_get("lossy_C", "phq9", 250, "MAR")` (MAR) of 300 datasets lost at
+   least one of 400 replicates. The worst dataset kept
+   `r min(sl$b_c_min)`. The familywise error among these datasets was not
+   higher than among the others.
+
+**Iteration count and run time.** The default number of pipeline replicates
+for the package is B = 400, the same as for `RMitemInfitCutoff()`. Since all
+tested B were calibrated, the choice rests on how much a p-value moves from
+one seed to the next. Its Monte Carlo SE near p = .05 is
+`r formatC(sqrt(.05 * .95 / 100), format = "f", digits = 3)` at B = 100,
+`r formatC(sqrt(.05 * .95 / 200), format = "f", digits = 3)` at B = 200 and
+`r formatC(sqrt(.05 * .95 / 400), format = "f", digits = 3)` at B = 400. For
+complete data, agreement between seeds on borderline items kept improving
+up to B = 400 and beyond, and the imputation noise in point 4 is a reason
+not to add more seed noise on top. Larger B is worth it when an item's
+p-value is close to the threshold. On one core
+of an Apple M4 Max (mice with pmm, m = 5, 5 iterations, 25% missing), one
+Option C test at B = 400 took a median of `r f1(sec_c("phq9", 250) / 60)`
+minutes for phq9 at n = 250, `r f1(sec_c("phq9", 500) / 60)` at n = 500 and
+`r f1(sec_c("dich20", 250) / 60)` for dich20 at n = 250, against
+`r rng(sec_ref, f1)` seconds for the complete-data test (@tbl-stage4-time). Almost all of it is
+`mice`, whose cost grows faster than the number of items (each iteration
+imputes every incomplete item from all the others) and slowly with n.
+
+Not studied: the power of Option C itself. Stage 3 used oracle nulls built
+from the generating parameters, and Option C estimates them from the
+completed data. How much power that costs was not measured.
+
+## Appendix
+
+```{r tbl-stage3}
+#| tbl-cap: "Item 5 under misfit, per cell and method. Kept = (mean infit - 1) / (mean complete-data infit - 1). Noise = SD of pooled minus complete-data infit. Sep. = (mean infit - null mean) / null SD. Power = flagged in the right direction at Westfall-Young corrected p < .05, in percent. 500 replicates per cell."
+cells |>
+  arrange(n, desc(direction), factor(method, names(method_labels))) |>
+  transmute(Cell = paste0(n_lab, ", ", direction),
+            Method = method_labels[method],
+            Kept = f2(retention), Noise = formatC(sd_imp_noise, format = "f", digits = 3),
+            `Null SD` = formatC(null_sd, format = "f", digits = 3),
+            Sep. = f2(separation),
+            Power = paste0(pct(power), " (", pct(power_se), ")"),
+            `vs pmm` = ifelse(method == "pmm", "",
+                              paste0(f1(100 * diff_vs_pmm), " (",
+                                     f1(100 * diff_vs_pmm_se), ")"))) |>
+  kable(align = "llrrrrrr")
+```
+
+```{r tbl-stage4}
+#| tbl-cap: !expr paste0("Familywise error (%) when the model holds, by item set, n, missingness mechanism, statistic and B, for Option C (C) and the complete-data test on the same data (Ref.). B = 100 and 200 use the first 100 and 200 replicates of the B = 400 null. 300 replicates per cell, Monte Carlo SE ", rng(100 * fw4$fwer_mcse, f1), " points.")
+fw4 |>
+  mutate(col = paste0(ifelse(test == "C", "C", "Ref."), " ", B)) |>
+  select(arm, n, mech, statistic, col, fwer) |>
+  mutate(fwer = pct(fwer)) |>
+  pivot_wider(names_from = col, values_from = fwer) |>
+  mutate(mech = factor(mech, c("MCAR", "MAR")),
+         arm = factor(arm, c("phq9", "dich20"))) |>
+  arrange(mech, arm, n, statistic) |>
+  transmute(Items = as.character(arm), n, Missing = as.character(mech),
+            Statistic = ifelse(statistic == "infit", "Infit", "Outfit"),
+            `C 100`, `C 200`, `C 400`, `Ref. 100`, `Ref. 200`, `Ref. 400`) |>
+  kable(align = "lrllrrrrrr")
+```
+
+```{r tbl-stage4-time}
+#| tbl-cap: "Median run time of one test with B = 400 on one core of an Apple M4 Max, in seconds, Option C and the complete-data reference. mice with pmm, m = 5, 5 iterations, 25% of responses missing. 300 tests per cell and mechanism."
+cost4 |>
+  mutate(arm = factor(arm, c("phq9", "dich20"))) |>
+  arrange(arm, n, factor(mech, c("MCAR", "MAR"))) |>
+  transmute(Items = as.character(arm), n, Missing = mech,
+            `Option C` = formatC(sec_c_median, format = "f", digits = 0),
+            Reference = f1(sec_ref_median)) |>
+  kable(align = "lrlrr")
+```
+
+## References

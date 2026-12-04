@@ -1,0 +1,121 @@
+This is easyRasch2 1.4.0.9011.
+For recent changes type news(package = 'easyRasch2').
+Current release: https://CRAN.R-project.org/package=easyRasch2
+22:47  cell 1/3 phq9_n250_r25_MAR_pmm  block 1/30  failed 0  1.9 min
+22:49  cell 1/3 phq9_n250_r25_MAR_pmm  block 2/30  failed 0  1.9 min
+22:51  cell 1/3 phq9_n250_r25_MAR_pmm  block 3/30  failed 0  1.9 min
+22:53  cell 1/3 phq9_n250_r25_MAR_pmm  block 4/30  failed 0  1.9 min
+22:55  cell 1/3 phq9_n250_r25_MAR_pmm  block 5/30  failed 0  1.9 min
+22:56  cell 1/3 phq9_n250_r25_MAR_pmm  block 6/30  failed 0  1.9 min
+22:58  cell 1/3 phq9_n250_r25_MAR_pmm  block 7/30  failed 0  1.8 min
+23:00  cell 1/3 phq9_n250_r25_MAR_pmm  block 8/30  failed 0  1.8 min
+23:02  cell 1/3 phq9_n250_r25_MAR_pmm  block 9/30  failed 0  1.8 min
+23:04  cell 1/3 phq9_n250_r25_MAR_pmm  block 10/30  failed 0  1.8 min
+23:06  cell 1/3 phq9_n250_r25_MAR_pmm  block 11/30  failed 0  1.8 min
+23:07  cell 1/3 phq9_n250_r25_MAR_pmm  block 12/30  failed 0  1.8 min
+23:09  cell 1/3 phq9_n250_r25_MAR_pmm  block 13/30  failed 0  1.8 min
+23:11  cell 1/3 phq9_n250_r25_MAR_pmm  block 14/30  failed 0  1.8 min
+23:13  cell 1/3 phq9_n250_r25_MAR_pmm  block 15/30  failed 0  1.8 min
+23:15  cell 1/3 phq9_n250_r25_MAR_pmm  block 16/30  failed 0  1.8 min
+23:17  cell 1/3 phq9_n250_r25_MAR_pmm  block 17/30  failed 0  1.8 min
+23:18  cell 1/3 phq9_n250_r25_MAR_pmm  block 18/30  failed 0  1.8 min
+23:20  cell 1/3 phq9_n250_r25_MAR_pmm  block 19/30  failed 0  1.8 min
+23:22  cell 1/3 phq9_n250_r25_MAR_pmm  block 20/30  failed 0  1.8 min
+23:24  cell 1/3 phq9_n250_r25_MAR_pmm  block 21/30  failed 0  1.8 min
+23:26  cell 1/3 phq9_n250_r25_MAR_pmm  block 22/30  failed 0  1.8 min
+23:27  cell 1/3 phq9_n250_r25_MAR_pmm  block 23/30  failed 0  1.8 min
+23:29  cell 1/3 phq9_n250_r25_MAR_pmm  block 24/30  failed 0  1.8 min
+23:31  cell 1/3 phq9_n250_r25_MAR_pmm  block 25/30  failed 0  1.8 min
+23:33  cell 1/3 phq9_n250_r25_MAR_pmm  block 26/30  failed 0  1.8 min
+23:35  cell 1/3 phq9_n250_r25_MAR_pmm  block 27/30  failed 0  1.8 min
+23:37  cell 1/3 phq9_n250_r25_MAR_pmm  block 28/30  failed 0  1.8 min
+23:38  cell 1/3 phq9_n250_r25_MAR_pmm  block 29/30  failed 0  1.8 min
+23:40  cell 1/3 phq9_n250_r25_MAR_pmm  block 30/30  failed 0  1.8 min
+23:45  cell 2/3 dich20_n250_r25_MAR_pmm  block 1/30  failed 0  4.5 min
+23:49  cell 2/3 dich20_n250_r25_MAR_pmm  block 2/30  failed 0  4.4 min
+23:54  cell 2/3 dich20_n250_r25_MAR_pmm  block 3/30  failed 0  4.4 min
+23:58  cell 2/3 dich20_n250_r25_MAR_pmm  block 4/30  failed 0  4.4 min
+00:03  cell 2/3 dich20_n250_r25_MAR_pmm  block 5/30  failed 0  4.5 min
+00:07  cell 2/3 dich20_n250_r25_MAR_pmm  block 6/30  failed 0  4.4 min
+00:11  cell 2/3 dich20_n250_r25_MAR_pmm  block 7/30  failed 0  4.4 min
+00:16  cell 2/3 dich20_n250_r25_MAR_pmm  block 8/30  failed 0  4.4 min
+00:20  cell 2/3 dich20_n250_r25_MAR_pmm  block 9/30  failed 0  4.4 min
+00:25  cell 2/3 dich20_n250_r25_MAR_pmm  block 10/30  failed 0  4.4 min
+00:29  cell 2/3 dich20_n250_r25_MAR_pmm  block 11/30  failed 0  4.4 min
+00:33  cell 2/3 dich20_n250_r25_MAR_pmm  block 12/30  failed 0  4.4 min
+00:38  cell 2/3 dich20_n250_r25_MAR_pmm  block 13/30  failed 0  4.4 min
+00:42  cell 2/3 dich20_n250_r25_MAR_pmm  block 14/30  failed 0  4.4 min
+00:47  cell 2/3 dich20_n250_r25_MAR_pmm  block 15/30  failed 0  4.4 min
+00:51  cell 2/3 dich20_n250_r25_MAR_pmm  block 16/30  failed 0  4.4 min
+00:56  cell 2/3 dich20_n250_r25_MAR_pmm  block 17/30  failed 0  4.4 min
+01:00  cell 2/3 dich20_n250_r25_MAR_pmm  block 18/30  failed 0  4.4 min
+01:04  cell 2/3 dich20_n250_r25_MAR_pmm  block 19/30  failed 0  4.4 min
+01:09  cell 2/3 dich20_n250_r25_MAR_pmm  block 20/30  failed 0  4.4 min
+01:13  cell 2/3 dich20_n250_r25_MAR_pmm  block 21/30  failed 0  4.4 min
+01:18  cell 2/3 dich20_n250_r25_MAR_pmm  block 22/30  failed 0  4.4 min
+01:22  cell 2/3 dich20_n250_r25_MAR_pmm  block 23/30  failed 0  4.4 min
+01:26  cell 2/3 dich20_n250_r25_MAR_pmm  block 24/30  failed 0  4.4 min
+01:31  cell 2/3 dich20_n250_r25_MAR_pmm  block 25/30  failed 0  4.4 min
+01:35  cell 2/3 dich20_n250_r25_MAR_pmm  block 26/30  failed 0  4.4 min
+01:40  cell 2/3 dich20_n250_r25_MAR_pmm  block 27/30  failed 0  4.4 min
+01:44  cell 2/3 dich20_n250_r25_MAR_pmm  block 28/30  failed 0  4.4 min
+01:48  cell 2/3 dich20_n250_r25_MAR_pmm  block 29/30  failed 0  4.4 min
+01:53  cell 2/3 dich20_n250_r25_MAR_pmm  block 30/30  failed 0  4.4 min
+01:55  cell 3/3 phq9_n500_r25_MAR_pmm  block 1/30  failed 0  2.4 min
+01:58  cell 3/3 phq9_n500_r25_MAR_pmm  block 2/30  failed 0  2.4 min
+02:00  cell 3/3 phq9_n500_r25_MAR_pmm  block 3/30  failed 0  2.4 min
+02:03  cell 3/3 phq9_n500_r25_MAR_pmm  block 4/30  failed 0  2.4 min
+02:05  cell 3/3 phq9_n500_r25_MAR_pmm  block 5/30  failed 0  2.4 min
+02:07  cell 3/3 phq9_n500_r25_MAR_pmm  block 6/30  failed 0  2.4 min
+02:10  cell 3/3 phq9_n500_r25_MAR_pmm  block 7/30  failed 0  2.4 min
+02:12  cell 3/3 phq9_n500_r25_MAR_pmm  block 8/30  failed 0  2.4 min
+02:15  cell 3/3 phq9_n500_r25_MAR_pmm  block 9/30  failed 0  2.4 min
+02:17  cell 3/3 phq9_n500_r25_MAR_pmm  block 10/30  failed 0  2.4 min
+02:20  cell 3/3 phq9_n500_r25_MAR_pmm  block 11/30  failed 0  2.4 min
+02:22  cell 3/3 phq9_n500_r25_MAR_pmm  block 12/30  failed 0  2.4 min
+02:25  cell 3/3 phq9_n500_r25_MAR_pmm  block 13/30  failed 0  2.4 min
+02:27  cell 3/3 phq9_n500_r25_MAR_pmm  block 14/30  failed 0  2.4 min
+02:29  cell 3/3 phq9_n500_r25_MAR_pmm  block 15/30  failed 0  2.4 min
+02:32  cell 3/3 phq9_n500_r25_MAR_pmm  block 16/30  failed 0  2.4 min
+02:34  cell 3/3 phq9_n500_r25_MAR_pmm  block 17/30  failed 0  2.4 min
+02:37  cell 3/3 phq9_n500_r25_MAR_pmm  block 18/30  failed 0  2.4 min
+02:39  cell 3/3 phq9_n500_r25_MAR_pmm  block 19/30  failed 0  2.4 min
+02:42  cell 3/3 phq9_n500_r25_MAR_pmm  block 20/30  failed 0  2.4 min
+02:44  cell 3/3 phq9_n500_r25_MAR_pmm  block 21/30  failed 0  2.4 min
+02:46  cell 3/3 phq9_n500_r25_MAR_pmm  block 22/30  failed 0  2.4 min
+02:49  cell 3/3 phq9_n500_r25_MAR_pmm  block 23/30  failed 0  2.4 min
+02:51  cell 3/3 phq9_n500_r25_MAR_pmm  block 24/30  failed 0  2.4 min
+02:54  cell 3/3 phq9_n500_r25_MAR_pmm  block 25/30  failed 0  2.4 min
+02:56  cell 3/3 phq9_n500_r25_MAR_pmm  block 26/30  failed 0  2.5 min
+02:59  cell 3/3 phq9_n500_r25_MAR_pmm  block 27/30  failed 0  2.5 min
+03:01  cell 3/3 phq9_n500_r25_MAR_pmm  block 28/30  failed 0  2.4 min
+03:03  cell 3/3 phq9_n500_r25_MAR_pmm  block 29/30  failed 0  2.4 min
+03:06  cell 3/3 phq9_n500_r25_MAR_pmm  block 30/30  failed 0  2.4 min
+                      id test   B reps   fwer fwer_mcse
+ dich20_n250_r25_MAR_pmm    C 400  300 0.0267   0.00930
+ dich20_n250_r25_MAR_pmm  ref 400  300 0.0233   0.00872
+ dich20_n250_r25_MAR_pmm    C 100  300 0.0267   0.00930
+ dich20_n250_r25_MAR_pmm  ref 100  300 0.0233   0.00872
+ dich20_n250_r25_MAR_pmm    C 200  300 0.0233   0.00872
+ dich20_n250_r25_MAR_pmm  ref 200  300 0.0233   0.00872
+   phq9_n250_r25_MAR_pmm    C 400  300 0.0500   0.01258
+   phq9_n250_r25_MAR_pmm  ref 400  300 0.0633   0.01406
+   phq9_n250_r25_MAR_pmm    C 100  300 0.0733   0.01505
+   phq9_n250_r25_MAR_pmm  ref 100  300 0.0600   0.01371
+   phq9_n250_r25_MAR_pmm    C 200  300 0.0500   0.01258
+   phq9_n250_r25_MAR_pmm  ref 200  300 0.0700   0.01473
+   phq9_n500_r25_MAR_pmm    C 400  300 0.0433   0.01176
+   phq9_n500_r25_MAR_pmm  ref 400  300 0.0267   0.00930
+   phq9_n500_r25_MAR_pmm    C 100  300 0.0300   0.00985
+   phq9_n500_r25_MAR_pmm  ref 100  300 0.0300   0.00985
+   phq9_n500_r25_MAR_pmm    C 200  300 0.0467   0.01218
+   phq9_n500_r25_MAR_pmm  ref 200  300 0.0233   0.00872
+                      id reps b_c_min b_c_mean sec_c_median sec_ref_median
+ dich20_n250_r25_MAR_pmm  300     400      400        256.7           6.77
+   phq9_n250_r25_MAR_pmm  300     346      399         98.3          10.74
+   phq9_n500_r25_MAR_pmm  300     400      400        128.4          16.73
+ n_fail
+      0
+      0
+      0
+Pairing with Stage 1: not checked (MAR cells have no Stage 1 counterpart)

@@ -163,10 +163,10 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #'
 #' With `boot = TRUE`, alpha, PSI and the marginal reliability get
 #' confidence intervals from a nonparametric bootstrap that resamples
-#' respondents and recomputes the coefficients without refitting a `mirt`
-#' model. The RMU interval is the HDCI of the correlations across
-#' plausible-value draws, averaged over `rmu_iter` random splits of the
-#' draws.
+#' respondents. Each resample refits the CML item thresholds and the latent
+#' mean and SD, but not the `mirt` model. The RMU interval is the HDCI of
+#' the correlations across plausible-value draws, averaged over `rmu_iter`
+#' random splits of the draws.
 #'
 #' @param data A data.frame or matrix of item responses, items scored from
 #'   0. See Details for how missing values are handled.
@@ -197,7 +197,9 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #' @param verbose Logical. Print progress messages and a progress bar for
 #'   the bootstrap. Default `FALSE`.
 #' @param theta_range Numeric vector of length 2. Theta limits passed to
-#'   `mirt::fscores()`. Default `c(-10, 10)`.
+#'   `mirt::fscores()` for the plausible values. Default `c(-10, 10)`. The
+#'   argument of the same name in [RMreliabilityCurve()] sets the plotted
+#'   grid instead.
 #' @param output Character. `"kable"` (default) for a `knitr::kable()`
 #'   table, or `"dataframe"`.
 #'
@@ -223,7 +225,8 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #' Integrating over the estimated distribution, rather than the
 #' \eqn{N(0,1)} that `mirt::marginal_rxx()` assumes, keeps it correct on the
 #' Rasch logit scale, where \eqn{\sigma} is often well above 1 and an
-#' \eqn{N(0,1)} assumption underestimates reliability.
+#' \eqn{N(0,1)} assumption underestimates reliability. When \eqn{\sigma} is
+#' below 1 it overestimates instead.
 #'
 #' Up to version 1.3.0 \eqn{\mu} was held at 0. Centring the item thresholds
 #' fixes the item mean, not where the respondents are, so a normal density
@@ -271,12 +274,12 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #' remedy.
 #'
 #' Up to version 1.2.0 this row used the subtractive coefficient
-#' \eqn{1 - \overline{1/I(\theta)}/\sigma^2} (Green et al., 1984, Milanzi et
-#' al.'s equation 12, attributed there to Lord, 1980). It can fall below
-#' zero when the average error variance exceeds the trait variance, and
+#' \eqn{1 - \overline{1/I(\theta)}/\sigma^2} (Green et al., 1984, and
+#' Milanzi et al.'s equation 12, which they attribute to Lord). It can fall
+#' below zero when the average error variance exceeds the trait variance, and
 #' much of the gap between PSI and that coefficient came from the different
-#' formulas rather than the sample. It is still returned as the
-#' `marginal_green` attribute of [RMreliabilityCurve()] for comparison.
+#' formulas rather than the sample. [RMreliabilityCurve()] still returns it
+#' as `marginal_green` (in `summary` with `output = "list"`) for comparison.
 #'
 #' \strong{PSI} is the WLE-based separation reliability,
 #' \eqn{1 - \overline{SEM^2} / \mathrm{Var}(\hat\theta)}, from the CML item
@@ -623,14 +626,15 @@ RMreliability <- function(
 #' The latent-density-weighted mean of the conditional reliability curve,
 #' \eqn{\int \sigma^2 / (\sigma^2 + 1/I(\theta))\, g(\theta)\, d\theta}, with the
 #' test information \eqn{I(\theta) = \sum_i \mathrm{Var}_i(\mathrm{score}\mid\theta)}
-#' summed from the CML item parameters and \eqn{g(\theta) = N(0, \sigma^2)} whose
-#' SD is estimated by marginal maximum likelihood. Integrating over the
+#' summed from the CML item parameters and \eqn{g(\theta) = N(\mu, \sigma^2)}
+#' with mean and SD estimated by marginal maximum likelihood (the mean is
+#' estimated since 1.3.1, before which it was held at 0). Integrating over the
 #' *estimated* latent variance (rather than the \eqn{N(0,1)} assumed by
 #' `mirt::marginal_rxx()`) keeps it correct on the Rasch logit scale where
 #' \eqn{\sigma \neq 1}.
 #'
 #' This is the bounded ratio form. It replaced Green's subtractive
-#' \eqn{1 - \overline{1/I(\theta)}/\sigma^2} in the development version after the
+#' \eqn{1 - \overline{1/I(\theta)}/\sigma^2} in 1.3.0 after the
 #' replication in `dev/milanzi_check.R`; see `dev/TODO-reliability-form.md` for
 #' the evidence and the decision. Being bounded in (0, 1) it needs no floor,
 #' where the subtractive form did.

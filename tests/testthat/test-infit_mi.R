@@ -93,6 +93,30 @@ test_that("RMitemInfitCutoffMI returns the expected list structure", {
   ))
 })
 
+test_that("RMitemInfitCutoffMI keeps the items of one simulated dataset together", {
+  skip_on_cran()
+  skip_if_not_installed("mice")
+  skip_if_not_installed("iarm")
+  skip_if_not_installed("ggdist")
+
+  imp <- make_mids()
+  res <- RMitemInfitCutoffMI(imp, iterations = 6L, parallel = FALSE, seed = 1L)
+  r <- res$results
+  key <- paste(r$imputation, r$iteration)
+  # Every (imputation, iteration) pair is one simulated dataset: one row per
+  # item, every item present.
+  per_key <- split(r$Item, key)
+  expect_length(per_key, res$actual_iterations)
+  expect_true(all(vapply(per_key, function(x) {
+    length(x) == length(res$item_names) && setequal(x, res$item_names)
+  }, logical(1L))))
+  # The numbering is per imputation, as returned by RMitemInfitCutoff().
+  expect_equal(
+    as.vector(tapply(r$iteration, r$imputation, function(x) length(unique(x)))),
+    res$actual_iterations_per_imputation
+  )
+})
+
 test_that("RMitemInfitCutoffMI is reproducible with the same seed", {
   skip_on_cran()
   skip_if_not_installed("mice")

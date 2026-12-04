@@ -56,7 +56,9 @@ A list like that of \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}, which
 \describe{
 \item{\code{results}}{data.frame with the columns \code{iteration},
 \code{imputation}, \code{Item}, \code{InfitMSQ} and \code{OutfitMSQ}, the stacked
-simulations from all imputed datasets.}
+simulations from all imputed datasets. \code{iteration} is numbered within
+each imputation, so \code{imputation} and \code{iteration} together identify
+one simulated dataset.}
 \item{\code{item_cutoffs}}{data.frame with per-item cutoff summaries: \code{Item},
 \code{infit_low}, \code{infit_high}, \code{outfit_low}, \code{outfit_high}. Computed from
 the stacked distribution.}

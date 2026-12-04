@@ -1,0 +1,38 @@
+      mech  rho                   par_by_pair
+1 response 0.15 0.397 0.354 0.341 0.355 0.399
+2   corner 0.15 3.841 1.835 1.072 0.727 0.562
+3  testlet 0.15 0.562 0.533 0.523 0.533 0.562
+4 response 0.30 0.831 0.740 0.714 0.744 0.839
+5   corner 0.30       NA NA 2.519 1.565 1.172
+6  testlet 0.30 0.890 0.851 0.837 0.851 0.890
+none     rho=0.00 k=0 1-10   d_sum=0.460 d_theta=0.457 slope=1.000 rel_true=0.840 rel_nom=0.833
+none     rho=0.00 k=0 odd 5  d_sum=0.427 d_theta=0.424 slope=0.993 rel_true=0.724 rel_nom=0.694
+response rho=0.15 k=1 1-10   d_sum=0.459 d_theta=0.457 slope=1.013 rel_true=0.838 rel_nom=0.836
+response rho=0.15 k=3 1-10   d_sum=0.458 d_theta=0.456 slope=1.044 rel_true=0.836 rel_nom=0.843
+response rho=0.15 k=5 1-10   d_sum=0.458 d_theta=0.455 slope=1.080 rel_true=0.833 rel_nom=0.850
+corner   rho=0.15 k=1 1-10   d_sum=0.459 d_theta=0.455 slope=1.013 rel_true=0.830 rel_nom=0.835
+corner   rho=0.15 k=3 1-10   d_sum=0.457 d_theta=0.452 slope=1.044 rel_true=0.818 rel_nom=0.841
+corner   rho=0.15 k=5 1-10   d_sum=0.456 d_theta=0.452 slope=1.075 rel_true=0.816 rel_nom=0.847
+testlet  rho=0.15 k=1 1-10   d_sum=0.458 d_theta=0.455 slope=0.972 rel_true=0.831 rel_nom=0.829
+testlet  rho=0.15 k=3 1-10   d_sum=0.452 d_theta=0.450 slope=0.919 rel_true=0.810 rel_nom=0.821
+testlet  rho=0.15 k=5 1-10   d_sum=0.447 d_theta=0.443 slope=0.870 rel_true=0.790 rel_nom=0.813
+response rho=0.30 k=1 1-10   d_sum=0.459 d_theta=0.456 slope=1.022 rel_true=0.835 rel_nom=0.838
+response rho=0.30 k=3 1-10   d_sum=0.456 d_theta=0.455 slope=1.078 rel_true=0.830 rel_nom=0.850
+response rho=0.30 k=5 1-10   d_sum=0.455 d_theta=0.453 slope=1.140 rel_true=0.824 rel_nom=0.860
+testlet  rho=0.30 k=1 1-10   d_sum=0.455 d_theta=0.453 slope=0.940 rel_true=0.819 rel_nom=0.825
+testlet  rho=0.30 k=3 1-10   d_sum=0.442 d_theta=0.439 slope=0.826 rel_true=0.769 rel_nom=0.804
+testlet  rho=0.30 k=5 1-10   d_sum=0.428 d_theta=0.424 slope=0.733 rel_true=0.724 rel_nom=0.785
+Warning messages:
+1: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+2: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+3: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+4: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+5: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+6: In data.frame(..., check.names = FALSE) :
+  row names were found from a short variable and have been discarded
+done in 3 mins

@@ -38,7 +38,9 @@
 #' \describe{
 #'   \item{`results`}{data.frame with the columns `iteration`,
 #'     `imputation`, `Item`, `InfitMSQ` and `OutfitMSQ`, the stacked
-#'     simulations from all imputed datasets.}
+#'     simulations from all imputed datasets. `iteration` is numbered within
+#'     each imputation, so `imputation` and `iteration` together identify
+#'     one simulated dataset.}
 #'   \item{`item_cutoffs`}{data.frame with per-item cutoff summaries: `Item`,
 #'     `infit_low`, `infit_high`, `outfit_low`, `outfit_high`. Computed from
 #'     the stacked distribution.}
@@ -283,14 +285,9 @@ RMitemInfitCutoffMI <- function(
     all_results[!vapply(all_results, is.null, logical(1L))]
   )
   rownames(stacked_df) <- NULL
-
-  # Re-number iterations sequentially across imputations
-  stacked_df$iteration <- seq_len(nrow(stacked_df) %/% length(item_names))
-  # Actually, iteration numbering per row isn't meaningful after stacking;
-  # keep original per-imputation iteration numbers and add imputation column.
-  # The $iteration column from each imputation is already present; we just
-
-  # leave it as-is.
+  # `iteration` keeps the per-imputation numbering from RMitemInfitCutoff(),
+  # so (imputation, iteration) identifies one simulated dataset and keeps its
+  # items together.
 
   total_actual <- sum(actual_per_imp)
 

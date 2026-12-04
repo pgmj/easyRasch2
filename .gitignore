@@ -51,6 +51,9 @@ dev/**/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].rds
 dev/**/*cells*/
 dev/infit_mi/stage2_reps*.rds
 dev/infit_mi/stage3a_reps*.rds
+dev/infit_mi/stage3b_reps*.rds
+dev/infit_mi/stage3c_reps*.rds
+dev/infit_mi/stage4_reps*.rds
 dev/**/*smoke*.rds
 dev/**/render*.log
 tests/testthat/_problems/

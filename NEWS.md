@@ -132,6 +132,10 @@
   levels that are labels, and `RMitemInfitMI()` skips, with a warning, an
   imputation in which an item lacks a category.
 
+- `RMitemInfitCutoffMI()` keeps the per-imputation `iteration` numbers in
+  `$results`, so `imputation` and `iteration` identify one simulated
+  dataset. Cutoffs and flags do not change.
+
 - `RMdifLR()` names item, category and group when a category is unused in
   a group or used only by extreme scores.
 

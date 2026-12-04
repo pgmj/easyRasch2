@@ -9,6 +9,8 @@
 #'
 #' @param data A data.frame or matrix of item responses. Items must be scored
 #'   starting at 0 (non-negative integers). Missing values (`NA`) are allowed.
+#'   Respondents with no responses are dropped, and at least two respondents
+#'   with responses are needed.
 #' @param statistic Character. The quantity on the y-axis: `"sem"` (default,
 #'   the conditional standard error in logits), `"information"` (test
 #'   information), or `"reliability"` (see Details for the formula used, and
@@ -39,7 +41,9 @@
 #'   given and are **not** re-centred, so their origin defines the origin of
 #'   the theta axis.
 #' @param boot Logical. If `TRUE`, add a bootstrap confidence band to the curve
-#'   by resampling respondents. Default `FALSE`.
+#'   by resampling respondents. Each resample refits the CML item thresholds
+#'   and the latent SD. With `item_params` the thresholds are held fixed and
+#'   only the latent SD is re-estimated. Default `FALSE`.
 #' @param boot_iter Integer. Bootstrap iterations when `boot = TRUE`. Default
 #'   `200`. Resamples that cannot be fitted, usually because a sparse lowest
 #'   or middle response category is absent from them, are dropped with a message
@@ -56,7 +60,10 @@
 #' @param show_density Logical. Draw the respondent location distribution as a
 #'   background band. Default `TRUE`.
 #' @param theta_range Numeric length-2 vector, or `NULL` (default) for
-#'   \eqn{\pm 3\sigma}.
+#'   \eqn{\mu \pm 3\sigma}. Sets the plotted theta grid only. The marginal
+#'   summaries integrate over the whole latent density and do not depend on
+#'   it. The argument of the same name in [RMreliability()] sets the
+#'   `mirt::fscores()` limits instead.
 #' @param n_nodes Integer. Number of points on the theta grid. Default `161`.
 #' @param verbose Logical. Print a progress bar for the bootstrap. Default
 #'   `FALSE`.
@@ -125,9 +132,11 @@
 #' \eqn{\sigma^2 = 0.25}. Replicating their design (1000 replications per
 #' cell) gives a mean absolute error against the exact
 #' expected-sum-score reliability of \eqn{0.22} for the subtractive form and
-#' \eqn{0.018} for the ratio form, with the subtractive form negative in 99.7%
-#' of replications of their lowest-variance cell. For polytomous Rasch data at
-#' 5 to 20 items the corresponding errors are \eqn{0.18} and \eqn{0.015}.
+#' \eqn{0.018} for the ratio form, both computed from the averaged error
+#' variance. The subtractive form was negative in 99.7% of replications of
+#' their lowest-variance cell. For polytomous Rasch data at 5 to 20 items the
+#' corresponding errors are \eqn{0.18} and \eqn{0.015}. The reported
+#' `marginal_ratio` does better still (see below).
 #'
 #' The advantage is concentrated where it matters rather than uniform. Where
 #' information is high relative to the trait variance the two forms are close
@@ -142,10 +151,15 @@
 #' against 0.015 for polytomous).
 #'
 #' [RMreliability()] reports the same ratio-form coefficient in its
-#' "Marginal (curve mean)" row, so the scalar and the curve agree. The
-#' superseded subtractive value (Green et al., 1984) is still returned as
-#' `marginal_green` for comparison with easyRasch2 1.2.0 and earlier, and
-#' with `mirt::marginal_rxx()` and similar software.
+#' "Marginal (curve mean)" row, so the scalar and the curve agree when both
+#' get the same data. With `items` or `item_params` they differ, since
+#' [RMreliability()] always estimates the thresholds from all columns of
+#' `data`. `mirt::marginal_rxx()` returns the same curve mean only when the
+#' latent distribution is \eqn{N(0, 1)} (see Details in [RMreliability()]).
+#' The superseded subtractive value (Green et al., 1984, and
+#' Milanzi et al.'s equation 12, which they attribute to Lord) is still
+#' returned as `marginal_green` for comparison with easyRasch2 1.2.0 and
+#' earlier.
 #'
 #' **Limits.** The information-based standard error is asymptotic, and only
 #' an approximation for short scales. Milanzi et al. (2015) find the worst

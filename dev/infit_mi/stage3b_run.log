@@ -1,0 +1,55 @@
+This is easyRasch2 1.4.0.9011.
+For recent changes type news(package = 'easyRasch2').
+Current release: https://CRAN.R-project.org/package=easyRasch2
+11:48  cell 1/4 phq9_n250_underfit  block 1/10  failed 0  0.1 min
+11:48  cell 1/4 phq9_n250_underfit  block 2/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 3/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 4/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 5/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 6/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 7/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 8/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 9/10  failed 0  0.0 min
+11:48  cell 1/4 phq9_n250_underfit  block 10/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 1/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 2/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 3/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 4/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 5/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 6/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 7/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 8/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 9/10  failed 0  0.0 min
+11:48  cell 2/4 phq9_n250_overfit  block 10/10  failed 0  0.0 min
+11:48  cell 3/4 phq9_n500_underfit  block 1/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 2/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 3/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 4/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 5/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 6/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 7/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 8/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 9/10  failed 0  0.0 min
+11:49  cell 3/4 phq9_n500_underfit  block 10/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 1/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 2/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 3/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 4/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 5/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 6/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 7/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 8/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 9/10  failed 0  0.0 min
+11:49  cell 4/4 phq9_n500_overfit  block 10/10  failed 0  0.0 min
+                 id reps mean_Tbar_pmm mean_Tbar_rspmm power_ref power_pmm
+  phq9_n250_overfit  500         0.782           0.808     0.442     0.270
+ phq9_n250_underfit  500         1.240           1.221     0.578     0.402
+  phq9_n500_overfit  500         0.780           0.806     0.904     0.692
+ phq9_n500_underfit  500         1.234           1.213     0.874     0.644
+ power_rspmm diff_rspmm_pmm diff_se other_flag_pmm other_flag_rspmm
+       0.264         -0.006  0.0137          0.092            0.094
+       0.440          0.038  0.0173          0.028            0.038
+       0.630         -0.062  0.0166          0.138            0.112
+       0.598         -0.046  0.0163          0.094            0.058
+Paired with Stage 3a: max |T0 diff| = 0
+Decision rule (margin 0.03): pmm

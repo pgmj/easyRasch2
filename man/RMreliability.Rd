@@ -61,7 +61,9 @@ interacts with \code{parallel}.}
 the bootstrap. Default \code{FALSE}.}
 
 \item{theta_range}{Numeric vector of length 2. Theta limits passed to
-\code{mirt::fscores()}. Default \code{c(-10, 10)}.}
+\code{mirt::fscores()} for the plausible values. Default \code{c(-10, 10)}. The
+argument of the same name in \code{\link[=RMreliabilityCurve]{RMreliabilityCurve()}} sets the plotted
+grid instead.}
 
 \item{output}{Character. \code{"kable"} (default) for a \code{knitr::kable()}
 table, or \code{"dataframe"}.}
@@ -85,10 +87,10 @@ distribution), and the relative measurement uncertainty (RMU,
 \details{
 With \code{boot = TRUE}, alpha, PSI and the marginal reliability get
 confidence intervals from a nonparametric bootstrap that resamples
-respondents and recomputes the coefficients without refitting a \code{mirt}
-model. The RMU interval is the HDCI of the correlations across
-plausible-value draws, averaged over \code{rmu_iter} random splits of the
-draws.
+respondents. Each resample refits the CML item thresholds and the latent
+mean and SD, but not the \code{mirt} model. The RMU interval is the HDCI of
+the correlations across plausible-value draws, averaged over \code{rmu_iter}
+random splits of the draws.
 
 \strong{Data.} Respondents with no responses are dropped. Cronbach's
 alpha uses complete cases. PSI and the marginal reliability use every
@@ -105,7 +107,8 @@ estimated by marginal maximum likelihood with the items fixed.
 Integrating over the estimated distribution, rather than the
 \eqn{N(0,1)} that \code{mirt::marginal_rxx()} assumes, keeps it correct on the
 Rasch logit scale, where \eqn{\sigma} is often well above 1 and an
-\eqn{N(0,1)} assumption underestimates reliability.
+\eqn{N(0,1)} assumption underestimates reliability. When \eqn{\sigma} is
+below 1 it overestimates instead.
 
 Up to version 1.3.0 \eqn{\mu} was held at 0. Centring the item thresholds
 fixes the item mean, not where the respondents are, so a normal density
@@ -153,12 +156,12 @@ subtractive coefficient, which this package acted on, not for their
 remedy.
 
 Up to version 1.2.0 this row used the subtractive coefficient
-\eqn{1 - \overline{1/I(\theta)}/\sigma^2} (Green et al., 1984, Milanzi et
-al.'s equation 12, attributed there to Lord, 1980). It can fall below
-zero when the average error variance exceeds the trait variance, and
+\eqn{1 - \overline{1/I(\theta)}/\sigma^2} (Green et al., 1984, and
+Milanzi et al.'s equation 12, which they attribute to Lord). It can fall
+below zero when the average error variance exceeds the trait variance, and
 much of the gap between PSI and that coefficient came from the different
-formulas rather than the sample. It is still returned as the
-\code{marginal_green} attribute of \code{\link[=RMreliabilityCurve]{RMreliabilityCurve()}} for comparison.
+formulas rather than the sample. \code{\link[=RMreliabilityCurve]{RMreliabilityCurve()}} still returns it
+as \code{marginal_green} (in \code{summary} with \code{output = "list"}) for comparison.
 
 \strong{PSI} is the WLE-based separation reliability,
 \eqn{1 - \overline{SEM^2} / \mathrm{Var}(\hat\theta)}, from the CML item

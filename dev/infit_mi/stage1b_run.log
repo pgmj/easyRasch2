@@ -1,0 +1,47 @@
+This is easyRasch2 1.4.0.9010.
+For recent changes type news(package = 'easyRasch2').
+Current release: https://CRAN.R-project.org/package=easyRasch2
+10:21  1/8  phq9_n250_r25_MCAR_rf  failed 0  2.9 min  median mice 1.2 s
+10:29  2/8  dich20_n250_r25_MCAR_rf  failed 0  7.3 min  median mice 3.4 s
+10:33  3/8  phq9_n500_r25_MCAR_rf  failed 0  4.5 min  median mice 2.0 s
+10:45  4/8  dich20_n500_r25_MCAR_rf  failed 0  11.5 min  median mice 5.4 s
+10:45  5/8  phq9_n250_r25_MCAR_rspmm  failed 0  0.6 min  median mice 0.2 s
+10:47  6/8  dich20_n250_r25_MCAR_rspmm  failed 0  1.6 min  median mice 0.6 s
+10:47  7/8  phq9_n500_r25_MCAR_rspmm  failed 0  0.8 min  median mice 0.2 s
+10:49  8/8  dich20_n500_r25_MCAR_rspmm  failed 0  1.8 min  median mice 0.7 s
+    arm   n   imp reps cor_Tbar_T0   rmse max_abs_shift sd_ratio rubin_cal
+ dich20 250   pmm  500       0.775 0.0443       0.00578     1.21      1.15
+ dich20 250  polr  500       0.767 0.0456       0.01402     1.21      1.14
+ dich20 250    rf  500       0.780 0.0418       0.00685     1.14      1.24
+ dich20 250 rspmm  500       0.781 0.0414       0.00387     1.11      1.30
+ dich20 500   pmm  500       0.778 0.0318       0.00408     1.24      1.16
+ dich20 500  polr  500       0.782 0.0316       0.00524     1.25      1.10
+ dich20 500    rf  500       0.787 0.0305       0.00400     1.20      1.16
+ dich20 500 rspmm  500       0.767 0.0302       0.00204     1.15      1.32
+   phq9 250   pmm  500       0.779 0.0641       0.00894     1.24      1.10
+   phq9 250  polr  500       0.771 0.0632       0.02155     1.21      1.09
+   phq9 250    rf  500       0.772 0.0626       0.01162     1.16      1.16
+   phq9 250 rspmm  500       0.766 0.0598       0.00289     1.13      1.21
+   phq9 500   pmm  500       0.785 0.0441       0.00814     1.24      1.08
+   phq9 500  polr  500       0.781 0.0444       0.01096     1.20      1.12
+   phq9 500    rf  500       0.790 0.0427       0.01228     1.19      1.12
+   phq9 500 rspmm  500       0.778 0.0417       0.00195     1.14      1.21
+ mice_sec
+       NA
+       NA
+    3.393
+    0.638
+       NA
+       NA
+    5.386
+    0.716
+       NA
+       NA
+    1.220
+    0.187
+       NA
+       NA
+    1.951
+    0.211
+Max |T0 - T0 of Stage 1 pmm| over paired rows: 0 (should be ~0)
+Done.

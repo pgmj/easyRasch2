@@ -1,0 +1,117 @@
+This is easyRasch2 1.4.0.9010.
+For recent changes type news(package = 'easyRasch2').
+Current release: https://CRAN.R-project.org/package=easyRasch2
+23:02  cell 1/8 phq9_n250_r25_MCAR_pmm  block 1/10  failed 0  2.5 min
+23:04  cell 1/8 phq9_n250_r25_MCAR_pmm  block 2/10  failed 0  2.5 min
+23:07  cell 1/8 phq9_n250_r25_MCAR_pmm  block 3/10  failed 0  2.4 min
+23:09  cell 1/8 phq9_n250_r25_MCAR_pmm  block 4/10  failed 0  2.5 min
+23:12  cell 1/8 phq9_n250_r25_MCAR_pmm  block 5/10  failed 0  2.5 min
+23:14  cell 1/8 phq9_n250_r25_MCAR_pmm  block 6/10  failed 0  2.5 min
+23:17  cell 1/8 phq9_n250_r25_MCAR_pmm  block 7/10  failed 0  2.5 min
+23:19  cell 1/8 phq9_n250_r25_MCAR_pmm  block 8/10  failed 0  2.5 min
+23:22  cell 1/8 phq9_n250_r25_MCAR_pmm  block 9/10  failed 0  2.4 min
+23:24  cell 1/8 phq9_n250_r25_MCAR_pmm  block 10/10  failed 0  2.5 min
+23:26  cell 2/8 dich20_n250_r25_MCAR_pmm  block 1/10  failed 0  1.7 min
+23:27  cell 2/8 dich20_n250_r25_MCAR_pmm  block 2/10  failed 0  1.7 min
+23:29  cell 2/8 dich20_n250_r25_MCAR_pmm  block 3/10  failed 0  1.7 min
+23:31  cell 2/8 dich20_n250_r25_MCAR_pmm  block 4/10  failed 0  1.7 min
+23:33  cell 2/8 dich20_n250_r25_MCAR_pmm  block 5/10  failed 0  1.7 min
+23:34  cell 2/8 dich20_n250_r25_MCAR_pmm  block 6/10  failed 0  1.7 min
+23:36  cell 2/8 dich20_n250_r25_MCAR_pmm  block 7/10  failed 0  1.7 min
+23:38  cell 2/8 dich20_n250_r25_MCAR_pmm  block 8/10  failed 0  1.7 min
+23:39  cell 2/8 dich20_n250_r25_MCAR_pmm  block 9/10  failed 0  1.7 min
+23:41  cell 2/8 dich20_n250_r25_MCAR_pmm  block 10/10  failed 0  1.7 min
+23:45  cell 3/8 phq9_n500_r25_MCAR_pmm  block 1/10  failed 0  3.8 min
+23:49  cell 3/8 phq9_n500_r25_MCAR_pmm  block 2/10  failed 0  3.8 min
+23:53  cell 3/8 phq9_n500_r25_MCAR_pmm  block 3/10  failed 0  3.8 min
+23:57  cell 3/8 phq9_n500_r25_MCAR_pmm  block 4/10  failed 0  3.8 min
+00:00  cell 3/8 phq9_n500_r25_MCAR_pmm  block 5/10  failed 0  3.8 min
+00:04  cell 3/8 phq9_n500_r25_MCAR_pmm  block 6/10  failed 0  3.8 min
+00:08  cell 3/8 phq9_n500_r25_MCAR_pmm  block 7/10  failed 0  3.8 min
+00:12  cell 3/8 phq9_n500_r25_MCAR_pmm  block 8/10  failed 0  3.8 min
+00:16  cell 3/8 phq9_n500_r25_MCAR_pmm  block 9/10  failed 0  3.8 min
+00:20  cell 3/8 phq9_n500_r25_MCAR_pmm  block 10/10  failed 0  3.8 min
+00:22  cell 4/8 dich20_n500_r25_MCAR_pmm  block 1/10  failed 0  2.3 min
+00:24  cell 4/8 dich20_n500_r25_MCAR_pmm  block 2/10  failed 0  2.3 min
+00:26  cell 4/8 dich20_n500_r25_MCAR_pmm  block 3/10  failed 0  2.3 min
+00:29  cell 4/8 dich20_n500_r25_MCAR_pmm  block 4/10  failed 0  2.3 min
+00:31  cell 4/8 dich20_n500_r25_MCAR_pmm  block 5/10  failed 0  2.3 min
+00:33  cell 4/8 dich20_n500_r25_MCAR_pmm  block 6/10  failed 0  2.3 min
+00:36  cell 4/8 dich20_n500_r25_MCAR_pmm  block 7/10  failed 0  2.3 min
+00:38  cell 4/8 dich20_n500_r25_MCAR_pmm  block 8/10  failed 0  2.3 min
+00:40  cell 4/8 dich20_n500_r25_MCAR_pmm  block 9/10  failed 0  2.3 min
+00:43  cell 4/8 dich20_n500_r25_MCAR_pmm  block 10/10  failed 0  2.3 min
+00:46  cell 5/8 phq9_n250_r25_MCAR_polr  block 1/10  failed 0  3.1 min
+00:49  cell 5/8 phq9_n250_r25_MCAR_polr  block 2/10  failed 0  3.1 min
+00:52  cell 5/8 phq9_n250_r25_MCAR_polr  block 3/10  failed 0  3.1 min
+00:55  cell 5/8 phq9_n250_r25_MCAR_polr  block 4/10  failed 0  3.1 min
+00:58  cell 5/8 phq9_n250_r25_MCAR_polr  block 5/10  failed 0  3.1 min
+01:01  cell 5/8 phq9_n250_r25_MCAR_polr  block 6/10  failed 0  3.1 min
+01:04  cell 5/8 phq9_n250_r25_MCAR_polr  block 7/10  failed 0  3.1 min
+01:08  cell 5/8 phq9_n250_r25_MCAR_polr  block 8/10  failed 0  3.1 min
+01:11  cell 5/8 phq9_n250_r25_MCAR_polr  block 9/10  failed 0  3.1 min
+01:14  cell 5/8 phq9_n250_r25_MCAR_polr  block 10/10  failed 0  3.1 min
+01:16  cell 6/8 dich20_n250_r25_MCAR_polr  block 1/10  failed 0  2.4 min
+01:19  cell 6/8 dich20_n250_r25_MCAR_polr  block 2/10  failed 0  2.4 min
+01:21  cell 6/8 dich20_n250_r25_MCAR_polr  block 3/10  failed 0  2.4 min
+01:23  cell 6/8 dich20_n250_r25_MCAR_polr  block 4/10  failed 0  2.4 min
+01:26  cell 6/8 dich20_n250_r25_MCAR_polr  block 5/10  failed 0  2.4 min
+01:28  cell 6/8 dich20_n250_r25_MCAR_polr  block 6/10  failed 0  2.4 min
+01:31  cell 6/8 dich20_n250_r25_MCAR_polr  block 7/10  failed 0  2.4 min
+01:33  cell 6/8 dich20_n250_r25_MCAR_polr  block 8/10  failed 0  2.4 min
+01:36  cell 6/8 dich20_n250_r25_MCAR_polr  block 9/10  failed 0  2.4 min
+01:38  cell 6/8 dich20_n250_r25_MCAR_polr  block 10/10  failed 0  2.4 min
+01:43  cell 7/8 phq9_n500_r25_MCAR_polr  block 1/10  failed 0  4.8 min
+01:48  cell 7/8 phq9_n500_r25_MCAR_polr  block 2/10  failed 0  4.8 min
+01:52  cell 7/8 phq9_n500_r25_MCAR_polr  block 3/10  failed 0  4.8 min
+01:57  cell 7/8 phq9_n500_r25_MCAR_polr  block 4/10  failed 0  4.8 min
+02:02  cell 7/8 phq9_n500_r25_MCAR_polr  block 5/10  failed 0  4.8 min
+02:07  cell 7/8 phq9_n500_r25_MCAR_polr  block 6/10  failed 0  4.8 min
+02:12  cell 7/8 phq9_n500_r25_MCAR_polr  block 7/10  failed 0  4.8 min
+02:16  cell 7/8 phq9_n500_r25_MCAR_polr  block 8/10  failed 0  4.8 min
+02:21  cell 7/8 phq9_n500_r25_MCAR_polr  block 9/10  failed 0  4.8 min
+02:26  cell 7/8 phq9_n500_r25_MCAR_polr  block 10/10  failed 0  4.8 min
+02:29  cell 8/8 dich20_n500_r25_MCAR_polr  block 1/10  failed 0  3.3 min
+02:32  cell 8/8 dich20_n500_r25_MCAR_polr  block 2/10  failed 0  3.3 min
+02:36  cell 8/8 dich20_n500_r25_MCAR_polr  block 3/10  failed 0  3.3 min
+02:39  cell 8/8 dich20_n500_r25_MCAR_polr  block 4/10  failed 0  3.2 min
+02:42  cell 8/8 dich20_n500_r25_MCAR_polr  block 5/10  failed 0  3.2 min
+02:45  cell 8/8 dich20_n500_r25_MCAR_polr  block 6/10  failed 0  3.2 min
+02:49  cell 8/8 dich20_n500_r25_MCAR_polr  block 7/10  failed 0  3.2 min
+02:52  cell 8/8 dich20_n500_r25_MCAR_polr  block 8/10  failed 0  3.2 min
+02:55  cell 8/8 dich20_n500_r25_MCAR_polr  block 9/10  failed 0  3.3 min
+02:58  cell 8/8 dich20_n500_r25_MCAR_polr  block 10/10  failed 0  3.2 min
+                        id option reps  fwer   fwer_mcse
+  dich20_n250_r25_MCAR_pmm    ref  500 0.010 0.004449719
+  dich20_n250_r25_MCAR_pmm      A  500 0.118 0.014427474
+  dich20_n250_r25_MCAR_pmm   Bmed  500 0.120 0.014532722
+  dich20_n250_r25_MCAR_pmm  B2med  500 0.056 0.010282412
+ dich20_n250_r25_MCAR_polr    ref  500 0.032 0.007870959
+ dich20_n250_r25_MCAR_polr      A  500 0.142 0.015609997
+ dich20_n250_r25_MCAR_polr   Bmed  500 0.132 0.015137767
+ dich20_n250_r25_MCAR_polr  B2med  500 0.052 0.009929350
+  dich20_n500_r25_MCAR_pmm    ref  500 0.030 0.007628892
+  dich20_n500_r25_MCAR_pmm      A  500 0.154 0.016142119
+  dich20_n500_r25_MCAR_pmm   Bmed  500 0.158 0.016311714
+  dich20_n500_r25_MCAR_pmm  B2med  500 0.052 0.009929350
+ dich20_n500_r25_MCAR_polr    ref  500 0.024 0.006844560
+ dich20_n500_r25_MCAR_polr      A  500 0.174 0.016954291
+ dich20_n500_r25_MCAR_polr   Bmed  500 0.172 0.016876967
+ dich20_n500_r25_MCAR_polr  B2med  500 0.080 0.012132601
+    phq9_n250_r25_MCAR_pmm    ref  500 0.054 0.010107819
+    phq9_n250_r25_MCAR_pmm      A  500 0.166 0.016639952
+    phq9_n250_r25_MCAR_pmm   Bmed  500 0.148 0.015880554
+    phq9_n250_r25_MCAR_pmm  B2med  500 0.074 0.011706750
+   phq9_n250_r25_MCAR_polr    ref  500 0.052 0.009929350
+   phq9_n250_r25_MCAR_polr      A  500 0.184 0.017328820
+   phq9_n250_r25_MCAR_polr   Bmed  500 0.172 0.016876967
+   phq9_n250_r25_MCAR_polr  B2med  500 0.072 0.011559931
+    phq9_n500_r25_MCAR_pmm    ref  500 0.038 0.008550556
+    phq9_n500_r25_MCAR_pmm      A  500 0.160 0.016395121
+    phq9_n500_r25_MCAR_pmm   Bmed  500 0.142 0.015609997
+    phq9_n500_r25_MCAR_pmm  B2med  500 0.064 0.010945684
+   phq9_n500_r25_MCAR_polr    ref  500 0.048 0.009559916
+   phq9_n500_r25_MCAR_polr      A  500 0.164 0.016559227
+   phq9_n500_r25_MCAR_polr   Bmed  500 0.160 0.016395121
+   phq9_n500_r25_MCAR_polr  B2med  500 0.066 0.011103513
+Done. 58000 item x replicate rows.
