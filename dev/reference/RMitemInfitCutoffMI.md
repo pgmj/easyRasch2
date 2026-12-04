@@ -1,25 +1,28 @@
-# Simulation-based infit MSQ cutoffs for multiply imputed data
+# Simulation-based infit MSQ null for multiply imputed data
 
 The counterpart of
 [`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md)
-for data imputed with the mice package. Runs the simulations in each
-imputed dataset and stacks them, so that the interval per item reflects
-both sampling variability and the uncertainty from imputation. The
-result is used by
-[`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md).
+for data imputed with the mice package. Each iteration repeats the whole
+analysis: it simulates a dataset from the fitted Rasch model, deletes
+the cells that are missing in the real data, imputes it again with the
+same mice settings and pools infit and outfit over the imputations. The
+pooled values form the null distribution of the pooled statistic,
+imputation included, which
+[`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
+uses for corrected p-values.
 
 ## Usage
 
 ``` r
 RMitemInfitCutoffMI(
   mids_object,
-  iterations = 500,
+  iterations = 400,
   parallel = TRUE,
   n_cores = NULL,
   verbose = FALSE,
   seed = NULL,
   cutoff_method = "hdci",
-  hdci_width = 0.999
+  hdci_width = 0.95
 )
 ```
 
@@ -30,42 +33,41 @@ RMitemInfitCutoffMI(
   A `mids` object from
   [`mice::mice()`](https://amices.org/mice/reference/mice.html). Each
   completed dataset must contain only the item response columns, with no
-  ID or grouping variables. Items are scored from 0. Items imputed as
-  factors, as the `polr` method needs, are converted back to numbers.
-  Their levels must be the response codes (`"0"`, `"1"`, ...).
+  ID, grouping or auxiliary variables. Items are scored from 0. Items
+  imputed as factors, as the `polr` method needs, are converted back to
+  numbers. Their levels must be the response codes (`"0"`, `"1"`, ...).
+  The object must come from a `mice()` run with at least one iteration,
+  since its settings are reused (see Details).
 
 - iterations:
 
-  Integer. Total number of simulated datasets across all imputations,
-  split about evenly between the `m` imputed datasets, so at least `m`.
-  Default `500`. See the section on interval width.
+  Integer. Number of simulated datasets, each imputed `m` times and
+  pooled. Default `400`. See the section on run time.
 
 - parallel:
 
-  Logical. Run the simulations within each imputed dataset in parallel
-  via mirai. Default `TRUE`. Passed to
-  [`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md).
+  Logical. Run the iterations in parallel via mirai. Default `TRUE`.
 
 - n_cores:
 
-  Integer or `NULL`. Number of parallel workers. Passed to
-  [`RMitemInfitCutoff`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md).
+  Integer or `NULL`. Number of parallel workers. When `NULL`,
+  `getOption("mc.cores")` is used, and without it the function runs
+  sequentially with a warning.
 
 - verbose:
 
-  Logical. Show progress messages (default `FALSE`).
+  Logical. Show a progress bar. Default `FALSE`.
 
 - seed:
 
-  Integer or `NULL`. Random seed for reproducibility, from which a seed
-  for each imputation is derived. See
+  Integer or `NULL`. Random seed for reproducibility. See
   [easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)
   for what this guarantees and how it interacts with `parallel`.
 
 - cutoff_method:
 
-  Character. How the interval per item is computed from the stacked
-  simulations: `"hdci"` (default), the highest-density continuous
+  Character. How the interval per item is computed from the simulated
+  pooled values: `"hdci"` (default), the highest-density continuous
   interval from
   [`ggdist::hdci()`](https://mjskay.github.io/ggdist/reference/point_interval.html)
   (needs ggdist), or `"quantile"`, the 2.5th to 97.5th percentiles.
@@ -73,7 +75,9 @@ RMitemInfitCutoffMI(
 - hdci_width:
 
   Numeric. Width of the interval with `cutoff_method = "hdci"`. Default
-  `0.999`, see the section on interval width. Ignored with `"quantile"`.
+  `0.95`, as in
+  [`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md).
+  Ignored with `"quantile"`.
 
 ## Value
 
@@ -87,24 +91,32 @@ accept, with:
 
 - `results`:
 
-  data.frame with the columns `iteration`, `imputation`, `Item`,
-  `InfitMSQ` and `OutfitMSQ`, the stacked simulations from all imputed
-  datasets. `iteration` is numbered within each imputation, so
-  `imputation` and `iteration` together identify one simulated dataset.
+  data.frame with the columns `iteration`, `Item`, `InfitMSQ` and
+  `OutfitMSQ`, one row per item and simulated dataset. The values are
+  pooled: the mean over the `m` imputations of that simulated dataset.
 
 - `item_cutoffs`:
 
-  data.frame with per-item cutoff summaries: `Item`, `infit_low`,
-  `infit_high`, `outfit_low`, `outfit_high`. Computed from the stacked
-  distribution.
+  data.frame with the interval per item: `Item`, `infit_low`,
+  `infit_high`, `outfit_low`, `outfit_high`, computed by
+  `cutoff_method`.
 
 - `actual_iterations`:
 
-  Total number of successful iterations across all imputations.
+  Number of simulated datasets that could be used, the number to report.
 
 - `requested_iterations`:
 
-  The `iterations` requested.
+  The `iterations` argument.
+
+- `failures`:
+
+  Named integer vector: how many iterations were lost because a
+  simulated item lacked a response category (`validation`), because
+  `mice()` failed (`mice`), or because fewer than two imputations could
+  be fitted (`fit`). `fit` includes imputed datasets in which an item
+  lacks a category, which can happen when the deleted cells held all of
+  an item's responses in that category.
 
 - `sample_n`:
 
@@ -118,65 +130,121 @@ accept, with:
 
 - `sample_summary`:
 
-  Summary statistics of estimated person parameters from the first
-  imputed dataset.
+  Summary of the WLE person locations in the first completed dataset.
 
 - `item_names`:
 
-  Character vector of item names.
+  Item names.
 
 - `cutoff_method`:
 
-  The method used to compute cutoffs.
+  `"hdci"` or `"quantile"`.
 
 - `hdci_width`:
 
-  The HDCI width used.
+  The HDCI width (used only with `"hdci"`).
 
 - `n_imputations`:
 
-  Number of imputed datasets used.
+  `m`, the number of imputations per simulated dataset.
 
-- `iterations_per_imputation`:
+- `maxit`:
 
-  Integer vector of requested iterations per imputed dataset.
+  Number of mice iterations per imputation, taken from `mids_object`.
 
-- `actual_iterations_per_imputation`:
+- `imputation_method`:
 
-  Integer vector of successful iterations per imputed dataset.
+  The mice method per item.
+
+- `n_missing`:
+
+  Number of missing responses per item in `mids_object`, the pattern the
+  null was simulated with.
+
+- `null`:
+
+  `"pipeline"`: the values are pooled over re-imputed simulated
+  datasets. Objects made before easyRasch2 1.5.0 lack it.
 
 - `dgp`:
 
-  `"resample"`, the data-generating process used in each imputed
-  dataset.
+  `"resample"`.
 
 ## Details
 
-Each of the `m` imputed datasets is completed with
-[`mice::complete()`](https://tidyr.tidyverse.org/reference/complete.html)
-and passed to
-[`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md),
-with `ceiling(iterations / m)` or `floor(iterations / m)` iterations
-each. The simulations from all imputations are stacked, and the interval
-per item is computed from the stack.
+Each iteration does what the analysis did:
 
-Imputed datasets in which the model cannot be fitted are dropped with a
-warning. If all imputations fail, the function stops with an error.
+1.  Picks one of the `m` completed datasets at random, takes its CML
+    item thresholds and WLE person locations, and simulates a complete
+    dataset of the same size by resampling the locations, as
+    [`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md)
+    does. A simulated dataset in which an item lacks a response category
+    is discarded.
 
-The mice package must be installed (it is in Suggests).
+2.  Sets the cells that were missing in the real data
+    (`mids_object$where`) to `NA`.
 
-## Interval width under multiple imputation
+3.  Imputes it with
+    [`mice::mice()`](https://amices.org/mice/reference/mice.html), using
+    the settings stored in `mids_object`: `m`, `method`,
+    `predictorMatrix` (or `formulas`), `visitSequence`, `blocks`,
+    `post`, `blots`, `ignore`, and its number of iterations as `maxit`.
+    Arguments passed on to the imputation methods, such as `donors = 3`,
+    are taken from the `mice()` call stored in the object and evaluated
+    where `RMitemInfitCutoffMI()` is called. For an object continued
+    with
+    [`mice::mice.mids()`](https://amices.org/mice/reference/mice.mids.html),
+    only the arguments of the last call are stored, and only those are
+    reused.
 
-`hdci_width` defaults to `0.999` here, not to the `0.95` of
-[`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md).
+4.  Computes the conditional infit and outfit MSQ in each completed
+    dataset and averages them over the imputations, as
+    [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
+    does with the real data.
+
+Imputation changes the pooled statistic: it varies more than infit on
+complete data, and the imputation model can move it. A null simulated
+from complete data, or one simulated within each completed dataset, has
+neither property, and its corrected p-values reject too often. The
+rebuilt null carries both. In simulations with `pmm`, `m = 5` and 25%
+missing responses, missing completely at random or at random given a
+fully observed item, the family-wise error rate of the Westfall-Young
+corrected p-values in
 [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
-has no corrected p-value yet, so under imputation the interval is still
-the decision rule, and it keeps a width chosen for that. Its family-wise
-error rate is `1 - 0.999^k` over `k` items. An interval this wide needs
-roughly 5000 iterations in all before it reaches its stated width
-(Johansson, 2026). Combining bootstrap p-values across imputations is
-planned but needs its own calibration, since Johansson (2026) covers
-complete data only.
+was at the nominal 5%, for infit and for outfit. Other imputation
+methods were not checked for error rates, nor were stronger
+missing-at-random mechanisms or missingness that depends on the missing
+values themselves.
+
+The missingness pattern is reused as it is, so in every simulated
+dataset the same respondents miss the same items, whatever their
+simulated responses. Auxiliary variables in the imputation model are not
+supported, since the null would have to simulate them too.
+
+The mice and iarm packages must be installed (they are in Suggests).
+
+## Run time
+
+Each iteration imputes a simulated dataset `m` times and fits the model
+to every completed dataset, so the run time is roughly `iterations`
+times one call to `mice()` plus `m` model fits. Most of it is `mice()`,
+whose cost grows faster than the number of items and slowly with the
+number of respondents. In the simulations above, the default 400
+iterations took about 1.5 minutes on one core for 9 items with four
+categories and 250 respondents, about 2 minutes for 500 respondents, and
+about 4.5 minutes for 20 dichotomous items and 250 respondents (`pmm`,
+`m = 5`, `maxit = 5`).
+[`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md)
+takes seconds for the same data. The time drops with the number of
+parallel workers. A predictor matrix from
+[`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)
+makes each `mice()` call cheaper on long scales, and the null uses
+whatever imputation model `mids_object` holds.
+
+Fewer iterations (100 to 200) kept the error rate in the simulations,
+but give p-values that vary more between seeds. Use them to explore, and
+the default or more before reporting, in particular when an item's
+p-value is close to `alpha`.
 
 ## References
 
@@ -201,44 +269,39 @@ for complete data.
 if (requireNamespace("mice", quietly = TRUE) &&
     requireNamespace("iarm", quietly = TRUE) &&
     requireNamespace("ggdist", quietly = TRUE)) {
-  # Create example data with ~10% MCAR missingness
+  # Example data with about 10% of responses missing completely at random
   set.seed(42)
   mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
   mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
   sim_data <- as.data.frame(mat)
   colnames(sim_data) <- paste0("Item", 1:8)
 
-  # mice's ordinal method (`polr`) requires the items to be ordered
-  # factors, so code them as such before imputing. RMitemInfitCutoffMI()
-  # converts the completed factors back to numeric internally.
-  sim_data[] <- lapply(sim_data, function(x) factor(x, ordered = TRUE))
-
-  # Impute (use more imputations, e.g. m = 5+, in real analyses)
-  imp <- mice::mice(sim_data, m = 2, method = "polr", seed = 123,
+  # Impute (use m = 5 or more in real analyses)
+  imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
                     printFlag = FALSE)
 
-  # Simulation-based cutoffs across imputations (use far more
-  # iterations in real analyses, see the section on interval width)
-  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 50, parallel = FALSE,
-                                seed = 42)
+  # Null of the pooled statistic. Each iteration runs mice() once, so
+  # this is slow. Use the default 400 iterations in real analyses.
+  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+                                   seed = 42)
   cutoff_mi$item_cutoffs
 
-  # Use with RMitemInfitMI()
+  # Corrected p-values with RMitemInfitMI()
   RMitemInfitMI(imp, cutoff = cutoff_mi)
 }
 #> 
 #> 
-#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Cutoff values based on 50 total simulation iterations across 2 imputations (99.9% HDCI). Flagged: overfit = infit below range; underfit = above range.
+#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Two-sided bootstrap p-values from 20 simulated datasets, each imputed again with the same mice settings and pooled. Multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(20+1) = 0.048. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Decisions depend on the seed. Flagged: underfit (infit > 1) / overfit (infit < 1).
 #> 
-#> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|Flagged | Relative location|
-#> |:-----|---------:|--------:|---------:|----------:|:-------|-----------------:|
-#> |Item1 |     0.950|    0.063|     0.889|      1.160|        |             -0.25|
-#> |Item2 |     1.022|    0.050|     0.889|      1.094|        |              0.05|
-#> |Item3 |     1.008|    0.055|     0.835|      1.138|        |             -0.01|
-#> |Item4 |     1.034|    0.058|     0.880|      1.144|        |             -0.01|
-#> |Item5 |     0.995|    0.059|     0.873|      1.160|        |              0.10|
-#> |Item6 |     1.016|    0.053|     0.825|      1.124|        |             -0.08|
-#> |Item7 |     0.942|    0.050|     0.858|      1.190|        |             -0.08|
-#> |Item8 |     1.030|    0.050|     0.869|      1.132|        |              0.02|
+#> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
+#> |:-----|---------:|--------:|---------:|----------:|------:|-------:|:-------|-----------------:|
+#> |Item1 |     0.990|    0.047|     0.841|      1.093| 0.6667|       1|        |             -0.19|
+#> |Item2 |     0.992|    0.048|     0.843|      1.212| 0.6667|       1|        |              0.09|
+#> |Item3 |     1.013|    0.064|     0.846|      1.137| 0.7619|       1|        |             -0.03|
+#> |Item4 |     1.025|    0.052|     0.895|      1.150| 0.6190|       1|        |             -0.01|
+#> |Item5 |     0.993|    0.072|     0.937|      1.088| 0.6667|       1|        |              0.09|
+#> |Item6 |     1.024|    0.057|     0.882|      1.090| 0.7143|       1|        |             -0.11|
+#> |Item7 |     0.948|    0.049|     0.940|      1.153| 0.4762|       1|        |             -0.05|
+#> |Item8 |     1.013|    0.048|     0.864|      1.094| 0.7619|       1|        |              0.02|
 # }
 ```

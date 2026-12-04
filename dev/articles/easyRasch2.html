@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9011</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9012</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -257,12 +257,11 @@ expected to fall <span class="citation">(<a href="#ref-johansson_simulationbased
 <blockquote>
 <p><strong>NOTE:</strong> <code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>,
 <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code>, <code><a href="../reference/RMlocdepQ3.html">RMlocdepQ3()</a></code>,
-<code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code> and <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> use the
-corrected <em>p</em>-value whenever the full cutoff object is supplied.
-<code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> and <code><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA()</a></code> take
-<code>p_value = TRUE</code> as an opt-in, and
-<code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> has no <em>p</em>-value path, so it always
-flags against the interval.</p>
+<code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> and
+<code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> use the corrected <em>p</em>-value whenever
+the full cutoff object is supplied. <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> and
+<code><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA()</a></code> take <code>p_value = TRUE</code> as an
+opt-in.</p>
 </blockquote>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">infit_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemInfitCutoff.html">RMitemInfitCutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
