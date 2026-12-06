@@ -29,3 +29,14 @@ All fixed 2026-11-19 (uncommitted). 139 expectations pass, including the paralle
 - CF7: the test builds the score ranges with an unnamed vapply instead of tapply.
 
 None of the fixes changes a result for valid data, so the rasch_book chapter needs no re-render.
+
+## Review 2026-12-06: empty-cell legend fix
+
+Run 2026-12-06, `/code-review medium`, on the uncommitted working tree. The review covered three changes: the empty-cell fix to `RMitemCatFitPlot()` (`na.translate = FALSE`, a caption note when `z` is NA, a new test), the strip `lineheight` and the `RMitemCatProb()` caption from another session, and the infit-MI help-page links. It found no bugs.
+
+The fix itself: impossible categories (for example category 0 at total scores 13-14 with five 0-3 items) have zero variance and so `z = NA`. That gave the residual plot a grey "NA" legend key, from 8a4ae64 onward. Checked by me in R on `phq9[1:300, 1:5]`.
+
+| # | Where | Finding | Status | Reaches users? |
+|---|---|---|---|---|
+| CF8 | item_cat_fit_dif.R:542 | The `dif_var` residuals plot has the same empty slots but no caption note. `.catdif` drops rows with `V = 0` (line 205), so it has no NA legend key, only the unexplained gap. Confirmed: phq9[1:300, 1:5] with a random two-group `dif_var` has no category-0 rows in "Scores 13–14" | fixed 2026-12-06: the same caption sentence, shown when some item lacks a category in a score group for every DIF group (`.catdif_has_empty_cells()`); test added | yes, cosmetic |
+| CF9 | item_cat_fit_plot.R:507 | `lineheight = 1.2` is set only on the ggtext strip. The plain `element_text()` strip keeps the default spacing | open, waits for the user. Probably intended: gridtext sets lines tighter than grid text | cosmetic |

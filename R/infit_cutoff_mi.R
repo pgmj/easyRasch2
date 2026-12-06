@@ -107,7 +107,9 @@
 #' corrected p-values in [RMitemInfitMI()] was at the nominal 5%, for infit
 #' and for outfit. Other imputation methods were not checked for error
 #' rates, nor were stronger missing-at-random mechanisms or missingness
-#' that depends on the missing values themselves.
+#' that depends on the missing values themselves. The simulation study,
+#' including power by imputation method, is reported at
+#' \url{https://pgmj.github.io/rasch_book/chapters/infit-mi.html}.
 #'
 #' The missingness pattern is reused as it is, so in every simulated
 #' dataset the same respondents miss the same items, whatever their

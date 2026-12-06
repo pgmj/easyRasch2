@@ -373,6 +373,25 @@
     ggplot2::labs(x = "Total score", y = "Share in the upper category")
 }
 
+#' Does any item lack a category in some score group, for every DIF group?
+#'
+#' A residual row is dropped when its variance is 0, which for all DIF
+#' groups at once means the category cannot occur at any total score in
+#' the score group.
+#' @param tab The residuals table, one row per item, score group, category
+#'   and DIF group.
+#' @keywords internal
+#' @noRd
+.catdif_has_empty_cells <- function(tab) {
+  sgs <- levels(droplevels(tab$score_group))
+  any(vapply(split(tab, tab$item, drop = TRUE), function(d) {
+    present <- unique(paste(d$score_group, d$category))
+    full <- paste(rep(sgs, each = length(unique(d$category))),
+                  sort(unique(d$category)))
+    !all(full %in% present)
+  }, logical(1L)))
+}
+
 #' @keywords internal
 #' @noRd
 .catdif_residuals_gg <- function(tab, strip, group_labels) {
@@ -547,6 +566,14 @@
       "each category, divided by its standard deviation, within groups of ",
       "total scores, with expected counts from one fit to all respondents. ",
       "Grey boxes: ", band,
+      # Rows with zero variance are dropped (.catdif layout), so a category
+      # that cannot occur at any total score in a score group, for any
+      # DIF group, leaves an empty slot. A DIF group with no respondents
+      # in a score group is missing only for that group and is not counted.
+      if (.catdif_has_empty_cells(tab)) {
+        paste0("Empty cells: categories that cannot occur at any total ",
+               "score in the group. ")
+      },
       .cicc_interval_caption(grouping, class_intervals, score_breaks, bin),
       " ")
   )

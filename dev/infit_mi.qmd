@@ -11,6 +11,8 @@ C, MCAR and MAR, added 2026-12-04) of infit_mi/PLAN.md, and the package
 implementation (added 2026-12-04, checked by infit_mi/impl_check.R). Every
 number in the text is computed from the saved summaries, none is typed in. -->
 
+<!-- Book chapter (draft 2026-12-04): rasch_book/chapters/infit-mi.qmd -->
+
 <!-- MI references read 2026-12-04 from articles/imputation/ (Vovk & Wang
 as the arXiv v5 version, cited as Biometrika). -->
 

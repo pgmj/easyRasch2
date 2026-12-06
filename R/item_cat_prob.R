@@ -458,6 +458,7 @@ RMitemCatProb <- function(
       strip.background = ggplot2::element_rect(fill = "grey95", colour = NA),
       strip.text = ggplot2::element_text(face = "bold")
     ),
+    er2_plot_caption(),
     er2_axis_margins()
   )
 

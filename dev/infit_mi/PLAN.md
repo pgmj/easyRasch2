@@ -875,3 +875,14 @@ before anything is cited. Not verified, not fetched.
   5.0%. Outfit: 4.3%, 4.3%, 3.3%. Observed pooled stats identical to Stage 4
   (max diff 0), per-item p cor 0.997. Calibration holds for the package.
   Result added to qmd sec-impl, PDF re-rendered.
+- 2026-12-04, book chapter DRAFT: rasch_book/chapters/infit-mi.qmd (in the
+  "Item fit" part after sx2-infit), scripts in scripts/infit-mi/, summaries
+  in results/infit-mi/, five refs added to references.bib. Audit before
+  promotion fixed three dev-qmd text problems: Westfall-Young cited to
+  Johansson 2025 (now johansson2026fwer, added to infit-mi-refs.bib), unsourced
+  seed-agreement claim (now cited to johansson2026fwer), "three phq9 items"
+  for the largest polr shifts (now computed inline). User chose to keep the
+  Stage 4 calibration plus the one-cell Stage 4b package check (no full
+  rerun with the package seeding). Chapter renders, example computed at
+  render (easyRasch2 1.4.0.9012, n_cores = 4).
+- 2026-12-04, help pages of RMitemInfitCutoffMI() and RMitemInfitMI() link to the book chapter (infit-mi.html, live once the book is published). Rd regenerated, checkRd clean.

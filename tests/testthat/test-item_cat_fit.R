@@ -479,3 +479,30 @@ test_that("RMitemCatFitPlot stops when the fit comes from other data", {
                                 fit = fit),
                "different data")
 })
+
+test_that("residuals: impossible categories get no legend key and a caption note", {
+  # Five items scored 0-3: in these data the top group is scores 13-14,
+  # which rule out category 0, so z is NA there (zero variance).
+  df <- as.data.frame(phq9[1:300, 1:5])
+  tab <- RMitemCatFitPlot(df, type = "residuals", output = "dataframe")
+  expect_true(any(is.na(tab$z)))
+  p <- RMitemCatFitPlot(df, type = "residuals")
+  fill <- ggplot2::ggplot_build(p)$plot$scales$get_scales("fill")
+  expect_false(anyNA(fill$get_limits()))
+  # The caption is wrapped with line breaks: collapse them before matching.
+  flat <- function(x) gsub("\\s+", " ", x)
+  expect_match(flat(p$labels$caption), "categories that cannot occur",
+               fixed = TRUE)
+
+  # Dichotomous items: both categories are possible at every non-extreme
+  # score, so there are no empty cells and no note.
+  set.seed(2)
+  thr <- lapply(seq(-1, 1, length.out = 6), function(b) b)
+  d2 <- as.data.frame(sim_partial_score(thr, stats::rnorm(300)))
+  colnames(d2) <- paste0("I", seq_len(6))
+  tab2 <- RMitemCatFitPlot(d2, type = "residuals", output = "dataframe")
+  expect_false(anyNA(tab2$z))
+  p2 <- RMitemCatFitPlot(d2, type = "residuals")
+  expect_no_match(flat(p2$labels$caption), "categories that cannot occur",
+                  fixed = TRUE)
+})

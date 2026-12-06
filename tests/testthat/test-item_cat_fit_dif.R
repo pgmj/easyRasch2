@@ -182,3 +182,31 @@ test_that("three groups work and the non-DIF output is unchanged", {
   expect_named(plain, c("item", "pair", "score", "n_pair", "observed",
                         "expected", "lower", "upper"))
 })
+
+test_that("dif_var residuals: the caption notes categories that cannot occur", {
+  skip_if_not_installed("ggplot2")
+  flat <- function(x) gsub("\\s+", " ", x)
+  # Five items scored 0-3: in these data the top group is scores 13-14,
+  # which rule out category 0, so no group has a bar there.
+  X <- as.data.frame(phq9[1:300, 1:5])
+  grp <- rep(c("A", "B"), length.out = 300)
+  tab <- RMitemCatFitPlot(X, type = "residuals", dif_var = grp,
+                          iterations = 50, seed = 1, output = "dataframe")
+  top <- levels(tab$score_group)[nlevels(tab$score_group)]
+  expect_false(any(tab$score_group == top & tab$category == 0))
+  p <- RMitemCatFitPlot(X, type = "residuals", dif_var = grp,
+                        iterations = 50, seed = 1)
+  expect_match(flat(p$labels$caption), "categories that cannot occur",
+               fixed = TRUE)
+
+  # Dichotomous items: both categories can occur at every non-extreme
+  # score, so there is no note.
+  set.seed(2)
+  thr <- as.list(seq(-1, 1, length.out = 6))
+  X2 <- as.data.frame(sim_partial_score(thr, stats::rnorm(300)))
+  colnames(X2) <- paste0("I", 1:6)
+  p2 <- RMitemCatFitPlot(X2, type = "residuals", dif_var = grp,
+                         iterations = 50, seed = 1)
+  expect_no_match(flat(p2$labels$caption), "categories that cannot occur",
+                  fixed = TRUE)
+})

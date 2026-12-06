@@ -454,6 +454,12 @@ RMitemCatFitPlot <- function(
       "divided by its standard deviation, within groups of total scores. ",
       "Expected counts are from the probability of each category given the ",
       "total score. ",
+      # z is NA only where the variance is 0: a category that cannot occur
+      # at any total score in the group.
+      if (any(is.na(tab$z))) {
+        paste0("Empty cells: categories that cannot occur at any total ",
+               "score in the group. ")
+      },
       if (is.null(fit)) {
         "Give the RMitemCatFit() result as fit for simulated ranges. "
       } else {
@@ -498,7 +504,7 @@ RMitemCatFitPlot <- function(
     ggplot2::theme_bw() +
     ggplot2::theme(legend.position = "bottom",
                    strip.text.y = if (md_strip) {
-                     ggtext::element_markdown(angle = 0)
+                     ggtext::element_markdown(angle = 0, lineheight = 1.2)
                    } else {
                      ggplot2::element_text(angle = 0)
                    }) +
@@ -891,7 +897,7 @@ RMitemCatFitPlot <- function(
                       linewidth = 0.2, na.rm = TRUE) +
     ggplot2::scale_fill_manual(NULL, values = c(
       "More than expected" = "#e34948", "Fewer than expected" = "#0d366b"
-    ), drop = FALSE) +
+    ), drop = FALSE, na.translate = FALSE) +
     ggplot2::facet_grid(labeller = strip, rows = ggplot2::vars(.data$item),
                         cols = ggplot2::vars(.data$score_group)) +
     ggplot2::labs(x = "Category", y = "Standardised residual")
