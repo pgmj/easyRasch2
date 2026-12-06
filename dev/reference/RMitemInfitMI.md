@@ -177,7 +177,8 @@ The uncorrected p can be no smaller than `1 / (B + 1)` for B simulated
 datasets. In simulations (see
 [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoffMI.md))
 the Westfall-Young corrected p-values held the family-wise error rate at
-5% for infit and outfit with `pmm` imputation.
+5% for infit and outfit with `pmm` imputation. The simulation study is
+reported at <https://pgmj.github.io/rasch_book/chapters/infit-mi.html>.
 
 The decisions need not agree with those on the complete data. The
 imputed values add noise to the pooled statistic, so with missing data
