@@ -106,7 +106,9 @@
   prior_sd,
   probs,
   direction,
-  conditional_crit,
+  per_respondent,
+  conditional = FALSE,
+  alpha = 0.05,
   n_nodes = 21L
 ) {
   n <- length(theta_null)
@@ -169,20 +171,28 @@
                                 n_nodes)
     g <- get_grid(key1[i], key2[i])
     w <- outer(d1, d2)
+    if (isTRUE(conditional)) {
+      s_obs <- sum(mat_t1[i, a1]) + sum(mat_t2[i, a2])
+      ct <- .pc_cond_test(g, w, s_obs, rci_obs[i], direction, alpha)
+      crit_lower[i] <- ct[["lower"]]
+      crit_upper[i] <- ct[["upper"]]
+      p_value[i] <- ct[["p"]]
+      next
+    }
     per_person[[i]] <- list(v = as.numeric(g), w = as.numeric(w) / sum(w))
     pooled_val[[i]] <- as.numeric(g)
     pooled_wt[[i]] <- as.numeric(w) / sum(w)
   }
 
   ok <- !vapply(per_person, is.null, logical(1L))
-  if (!any(ok)) {
+  if (isTRUE(conditional) || !any(ok)) {
     return(list(
       crit = list(lower = crit_lower, upper = crit_upper),
       p_value = p_value
     ))
   }
 
-  if (isTRUE(conditional_crit)) {
+  if (isTRUE(per_respondent)) {
     for (i in which(ok)) {
       cr <- .pc_disc_quantile(per_person[[i]]$v, per_person[[i]]$w, probs)
       crit_lower[i] <- cr[1L]
@@ -252,4 +262,70 @@
     decrease = v <= obs + tol
   )
   min(sum(w[keep]), 1)
+}
+
+#' Exact test conditional on the two-occasion total
+#'
+#' Under the Rasch model the total over both occasions, \eqn{s = r_1 + r_2},
+#' is sufficient for a common \eqn{\theta}, so the distribution of the score
+#' pair given \eqn{s} is free of \eqn{\theta} (Klauer, 1991; Fischer, 2003).
+#' The joint score distribution at any location, restricted to the pairs with
+#' total `s` and renormalised, is that conditional distribution. It is
+#' evaluated at the respondent's plug-in location only to keep the
+#' probabilities away from underflow.
+#'
+#' Pairs are ordered by the RCI (by its absolute value for a two-sided test),
+#' and the p-value is the mid-P value: the probability of a more extreme pair
+#' plus half the probability of pairs tied with the observed one. A pair is
+#' flagged when its p-value is at most `alpha`. The bounds returned are the
+#' most extreme RCI values not flagged, so classifying strictly beyond them
+#' reproduces `p <= alpha`. When no pair with this total can be flagged, the
+#' bounds are infinite.
+#'
+#' @param g Matrix of RCI values over score pairs, index `score + 1`.
+#' @param w Matrix of joint score probabilities at some location, same shape.
+#' @param s Observed two-occasion total.
+#' @param obs Observed RCI.
+#' @return Named numeric vector: `lower`, `upper`, `p`.
+#' @keywords internal
+#' @noRd
+.pc_cond_test <- function(g, w, s, obs, direction, alpha) {
+  tol <- 1e-12
+  on_s <- (row(g) - 1L) + (col(g) - 1L) == s
+  v <- g[on_s]
+  pw <- w[on_s]
+  pw <- pw / sum(pw)
+  stat <- switch(direction,
+    two.sided = abs(v),
+    increase = v,
+    decrease = -v
+  )
+  midp <- function(x) {
+    sum(pw[stat > x + tol]) + sum(pw[abs(stat - x) <= tol]) / 2
+  }
+  obs_stat <- switch(direction,
+    two.sided = abs(obs),
+    increase = obs,
+    decrease = -obs
+  )
+  p <- if (is.finite(obs)) midp(obs_stat) else NA_real_
+
+  accepted <- vapply(stat, midp, numeric(1L)) > alpha + tol
+  if (!any(accepted)) {
+    # Cannot happen for alpha < 0.5, which RMpersonChange() enforces: the
+    # smallest statistic always has mid-P >= 0.5.
+    stop("Internal error: no acceptance region in the conditional test.",
+      call. = FALSE
+    )
+  }
+  if (all(accepted)) {
+    cut <- Inf
+  } else {
+    cut <- max(stat[accepted])
+  }
+  switch(direction,
+    two.sided = c(lower = -cut, upper = cut, p = p),
+    increase = c(lower = -Inf, upper = cut, p = p),
+    decrease = c(lower = -cut, upper = Inf, p = p)
+  )
 }

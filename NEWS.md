@@ -17,6 +17,26 @@
 
 ## Changes
 
+- **`RMpersonChange()` defaults to per-respondent critical values**
+  (`crit_scope = "respondent"`). Pooled values control the Type I error
+  rate only on average over the sample. `crit_scope = "pooled"` gives
+  the old results, and suits group summaries. **Flagged respondents
+  change.** The figure's no-change band is now exact under per-respondent
+  critical values. `conditional_crit` is renamed `crit_scope`. The old
+  name still works, with a deprecation warning. With
+  `critical = "simulate"`, a message says when fewer than 100 draws per
+  respondent fall in a tail.
+
+- `RMpersonChange(critical = "conditional")`: exact test conditional on the
+  respondent's total over both occasions (Fischer, 2003), with mid-P
+  p-values. Needs no estimate of the respondent's location. Measurement
+  null only.
+
+- **`RMpersonChange()` no longer flags respondents tied with the critical
+  value.** Mirror-image score pairs with the same RCI could be classified
+  differently because of rounding, and a flagged respondent could have
+  p > `alpha`. Affects only respondents whose RCI equals the critical value.
+
 - **`RMitemInfitMI()` flags on corrected p-values.**
   `RMitemInfitCutoffMI()` re-imputes each simulated dataset with the mice
   settings of the `mids` object, so the null includes the imputation.

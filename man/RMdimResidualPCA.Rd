@@ -94,6 +94,22 @@ model, summed over items. The expected scores use the CML item
 parameters and the WLE person locations. WLE estimates are finite at
 extreme scores, so all respondents are kept.
 
+\strong{Subsets from the loadings and the t-test protocol.} A common
+follow-up takes the items with the most positive and the most negative
+first-component loadings as two subsets, estimates each respondent's
+location on both, and counts the
+respondents whose two estimates differ beyond 1.96 standard errors, against
+a 5 percent benchmark. Under a unidimensional model the 1.96 rule flags
+fewer than 5 percent of respondents, for the same reasons as the change
+index in \code{\link[=RMpersonChange]{RMpersonChange()}}. For splits fixed in advance, exact
+computation gives between 0.6 and 3.9 percent on four to forty items, and
+on short scales many respondents cannot be flagged at all. The benchmark
+therefore favours the conclusion that a scale is unidimensional. Choosing
+the split from the loadings adds a selection effect that pushes the other
+way and has not been quantified. A partition specified in advance on
+substantive grounds can be tested with \code{\link[=RMdimMartinLof]{RMdimMartinLof()}}. A partition
+suggested by the loadings is a hypothesis to test in new data.
+
 \strong{Bootstrap p-value.} With \code{p_value = TRUE}, the observed
 first-contrast eigenvalue is compared with the simulated largest
 eigenvalues in \code{cutoff$results}. The largest eigenvalue is already a

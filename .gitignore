@@ -59,3 +59,7 @@ dev/**/*smoke*.rds
 dev/**/render*.log
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+
+# RCI change update (dev/rci_change_update): dated copies and smoke runs stay local
+dev/rci_change_update/results/*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].rds
+dev/rci_change_update/results/*_smoke.rds

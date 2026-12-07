@@ -17,14 +17,15 @@ RMpersonChange(
   critical = "exact",
   alpha = 0.05,
   direction = "two.sided",
-  conditional_crit = FALSE,
+  crit_scope = "respondent",
   sim_iter = 1000,
   parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   theta_range = c(-10, 10),
   verbose = FALSE,
-  output = "dataframe"
+  output = "dataframe",
+  conditional_crit = NULL
 )
 }
 \arguments{
@@ -46,7 +47,9 @@ single respondent}, since item parameters cannot be estimated from one
 person. Supplied thresholds are used as given and are not re-centred.}
 
 \item{method}{Character. Person-location estimator, \code{"WLE"} (default) or
-\code{"EAP"}.}
+\code{"EAP"}. Weighted likelihood estimates are finite for extreme scores and
+less biased than maximum likelihood estimates elsewhere (Warm, 1989;
+Kreiner, 2025).}
 
 \item{estimator}{Character. How item parameters are estimated when
 \code{item_params} is \code{NULL}: \code{"CML"} (default) or \code{"MML"}.}
@@ -64,21 +67,28 @@ logits, of a respondent's occasion-specific deviation. Required when
 
 \item{critical}{How the critical values are obtained. \code{"exact"} (default)
 enumerates the null distribution, \code{"simulate"} estimates it by Monte
-Carlo, and a positive number is used as a symmetric cutoff on the RCI
-referred to a normal null (for example \code{1.96}).}
+Carlo, \code{"conditional"} uses the exact test conditional on the
+respondent's total score over both occasions, with mid-P p-values, and a
+positive number is used as a symmetric cutoff on the RCI referred to a
+normal null (for example \code{1.96}). \code{"conditional"} requires
+\code{null = "measurement"}. See "The test conditional on the total" in
+Details.}
 
 \item{alpha}{Numeric in (0, 1). Error rate for a single respondent. Default
-\code{0.05}.}
+\code{0.05}. Must be below 0.5 with \code{critical = "conditional"}.}
 
 \item{direction}{Character. \code{"two.sided"} (default), or \code{"increase"} /
 \code{"decrease"} for a one-sided test. These name the direction of
 \eqn{\theta}. Whether an increase is an improvement depends on how the
 scale is oriented.}
 
-\item{conditional_crit}{Logical. If \code{TRUE}, critical values are computed
-separately for each respondent at their own location (enumerated or
-simulated, per \code{critical}) rather than pooled across the sample. Default
-\code{FALSE}. Ignored when \code{critical} is numeric.}
+\item{crit_scope}{Character. \code{"respondent"} (default) computes the
+critical values separately for each respondent at their own location
+(enumerated or simulated, per \code{critical}). \code{"pooled"} gives one pair
+pooled across the sample. Ignored when \code{critical} is numeric (recorded
+as \code{NA}) or \code{"conditional"}. The per-respondent values control the error rate at
+each location, the pooled ones only on average over the sample. See
+"Pooled or per-respondent critical values" in Details.}
 
 \item{sim_iter}{Integer. Simulation iterations when
 \code{critical = "simulate"}. Default \code{1000}.}
@@ -104,6 +114,9 @@ bounds for the EAP grid. Default \code{c(-10, 10)}.}
 \item{output}{Character. \code{"dataframe"} (default), \code{"kable"}, \code{"ggplot"},
 or \code{"list"} for the per-respondent table, the analysis settings and the
 kable.}
+
+\item{conditional_crit}{Deprecated. The former name of \code{crit_scope}:
+\code{TRUE} is \code{"respondent"} and \code{FALSE} is \code{"pooled"}.}
 }
 \value{
 \itemize{
@@ -113,15 +126,19 @@ kable.}
 \code{crit_lower}, \code{crit_upper}, \code{change_class}, and \code{retest_sd_tip}.
 Attributes \code{null}, \code{retest_sd}, \code{anchor}, \code{alpha}, \code{direction},
 \code{critical}, \code{sim_iter} (\code{NA} unless simulated), \code{method} and
-\code{conditional_crit} record the analysis. They are kept for
-compatibility. \code{output = "list"} gives them as a table.
+\code{crit_scope} record the analysis. They are kept for
+compatibility. \code{output = "list"} gives them as a table. With
+\code{critical = "conditional"}, \code{crit_lower} and \code{crit_upper} are the most
+extreme RCI values not flagged at that respondent's total, and are
+\code{-Inf} and \code{Inf} when no change can be flagged at it.
 \item If \code{output = "kable"}: the same content as a \code{knitr_kable}.
 \item If \code{output = "ggplot"}: occasion 1 against occasion 2, with the
 no-change band and points coloured by \code{change_class}.
 \item If \code{output = "list"}: a list with \code{persons} (the data.frame above),
 \code{settings}, a one-row data.frame with \code{null}, \code{retest_sd} (0 with
 \code{null = "measurement"}), \code{anchor}, \code{method}, \code{estimator}, \code{alpha},
-\code{direction}, \code{critical} (the method used), \code{conditional_crit},
+\code{direction}, \code{critical} (the method used), \code{crit_scope} (\code{NA} when
+\code{critical} is numeric),
 \code{sim_iter} (\code{NA} unless simulated) and \code{n_persons}, and \code{kable}, the
 table from \code{output = "kable"}.
 }
@@ -168,22 +185,36 @@ neither. A regression-based reliable change index (Maassen, 2004) is out of
 scope for a single-subject function, since it needs population parameters
 the individual case does not supply.
 
-\strong{Why 1.96 is the wrong cutoff.} The sum score is a sufficient statistic,
-so \eqn{\hat\theta} takes only as many values as there are scores, and
-\eqn{SE(\hat\theta)} is a deterministic function of the score rather than a
-constant. The denominator of the RCI is therefore not independent of its
-numerator: a respondent who moves to an extreme score produces a large
-change and a large standard error together, and the ratio is damped. Both
-tails of the null are pulled in, so the critical value sits below 1.96, and
-the shortfall grows as the scale shortens. Enumerated values for one family
-of items with four response categories: 1.62 at four items, 1.70 at six,
-1.79 at ten, 1.85 at twenty, 1.92 at forty. Response categories matter much
-less than item count here, and almost all of their effect is the step from
-dichotomous to polytomous: at six items the value moves from 1.55 with two
-categories to 1.72 with three and only 1.78 with seven, while reliability
-over the same range climbs from about .60 to about .91. Referring the RCI to
-a normal null is conservative, and materially so on short scales. The
-exact null and its critical values are reported at
+\strong{Why 1.96 is the wrong cutoff.} The main reason is that the standard
+errors overstate how much the estimates vary. Away from the centre of the
+scale, information is low and \eqn{SE(\hat\theta)} is large, while the
+estimates are bounded by those of the extreme scores, so under the null the
+RCI has a standard deviation below 1 (about 0.90 on six items with four
+response categories). A second, smaller effect matters on short scales:
+\eqn{SE(\hat\theta)} is a function of the same scores as the numerator, so
+a move toward an extreme score brings a large change and a large standard
+error together and the ratio is damped. Both push the critical value below
+1.96, and the shortfall grows as the scale shortens. Discreteness, the
+third feature, can push the other way near the centre of a short scale.
+
+Enumerated values, for items located evenly between -1.2 and 1.2 logits
+and respondents from \eqn{N(0, 1.4^2)}, with four response categories:
+1.64 at four items, 1.73 at six, 1.81 at ten, 1.87 at twenty and 1.92 at
+forty. Response categories matter much less than item count, and almost
+all of their effect is the step from dichotomous to polytomous: at six
+items the value moves from 1.60 with two categories to 1.72 with three and
+1.78 with seven, while reliability over the same range climbs from about
+.65 to about .91.
+
+On average over a sample, 1.96 therefore flags fewer unchanged respondents
+than \code{alpha} (3.1 percent on six items). The shortfall is not spread
+evenly. On six items, 1.96 flags 5.3 percent of unchanged respondents at
+the centre of the items, 3.4 percent one logit from it and 0.4 percent two
+logits from it. What it costs is missed change. Against a true change of
+one logit, the exact pooled critical value flags 21.8 percent of
+respondents and 1.96 flags 17.6 percent, averaged over the sample. For
+respondents one logit from the centre the figures are 20.9 and 10.4
+percent. The exact null and its critical values are reported at
 \url{https://pgmj.github.io/rasch_book/chapters/rci-exact-null.html}.
 
 \strong{How the null is obtained.} \code{critical = "exact"} enumerates it. Because
@@ -195,7 +226,11 @@ answered-item sets, so incomplete data is enumerated within each pattern.
 Under \code{null = "retest"} the occasion deviations are integrated out by
 quadrature. \code{critical = "simulate"} estimates the same distribution by
 drawing response vectors instead, which is slower and noisier but makes no
-use of sufficiency.
+use of sufficiency. On one simulated sample of 200 respondents and six
+items, the two gave the same critical values and the same classification
+for every respondent, with p-values differing by at most 0.0013. On one
+core the enumeration took 0.16 seconds and 4,000 simulation iterations
+took 56 seconds.
 
 Quantiles are taken from the \strong{signed} RCI, so \code{crit_lower} and
 \code{crit_upper} are reported separately. Under the null the two occasions are
@@ -204,11 +239,92 @@ exchangeable, which makes the RCI symmetric about zero however skewed
 They part company when exchangeability fails, most commonly when the
 occasions differ in which items were answered.
 
-The pooled critical value is a property of the sample as well as the items,
-because it averages over where the respondents are. Targeting matters
-more than the shape of the distribution: skewing the sample barely moves
-it, while pushing the same sample off target until 40\% of respondents
-score at an extreme moved it from 1.70 to 1.52 in one check.
+\strong{Pooled or per-respondent critical values.} Both start from each
+respondent's location under the null, estimated as the precision-weighted
+mean of their two estimates. By default (\code{crit_scope = "respondent"}) each
+respondent's critical values come from the null at that location. With
+\code{crit_scope = "pooled"} the nulls of all respondents are pooled and one
+pair of quantiles is taken from the mixture. A pooled test controls the
+Type I error rate on average over the sample, not for each respondent.
+On six items with four response categories and a sample from
+\eqn{N(0, 1.4^2)}, the pooled critical value flags 5.4 percent of unchanged
+respondents at the centre of the items, 2.4 percent two logits from it and
+0.2 percent three logits from it. On twelve items it flags 6.7 percent at
+the centre.
+
+On four to twenty items with four categories, the Type I error rate of
+the per-respondent test is at most
+5.2 percent at any location (4.4 percent at the centre of six items). It
+has less power than the pooled test, partly because the pooled test
+exceeds \code{alpha} near the centre, and more than 1.96. Against a true change
+of one logit on six items it flags 18.7 percent of respondents averaged
+over the sample, against 21.8 percent for the pooled value and 17.6
+percent for 1.96. Use the per-respondent critical values for
+decisions about individual respondents. Use the pooled ones for summaries
+over a group, such as the proportion of respondents with a flagged change.
+When groups are compared, such as the arms of a trial, analyse them
+together in one call, so that one item calibration and one pooled critical
+value apply to everyone. Separate calls give each group its own critical
+value, which depends on that group's follow-up data, so the groups would be
+flagged by different rules.
+With \code{critical = "simulate"}, per-respondent critical values rest on
+\code{sim_iter} draws for each respondent, about 25 in each tail at the
+default, so use \code{critical = "exact"} or raise \code{sim_iter} considerably. A
+message says so when fewer than 100 draws fall in a tail.
+
+\strong{The test conditional on the total.} The tests above need the
+respondent's location under the null and plug in an estimate of it.
+\code{critical = "conditional"} needs none. Under the Rasch model the total
+score over both occasions is sufficient for a common location, so given
+that total the distribution of the two scores does not depend on the
+location (Klauer, 1991; Fischer, 2003). The test compares the observed
+split of the total with the other possible splits, ordered by the RCI. With
+so few possible splits, a p-value that counts the whole probability of the
+observed split holds the Type I error rate far below \code{alpha}. The mid-P
+value used here counts half of it. Gittler and Fischer (2011) randomise
+instead, which holds the rate at \code{alpha} but can give two respondents with
+the same responses different verdicts.
+
+On four to twenty items with four response categories, the mid-P test
+flags at most 5.3 percent of unchanged respondents at any location (at the
+centre of six items) and at most 4.8 percent on four, twelve and twenty
+items. Against a true change of one logit on six items it flags 20.3
+percent of respondents averaged over \eqn{N(0, 1.4^2)}, against 18.7
+percent for per-respondent critical values and 12.6 percent with the
+whole probability of the observed split counted. On twelve and twenty
+items the mid-P test and the per-respondent critical values are level
+(38.1 and 38.4 percent, 58.0 and 58.4 percent). Two limits apply. It tests
+only \code{null = "measurement"}, since the total is not sufficient when the
+location also varies between occasions. And a respondent whose total is
+at or near either end of its range cannot be flagged, because too few
+splits are possible. Their \code{crit_lower} and \code{crit_upper} are \code{-Inf} and
+\code{Inf}, and the caption counts them.
+
+The pooled critical value is a property of the sample as well as the
+items, because it averages over where the respondents are. Targeting
+matters more than the shape of the distribution. On six items, a
+right-skewed sample (skewness 1) with the same mean and SD as
+\eqn{N(0, 1.4^2)} gives the same value, 1.73. Moving the sample to
+\eqn{N(-2, 1.4^2)}, where 31 percent of respondents have an extreme score
+on at least one occasion, lowers it to 1.55. Computing the value for the
+sample at hand keeps the Type I error rate between 4.4 and 5.0 percent in
+all these cases. Carrying the \eqn{N(0, 1.4^2)} value over to the
+\eqn{N(-2, 1.4^2)} sample gives 2.7 percent, so a critical value published
+for another sample is no substitute.
+
+\strong{Estimated item parameters.} The null treats the item parameters as
+known. When they are estimated from the same data, as with the default
+\code{anchor = "stack"}, the Type I error rate varies from sample to sample. In
+1,000 simulated samples per condition, with six, twelve or twenty items
+with four categories and 100, 200 or 500 respondents from
+\eqn{N(0, 1.4^2)}, the pooled critical value gave an average rate between
+4.7 and 5.0 percent. Its 95th percentile was 5.8 percent with six items and
+100 respondents, and at most 5.2 percent with 500 respondents. The
+per-respondent test averaged between 3.5 and 4.6 percent, and the test
+conditional on the total between 3.9 and 4.5 percent, both with a 95th
+percentile of at most 4.9 percent. Calibration samples of a few hundred
+respondents, or external \code{item_params} from a larger sample, keep the
+variation small.
 
 \strong{What the RCI measures, and what it does not.} The RCI answers whether a
 change is distinguishable from the null. It is not a measure of how much
@@ -216,10 +332,10 @@ someone changed, and the two orderings differ. Its value mixes two
 ingredients that it cannot separate: how far the respondent moved, and how
 precisely each of their two positions was pinned down. On a scale of six
 items with four response categories the standard error runs from 0.49 in the
-middle to 1.45 at the boundary, a factor of three within one instrument. A
-respondent going from the minimum to the maximum score moves 7.24 logits
-and scores RCI 3.53,
-while one going from 3 to 15 moves 3.11 logits and scores 3.59. The first
+middle to 1.47 at the boundary, a factor of three within one instrument. A
+respondent going from the minimum to the maximum score moves 7.46 logits
+and scores RCI 3.59, while one going from 3 to 15 moves 3.21 logits and
+scores 3.66. The first
 traversed the whole scale, the second less than half of it, and the second
 has the larger statistic. Both statements are correct about their own
 question.
@@ -259,19 +375,26 @@ out is carry-over: a time-2 answer depending on the time-1 answer to the same
 item beyond what \eqn{\theta} explains. Administering the occasions
 separately does not deliver it.
 
-Carry-over does not make this test liberal. It makes it conservative, because
-positive carry-over shrinks the spread of the RCI below what the enumerated
-null assumes. The damage is in the direction of the verdicts. Under the model
-of Marais (2009), which shifts the time-2 location of an item by
-\eqn{(1 - 2x_{j1})d}, the observed change acquires an outward drift that is
-zero at the item mean, positive above it and negative below it. On twenty
-items with four categories and no true change whatever, the simulated mean
-observed change reached +0.46 logits at \eqn{\theta = 2.5} and -0.47 at
-\eqn{\theta = -2.5} when \eqn{d = 1.5}. Two consequences follow. False
-positives stop dividing evenly by direction, reaching 97\% "increase"
-among respondents above the items. And a uniform true change is read as a
-gradient in baseline severity: a real improvement of 0.50 logits for everyone
-came out as 0.14 for respondents below the items and 0.55 for those above.
+Positive carry-over does not raise the Type I error rate. It shrinks the
+spread of the RCI below what the null assumes, so fewer unchanged
+respondents are flagged, and fewer changed ones too. The damage is in the
+direction of the verdicts. Marais (2009) shifts the time-2 location of a
+dichotomous item by \eqn{(1 - 2x_{j1})d}, where \eqn{x_{j1}} is the
+time-1 response. For an item with maximum score \eqn{m_j}, shifting every
+threshold by \eqn{(1 - 2x_{j1}/m_j)d} generalises it. The observed change
+then acquires an outward drift that is zero at the centre of the items,
+positive above it and negative below it. The values below are exact, for
+twenty items with four categories located between -2.5 and 2.5 logits and
+a sample from \eqn{N(0, 1.4^2)}. With no true change, the expected
+estimated change at \eqn{\theta = 2.5} is +0.20 logits at \eqn{d = 0.5}
+and +0.35 at \eqn{d = 1}, with the mirror image at \eqn{\theta = -2.5}.
+The Type I error rate falls from 5.0 percent to 2.8 and 1.6 percent, and
+among respondents above the items 67 and 81 percent of the false positives
+are increases. A uniform true improvement of 0.5 logits is estimated as
+0.32 at \eqn{\theta = -2} and 0.60 at \eqn{\theta = 2} when
+\eqn{d = 0.5}, and as 0.17 and 0.65 when \eqn{d = 1}, which reads as a
+gradient in baseline severity. The probability of flagging it falls from
+18 percent to 12 and 7 percent.
 \code{null = "retest"} does not address this, since it adds symmetric variance
 while the drift is a shift in the conditional mean.
 
@@ -292,8 +415,10 @@ sum(same > as.numeric(ct))
 
 Binding side by side rather than stacking is what makes the correlation
 computable, since \code{anchor = "stack"} puts the two occasions in different rows.
-In simulation this flags no pair when there is no carry-over and catches
-\eqn{d = 0.5} in all 25 runs at \code{n = 500} on twenty items. Real change does
+In a small simulation check (25 runs per condition, \code{n = 500}, twenty
+items) this flagged no pair when there was no carry-over and caught
+\eqn{d = 0.5} in every run. Its error rates and power have not been
+studied beyond that check. Real change does
 not set it off: a uniform shift is absorbed into the time-2 item locations,
 and change that varies between respondents lifts the within-occasion pairs
 rather than the same-item ones.
@@ -327,15 +452,23 @@ t1 <- as.data.frame(sim_pcm(thr, theta))
 t2 <- as.data.frame(sim_pcm(thr, theta + 0.8))
 colnames(t1) <- colnames(t2) <- paste0("I", 1:6)
 
+# Per-respondent critical values, for decisions about each respondent
 RMpersonChange(t1, t2)
+
+# One pooled pair, for a group summary such as the share flagged
+pooled <- RMpersonChange(t1, t2, crit_scope = "pooled")
+mean(pooled$change_class != "none detected")
+
+# The test conditional on each respondent's two-occasion total
+RMpersonChange(t1, t2, critical = "conditional")
 
 # A single respondent needs an external calibration
 names(thr) <- paste0("I", 1:6)
 RMpersonChange(t1[1, ], t2[1, ], item_params = thr)
 
-# Monte Carlo alternative, for comparison
-RMpersonChange(t1, t2, critical = "simulate", sim_iter = 200,
-               parallel = FALSE, seed = 1)
+# Monte Carlo alternative to the pooled exact values, for comparison
+RMpersonChange(t1, t2, critical = "simulate", crit_scope = "pooled",
+               sim_iter = 200, parallel = FALSE, seed = 1)
 }
 }
 \references{
@@ -345,10 +478,28 @@ change of questionnaires' ordinal scores from Rasch analysis measures.
 \emph{Disability and Rehabilitation, 48}(7), 2169-2186.
 \doi{10.1080/09638288.2025.2547398}
 
+Fischer, G. H. (2003). The precision of gain scores under an item response
+theory perspective: A comparison of asymptotic and exact conditional
+inference about change. \emph{Applied Psychological Measurement, 27}(1), 3-26.
+\doi{10.1177/0146621602239474}
+
+Gittler, G., & Fischer, G. (2011). IRT-based measurement of short-term
+changes of ability, with an application to assessing the "Mozart effect".
+\emph{Journal of Educational and Behavioral Statistics, 36}(1), 33-75.
+\doi{10.3102/1076998610366260}
+
 Jacobson, N. S., & Truax, P. (1991). Clinical significance: A statistical
 approach to defining meaningful change in psychotherapy research.
 \emph{Journal of Consulting and Clinical Psychology, 59}(1), 12-19.
 \doi{10.1037/0022-006X.59.1.12}
+
+Klauer, K. C. (1991). An exact and optimal standardized person test for
+assessing consistency with the Rasch model. \emph{Psychometrika, 56}(2),
+213-228.
+
+Kreiner, S. (2025). On specific objectivity and measurement by Rasch
+models: A statistical viewpoint. \emph{Educational Methods & Psychometrics, 3},
+20. \doi{10.61186/emp.2025.7}
 
 Marais, I. (2009). Response dependence and the measurement of change.
 \emph{Journal of Applied Measurement, 10}(1), 17-29.
@@ -356,6 +507,10 @@ Marais, I. (2009). Response dependence and the measurement of change.
 Maassen, G. H. (2004). The standard error in the Jacobson and Truax
 Reliable Change Index. \emph{Journal of Clinical and Experimental
 Neuropsychology, 26}(5), 643-657. \doi{10.1080/13803390409609791}
+
+Warm, T. A. (1989). Weighted likelihood estimation of ability in item
+response theory. \emph{Psychometrika, 54}(3), 427-450.
+\doi{10.1007/BF02294627}
 
 Zumbo, B. D. (2026). Conditional standard error of measurement as an
 estimand of individual score precision. \emph{Psychometrika}.

@@ -1,0 +1,11 @@
+2026-12-07 11:31:16  start: 24 cells, 500 reps, B = 400, cores = 10, easyRasch2 1.4.0.9013, psychotools 0.7.6 
+2026-12-07 11:39:17  cell 16/24 a_n2000_normal: 8.0 min, 0 reps failed 
+2026-12-07 11:47:04  cell 17/24 e_n2000_normal: 7.8 min, 0 reps failed 
+2026-12-07 11:58:38  cell 18/24 c_n2000_normal: 11.6 min, 0 reps failed 
+2026-12-07 12:05:39  cell 19/24 d5_n2000_normal: 7.0 min, 0 reps failed 
+2026-12-07 12:28:16  cell 20/24 d10_n2000_normal: 22.6 min, 0 reps failed 
+2026-12-07 12:33:24  cell 21/24 a_n500_skewed: 5.1 min, 0 reps failed 
+2026-12-07 12:39:01  cell 22/24 c_n500_skewed: 5.6 min, 0 reps failed 
+2026-12-07 12:47:19  cell 23/24 a_n2000_skewed: 8.3 min, 0 reps failed 
+2026-12-07 12:58:50  cell 24/24 c_n2000_skewed: 11.5 min, 0 reps failed 
+2026-12-07 12:58:50  all cells done 

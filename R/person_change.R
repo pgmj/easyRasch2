@@ -20,7 +20,9 @@
 #'   single respondent**, since item parameters cannot be estimated from one
 #'   person. Supplied thresholds are used as given and are not re-centred.
 #' @param method Character. Person-location estimator, `"WLE"` (default) or
-#'   `"EAP"`.
+#'   `"EAP"`. Weighted likelihood estimates are finite for extreme scores and
+#'   less biased than maximum likelihood estimates elsewhere (Warm, 1989;
+#'   Kreiner, 2025).
 #' @param estimator Character. How item parameters are estimated when
 #'   `item_params` is `NULL`: `"CML"` (default) or `"MML"`.
 #' @param null Character. Which null hypothesis is tested. `"measurement"`
@@ -34,18 +36,25 @@
 #'   [RMretestSD()].
 #' @param critical How the critical values are obtained. `"exact"` (default)
 #'   enumerates the null distribution, `"simulate"` estimates it by Monte
-#'   Carlo, and a positive number is used as a symmetric cutoff on the RCI
-#'   referred to a normal null (for example `1.96`).
+#'   Carlo, `"conditional"` uses the exact test conditional on the
+#'   respondent's total score over both occasions, with mid-P p-values, and a
+#'   positive number is used as a symmetric cutoff on the RCI referred to a
+#'   normal null (for example `1.96`). `"conditional"` requires
+#'   `null = "measurement"`. See "The test conditional on the total" in
+#'   Details.
 #' @param alpha Numeric in (0, 1). Error rate for a single respondent. Default
-#'   `0.05`.
+#'   `0.05`. Must be below 0.5 with `critical = "conditional"`.
 #' @param direction Character. `"two.sided"` (default), or `"increase"` /
 #'   `"decrease"` for a one-sided test. These name the direction of
 #'   \eqn{\theta}. Whether an increase is an improvement depends on how the
 #'   scale is oriented.
-#' @param conditional_crit Logical. If `TRUE`, critical values are computed
-#'   separately for each respondent at their own location (enumerated or
-#'   simulated, per `critical`) rather than pooled across the sample. Default
-#'   `FALSE`. Ignored when `critical` is numeric.
+#' @param crit_scope Character. `"respondent"` (default) computes the
+#'   critical values separately for each respondent at their own location
+#'   (enumerated or simulated, per `critical`). `"pooled"` gives one pair
+#'   pooled across the sample. Ignored when `critical` is numeric (recorded
+#'   as `NA`) or `"conditional"`. The per-respondent values control the error rate at
+#'   each location, the pooled ones only on average over the sample. See
+#'   "Pooled or per-respondent critical values" in Details.
 #' @param sim_iter Integer. Simulation iterations when
 #'   `critical = "simulate"`. Default `1000`.
 #' @param parallel Logical. Run the simulation in parallel via \pkg{mirai}
@@ -64,6 +73,8 @@
 #' @param output Character. `"dataframe"` (default), `"kable"`, `"ggplot"`,
 #'   or `"list"` for the per-respondent table, the analysis settings and the
 #'   kable.
+#' @param conditional_crit Deprecated. The former name of `crit_scope`:
+#'   `TRUE` is `"respondent"` and `FALSE` is `"pooled"`.
 #'
 #' @return
 #' * If `output = "dataframe"`: one row per respondent, with columns `id`,
@@ -72,15 +83,19 @@
 #'   `crit_lower`, `crit_upper`, `change_class`, and `retest_sd_tip`.
 #'   Attributes `null`, `retest_sd`, `anchor`, `alpha`, `direction`,
 #'   `critical`, `sim_iter` (`NA` unless simulated), `method` and
-#'   `conditional_crit` record the analysis. They are kept for
-#'   compatibility. `output = "list"` gives them as a table.
+#'   `crit_scope` record the analysis. They are kept for
+#'   compatibility. `output = "list"` gives them as a table. With
+#'   `critical = "conditional"`, `crit_lower` and `crit_upper` are the most
+#'   extreme RCI values not flagged at that respondent's total, and are
+#'   `-Inf` and `Inf` when no change can be flagged at it.
 #' * If `output = "kable"`: the same content as a `knitr_kable`.
 #' * If `output = "ggplot"`: occasion 1 against occasion 2, with the
 #'   no-change band and points coloured by `change_class`.
 #' * If `output = "list"`: a list with `persons` (the data.frame above),
 #'   `settings`, a one-row data.frame with `null`, `retest_sd` (0 with
 #'   `null = "measurement"`), `anchor`, `method`, `estimator`, `alpha`,
-#'   `direction`, `critical` (the method used), `conditional_crit`,
+#'   `direction`, `critical` (the method used), `crit_scope` (`NA` when
+#'   `critical` is numeric),
 #'   `sim_iter` (`NA` unless simulated) and `n_persons`, and `kable`, the
 #'   table from `output = "kable"`.
 #'
@@ -118,22 +133,36 @@
 #' scope for a single-subject function, since it needs population parameters
 #' the individual case does not supply.
 #'
-#' **Why 1.96 is the wrong cutoff.** The sum score is a sufficient statistic,
-#' so \eqn{\hat\theta} takes only as many values as there are scores, and
-#' \eqn{SE(\hat\theta)} is a deterministic function of the score rather than a
-#' constant. The denominator of the RCI is therefore not independent of its
-#' numerator: a respondent who moves to an extreme score produces a large
-#' change and a large standard error together, and the ratio is damped. Both
-#' tails of the null are pulled in, so the critical value sits below 1.96, and
-#' the shortfall grows as the scale shortens. Enumerated values for one family
-#' of items with four response categories: 1.62 at four items, 1.70 at six,
-#' 1.79 at ten, 1.85 at twenty, 1.92 at forty. Response categories matter much
-#' less than item count here, and almost all of their effect is the step from
-#' dichotomous to polytomous: at six items the value moves from 1.55 with two
-#' categories to 1.72 with three and only 1.78 with seven, while reliability
-#' over the same range climbs from about .60 to about .91. Referring the RCI to
-#' a normal null is conservative, and materially so on short scales. The
-#' exact null and its critical values are reported at
+#' **Why 1.96 is the wrong cutoff.** The main reason is that the standard
+#' errors overstate how much the estimates vary. Away from the centre of the
+#' scale, information is low and \eqn{SE(\hat\theta)} is large, while the
+#' estimates are bounded by those of the extreme scores, so under the null the
+#' RCI has a standard deviation below 1 (about 0.90 on six items with four
+#' response categories). A second, smaller effect matters on short scales:
+#' \eqn{SE(\hat\theta)} is a function of the same scores as the numerator, so
+#' a move toward an extreme score brings a large change and a large standard
+#' error together and the ratio is damped. Both push the critical value below
+#' 1.96, and the shortfall grows as the scale shortens. Discreteness, the
+#' third feature, can push the other way near the centre of a short scale.
+#'
+#' Enumerated values, for items located evenly between -1.2 and 1.2 logits
+#' and respondents from \eqn{N(0, 1.4^2)}, with four response categories:
+#' 1.64 at four items, 1.73 at six, 1.81 at ten, 1.87 at twenty and 1.92 at
+#' forty. Response categories matter much less than item count, and almost
+#' all of their effect is the step from dichotomous to polytomous: at six
+#' items the value moves from 1.60 with two categories to 1.72 with three and
+#' 1.78 with seven, while reliability over the same range climbs from about
+#' .65 to about .91.
+#'
+#' On average over a sample, 1.96 therefore flags fewer unchanged respondents
+#' than `alpha` (3.1 percent on six items). The shortfall is not spread
+#' evenly. On six items, 1.96 flags 5.3 percent of unchanged respondents at
+#' the centre of the items, 3.4 percent one logit from it and 0.4 percent two
+#' logits from it. What it costs is missed change. Against a true change of
+#' one logit, the exact pooled critical value flags 21.8 percent of
+#' respondents and 1.96 flags 17.6 percent, averaged over the sample. For
+#' respondents one logit from the centre the figures are 20.9 and 10.4
+#' percent. The exact null and its critical values are reported at
 #' \url{https://pgmj.github.io/rasch_book/chapters/rci-exact-null.html}.
 #'
 #' **How the null is obtained.** `critical = "exact"` enumerates it. Because
@@ -145,7 +174,11 @@
 #' Under `null = "retest"` the occasion deviations are integrated out by
 #' quadrature. `critical = "simulate"` estimates the same distribution by
 #' drawing response vectors instead, which is slower and noisier but makes no
-#' use of sufficiency.
+#' use of sufficiency. On one simulated sample of 200 respondents and six
+#' items, the two gave the same critical values and the same classification
+#' for every respondent, with p-values differing by at most 0.0013. On one
+#' core the enumeration took 0.16 seconds and 4,000 simulation iterations
+#' took 56 seconds.
 #'
 #' Quantiles are taken from the **signed** RCI, so `crit_lower` and
 #' `crit_upper` are reported separately. Under the null the two occasions are
@@ -154,11 +187,92 @@
 #' They part company when exchangeability fails, most commonly when the
 #' occasions differ in which items were answered.
 #'
-#' The pooled critical value is a property of the sample as well as the items,
-#' because it averages over where the respondents are. Targeting matters
-#' more than the shape of the distribution: skewing the sample barely moves
-#' it, while pushing the same sample off target until 40% of respondents
-#' score at an extreme moved it from 1.70 to 1.52 in one check.
+#' **Pooled or per-respondent critical values.** Both start from each
+#' respondent's location under the null, estimated as the precision-weighted
+#' mean of their two estimates. By default (`crit_scope = "respondent"`) each
+#' respondent's critical values come from the null at that location. With
+#' `crit_scope = "pooled"` the nulls of all respondents are pooled and one
+#' pair of quantiles is taken from the mixture. A pooled test controls the
+#' Type I error rate on average over the sample, not for each respondent.
+#' On six items with four response categories and a sample from
+#' \eqn{N(0, 1.4^2)}, the pooled critical value flags 5.4 percent of unchanged
+#' respondents at the centre of the items, 2.4 percent two logits from it and
+#' 0.2 percent three logits from it. On twelve items it flags 6.7 percent at
+#' the centre.
+#'
+#' On four to twenty items with four categories, the Type I error rate of
+#' the per-respondent test is at most
+#' 5.2 percent at any location (4.4 percent at the centre of six items). It
+#' has less power than the pooled test, partly because the pooled test
+#' exceeds `alpha` near the centre, and more than 1.96. Against a true change
+#' of one logit on six items it flags 18.7 percent of respondents averaged
+#' over the sample, against 21.8 percent for the pooled value and 17.6
+#' percent for 1.96. Use the per-respondent critical values for
+#' decisions about individual respondents. Use the pooled ones for summaries
+#' over a group, such as the proportion of respondents with a flagged change.
+#' When groups are compared, such as the arms of a trial, analyse them
+#' together in one call, so that one item calibration and one pooled critical
+#' value apply to everyone. Separate calls give each group its own critical
+#' value, which depends on that group's follow-up data, so the groups would be
+#' flagged by different rules.
+#' With `critical = "simulate"`, per-respondent critical values rest on
+#' `sim_iter` draws for each respondent, about 25 in each tail at the
+#' default, so use `critical = "exact"` or raise `sim_iter` considerably. A
+#' message says so when fewer than 100 draws fall in a tail.
+#'
+#' **The test conditional on the total.** The tests above need the
+#' respondent's location under the null and plug in an estimate of it.
+#' `critical = "conditional"` needs none. Under the Rasch model the total
+#' score over both occasions is sufficient for a common location, so given
+#' that total the distribution of the two scores does not depend on the
+#' location (Klauer, 1991; Fischer, 2003). The test compares the observed
+#' split of the total with the other possible splits, ordered by the RCI. With
+#' so few possible splits, a p-value that counts the whole probability of the
+#' observed split holds the Type I error rate far below `alpha`. The mid-P
+#' value used here counts half of it. Gittler and Fischer (2011) randomise
+#' instead, which holds the rate at `alpha` but can give two respondents with
+#' the same responses different verdicts.
+#'
+#' On four to twenty items with four response categories, the mid-P test
+#' flags at most 5.3 percent of unchanged respondents at any location (at the
+#' centre of six items) and at most 4.8 percent on four, twelve and twenty
+#' items. Against a true change of one logit on six items it flags 20.3
+#' percent of respondents averaged over \eqn{N(0, 1.4^2)}, against 18.7
+#' percent for per-respondent critical values and 12.6 percent with the
+#' whole probability of the observed split counted. On twelve and twenty
+#' items the mid-P test and the per-respondent critical values are level
+#' (38.1 and 38.4 percent, 58.0 and 58.4 percent). Two limits apply. It tests
+#' only `null = "measurement"`, since the total is not sufficient when the
+#' location also varies between occasions. And a respondent whose total is
+#' at or near either end of its range cannot be flagged, because too few
+#' splits are possible. Their `crit_lower` and `crit_upper` are `-Inf` and
+#' `Inf`, and the caption counts them.
+#'
+#' The pooled critical value is a property of the sample as well as the
+#' items, because it averages over where the respondents are. Targeting
+#' matters more than the shape of the distribution. On six items, a
+#' right-skewed sample (skewness 1) with the same mean and SD as
+#' \eqn{N(0, 1.4^2)} gives the same value, 1.73. Moving the sample to
+#' \eqn{N(-2, 1.4^2)}, where 31 percent of respondents have an extreme score
+#' on at least one occasion, lowers it to 1.55. Computing the value for the
+#' sample at hand keeps the Type I error rate between 4.4 and 5.0 percent in
+#' all these cases. Carrying the \eqn{N(0, 1.4^2)} value over to the
+#' \eqn{N(-2, 1.4^2)} sample gives 2.7 percent, so a critical value published
+#' for another sample is no substitute.
+#'
+#' **Estimated item parameters.** The null treats the item parameters as
+#' known. When they are estimated from the same data, as with the default
+#' `anchor = "stack"`, the Type I error rate varies from sample to sample. In
+#' 1,000 simulated samples per condition, with six, twelve or twenty items
+#' with four categories and 100, 200 or 500 respondents from
+#' \eqn{N(0, 1.4^2)}, the pooled critical value gave an average rate between
+#' 4.7 and 5.0 percent. Its 95th percentile was 5.8 percent with six items and
+#' 100 respondents, and at most 5.2 percent with 500 respondents. The
+#' per-respondent test averaged between 3.5 and 4.6 percent, and the test
+#' conditional on the total between 3.9 and 4.5 percent, both with a 95th
+#' percentile of at most 4.9 percent. Calibration samples of a few hundred
+#' respondents, or external `item_params` from a larger sample, keep the
+#' variation small.
 #'
 #' **What the RCI measures, and what it does not.** The RCI answers whether a
 #' change is distinguishable from the null. It is not a measure of how much
@@ -166,10 +280,10 @@
 #' ingredients that it cannot separate: how far the respondent moved, and how
 #' precisely each of their two positions was pinned down. On a scale of six
 #' items with four response categories the standard error runs from 0.49 in the
-#' middle to 1.45 at the boundary, a factor of three within one instrument. A
-#' respondent going from the minimum to the maximum score moves 7.24 logits
-#' and scores RCI 3.53,
-#' while one going from 3 to 15 moves 3.11 logits and scores 3.59. The first
+#' middle to 1.47 at the boundary, a factor of three within one instrument. A
+#' respondent going from the minimum to the maximum score moves 7.46 logits
+#' and scores RCI 3.59, while one going from 3 to 15 moves 3.21 logits and
+#' scores 3.66. The first
 #' traversed the whole scale, the second less than half of it, and the second
 #' has the larger statistic. Both statements are correct about their own
 #' question.
@@ -209,19 +323,26 @@
 #' item beyond what \eqn{\theta} explains. Administering the occasions
 #' separately does not deliver it.
 #'
-#' Carry-over does not make this test liberal. It makes it conservative, because
-#' positive carry-over shrinks the spread of the RCI below what the enumerated
-#' null assumes. The damage is in the direction of the verdicts. Under the model
-#' of Marais (2009), which shifts the time-2 location of an item by
-#' \eqn{(1 - 2x_{j1})d}, the observed change acquires an outward drift that is
-#' zero at the item mean, positive above it and negative below it. On twenty
-#' items with four categories and no true change whatever, the simulated mean
-#' observed change reached +0.46 logits at \eqn{\theta = 2.5} and -0.47 at
-#' \eqn{\theta = -2.5} when \eqn{d = 1.5}. Two consequences follow. False
-#' positives stop dividing evenly by direction, reaching 97% "increase"
-#' among respondents above the items. And a uniform true change is read as a
-#' gradient in baseline severity: a real improvement of 0.50 logits for everyone
-#' came out as 0.14 for respondents below the items and 0.55 for those above.
+#' Positive carry-over does not raise the Type I error rate. It shrinks the
+#' spread of the RCI below what the null assumes, so fewer unchanged
+#' respondents are flagged, and fewer changed ones too. The damage is in the
+#' direction of the verdicts. Marais (2009) shifts the time-2 location of a
+#' dichotomous item by \eqn{(1 - 2x_{j1})d}, where \eqn{x_{j1}} is the
+#' time-1 response. For an item with maximum score \eqn{m_j}, shifting every
+#' threshold by \eqn{(1 - 2x_{j1}/m_j)d} generalises it. The observed change
+#' then acquires an outward drift that is zero at the centre of the items,
+#' positive above it and negative below it. The values below are exact, for
+#' twenty items with four categories located between -2.5 and 2.5 logits and
+#' a sample from \eqn{N(0, 1.4^2)}. With no true change, the expected
+#' estimated change at \eqn{\theta = 2.5} is +0.20 logits at \eqn{d = 0.5}
+#' and +0.35 at \eqn{d = 1}, with the mirror image at \eqn{\theta = -2.5}.
+#' The Type I error rate falls from 5.0 percent to 2.8 and 1.6 percent, and
+#' among respondents above the items 67 and 81 percent of the false positives
+#' are increases. A uniform true improvement of 0.5 logits is estimated as
+#' 0.32 at \eqn{\theta = -2} and 0.60 at \eqn{\theta = 2} when
+#' \eqn{d = 0.5}, and as 0.17 and 0.65 when \eqn{d = 1}, which reads as a
+#' gradient in baseline severity. The probability of flagging it falls from
+#' 18 percent to 12 and 7 percent.
 #' `null = "retest"` does not address this, since it adds symmetric variance
 #' while the drift is a shift in the conditional mean.
 #'
@@ -242,8 +363,10 @@
 #'
 #' Binding side by side rather than stacking is what makes the correlation
 #' computable, since `anchor = "stack"` puts the two occasions in different rows.
-#' In simulation this flags no pair when there is no carry-over and catches
-#' \eqn{d = 0.5} in all 25 runs at `n = 500` on twenty items. Real change does
+#' In a small simulation check (25 runs per condition, `n = 500`, twenty
+#' items) this flagged no pair when there was no carry-over and caught
+#' \eqn{d = 0.5} in every run. Its error rates and power have not been
+#' studied beyond that check. Real change does
 #' not set it off: a uniform shift is absorbed into the time-2 item locations,
 #' and change that varies between respondents lifts the within-occasion pairs
 #' rather than the same-item ones.
@@ -268,10 +391,28 @@
 #' *Disability and Rehabilitation, 48*(7), 2169-2186.
 #' \doi{10.1080/09638288.2025.2547398}
 #'
+#' Fischer, G. H. (2003). The precision of gain scores under an item response
+#' theory perspective: A comparison of asymptotic and exact conditional
+#' inference about change. *Applied Psychological Measurement, 27*(1), 3-26.
+#' \doi{10.1177/0146621602239474}
+#'
+#' Gittler, G., & Fischer, G. (2011). IRT-based measurement of short-term
+#' changes of ability, with an application to assessing the "Mozart effect".
+#' *Journal of Educational and Behavioral Statistics, 36*(1), 33-75.
+#' \doi{10.3102/1076998610366260}
+#'
 #' Jacobson, N. S., & Truax, P. (1991). Clinical significance: A statistical
 #' approach to defining meaningful change in psychotherapy research.
 #' *Journal of Consulting and Clinical Psychology, 59*(1), 12-19.
 #' \doi{10.1037/0022-006X.59.1.12}
+#'
+#' Klauer, K. C. (1991). An exact and optimal standardized person test for
+#' assessing consistency with the Rasch model. *Psychometrika, 56*(2),
+#' 213-228.
+#'
+#' Kreiner, S. (2025). On specific objectivity and measurement by Rasch
+#' models: A statistical viewpoint. *Educational Methods & Psychometrics, 3*,
+#' 20. \doi{10.61186/emp.2025.7}
 #'
 #' Marais, I. (2009). Response dependence and the measurement of change.
 #' *Journal of Applied Measurement, 10*(1), 17-29.
@@ -279,6 +420,10 @@
 #' Maassen, G. H. (2004). The standard error in the Jacobson and Truax
 #' Reliable Change Index. *Journal of Clinical and Experimental
 #' Neuropsychology, 26*(5), 643-657. \doi{10.1080/13803390409609791}
+#'
+#' Warm, T. A. (1989). Weighted likelihood estimation of ability in item
+#' response theory. *Psychometrika, 54*(3), 427-450.
+#' \doi{10.1007/BF02294627}
 #'
 #' Zumbo, B. D. (2026). Conditional standard error of measurement as an
 #' estimand of individual score precision. *Psychometrika*.
@@ -305,15 +450,23 @@
 #' t2 <- as.data.frame(sim_pcm(thr, theta + 0.8))
 #' colnames(t1) <- colnames(t2) <- paste0("I", 1:6)
 #'
+#' # Per-respondent critical values, for decisions about each respondent
 #' RMpersonChange(t1, t2)
+#'
+#' # One pooled pair, for a group summary such as the share flagged
+#' pooled <- RMpersonChange(t1, t2, crit_scope = "pooled")
+#' mean(pooled$change_class != "none detected")
+#'
+#' # The test conditional on each respondent's two-occasion total
+#' RMpersonChange(t1, t2, critical = "conditional")
 #'
 #' # A single respondent needs an external calibration
 #' names(thr) <- paste0("I", 1:6)
 #' RMpersonChange(t1[1, ], t2[1, ], item_params = thr)
 #'
-#' # Monte Carlo alternative, for comparison
-#' RMpersonChange(t1, t2, critical = "simulate", sim_iter = 200,
-#'                parallel = FALSE, seed = 1)
+#' # Monte Carlo alternative to the pooled exact values, for comparison
+#' RMpersonChange(t1, t2, critical = "simulate", crit_scope = "pooled",
+#'                sim_iter = 200, parallel = FALSE, seed = 1)
 #' }
 RMpersonChange <- function(
   data_t1,
@@ -328,16 +481,45 @@ RMpersonChange <- function(
   critical = "exact",
   alpha = 0.05,
   direction = "two.sided",
-  conditional_crit = FALSE,
+  crit_scope = "respondent",
   sim_iter = 1000,
   parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   theta_range = c(-10, 10),
   verbose = FALSE,
-  output = "dataframe"
+  output = "dataframe",
+  conditional_crit = NULL
 ) {
   anchor_set <- !missing(anchor)
+
+  if (!is.null(conditional_crit)) {
+    if (!isTRUE(conditional_crit) && !isFALSE(conditional_crit)) {
+      stop("`conditional_crit` must be TRUE or FALSE.", call. = FALSE)
+    }
+    if (!missing(crit_scope)) {
+      stop(
+        "Give `crit_scope` only. `conditional_crit` is its deprecated name.",
+        call. = FALSE
+      )
+    }
+    warning(
+      "`conditional_crit` is deprecated. Use `crit_scope = \"",
+      if (isTRUE(conditional_crit)) "respondent" else "pooled",
+      "\"` instead.",
+      call. = FALSE
+    )
+    crit_scope <- if (isTRUE(conditional_crit)) "respondent" else "pooled"
+  }
+  crit_scope_set <- !missing(crit_scope)
+  if (!is.character(crit_scope)) {
+    stop(
+      "`crit_scope` must be \"respondent\" or \"pooled\". It replaces the ",
+      "logical `conditional_crit`: TRUE is \"respondent\", FALSE is \"pooled\".",
+      call. = FALSE
+    )
+  }
+  crit_scope <- match.arg(crit_scope, c("respondent", "pooled"))
 
   .pc_check_swapped_args(method, estimator, null, direction)
 
@@ -386,17 +568,50 @@ RMpersonChange <- function(
   # --- Critical-value machinery ----------------------------------------------
   simulate_null <- identical(critical, "simulate")
   exact_null <- identical(critical, "exact")
-  if (!simulate_null && !exact_null) {
+  conditional_null <- identical(critical, "conditional")
+  if (!simulate_null && !exact_null && !conditional_null) {
     if (
       !is.numeric(critical) || length(critical) != 1L ||
         !is.finite(critical) || critical <= 0
     ) {
       stop(
-        "`critical` must be \"exact\", \"simulate\" or a single positive ",
-        "number.",
+        "`critical` must be \"exact\", \"simulate\", \"conditional\" or a ",
+        "single positive number.",
         call. = FALSE
       )
     }
+  }
+  if (conditional_null) {
+    if (null == "retest") {
+      stop(
+        "`critical = \"conditional\"` tests the measurement null only. The ",
+        "two-occasion total is not sufficient when the location also varies ",
+        "between occasions. Use critical = \"exact\" with null = \"retest\".",
+        call. = FALSE
+      )
+    }
+    # At an extreme total there is one score pair, with mid-P 0.5. Below
+    # alpha = 0.5 the smallest statistic always has mid-P >= 0.5 and is
+    # accepted, so .pc_cond_test() always has an acceptance region.
+    if (alpha >= 0.5) {
+      stop(
+        "`critical = \"conditional\"` needs `alpha` below 0.5.",
+        call. = FALSE
+      )
+    }
+    if (crit_scope_set && crit_scope == "pooled") {
+      message(
+        "`critical = \"conditional\"` is a test for each respondent, so ",
+        "`crit_scope = \"pooled\"` is ignored."
+      )
+    }
+    crit_scope <- "respondent"
+  }
+  per_respondent <- crit_scope == "respondent"
+  if (!simulate_null && !exact_null && !conditional_null) {
+    # A numeric critical value is the same for everyone; crit_scope does not
+    # apply.
+    crit_scope <- NA_character_
   }
   if (simulate_null) {
     if (
@@ -406,6 +621,15 @@ RMpersonChange <- function(
       stop("`sim_iter` must be a single number of at least 2.", call. = FALSE)
     }
     sim_iter <- as.integer(sim_iter)
+    tail_draws <- sim_iter * if (direction == "two.sided") alpha / 2 else alpha
+    if (per_respondent && tail_draws < 100) {
+      message(
+        "Each respondent's critical values rest on about ",
+        round(tail_draws), " simulated draws in the tail (sim_iter = ",
+        sim_iter, "), so classifications near the cutoff can change with ",
+        "the seed. Increase `sim_iter`, or use critical = \"exact\"."
+      )
+    }
   }
 
   # --- Data ------------------------------------------------------------------
@@ -488,7 +712,7 @@ RMpersonChange <- function(
   # --- Critical values and p-values ------------------------------------------
   probs <- .pc_tail_probs(direction, alpha)
 
-  if (exact_null) {
+  if (exact_null || conditional_null) {
     theta_null <- .pc_theta_null(est1, est2)
     ex <- .pc_exact_null(
       thr_list = thr_list,
@@ -502,7 +726,9 @@ RMpersonChange <- function(
       prior_sd = prior_sd,
       probs = probs,
       direction = direction,
-      conditional_crit = conditional_crit
+      per_respondent = per_respondent,
+      conditional = conditional_null,
+      alpha = alpha
     )
     crit <- ex$crit
     p_value <- ex$p_value
@@ -524,8 +750,8 @@ RMpersonChange <- function(
       seed = seed,
       verbose = verbose
     )
-    crit <- .pc_critical(sim_mat, probs, conditional_crit, n_persons)
-    p_value <- .pc_pvalues(rci, sim_mat, direction, conditional_crit)
+    crit <- .pc_critical(sim_mat, probs, per_respondent, n_persons)
+    p_value <- .pc_pvalues(rci, sim_mat, direction, per_respondent)
     actual_iter <- ncol(sim_mat)
   } else {
     crit <- list(
@@ -570,12 +796,14 @@ RMpersonChange <- function(
     "simulate"
   } else if (exact_null) {
     "exact"
+  } else if (conditional_null) {
+    "conditional"
   } else {
     critical
   }
   attr(result, "sim_iter") <- actual_iter
   attr(result, "method") <- method
-  attr(result, "conditional_crit") <- conditional_crit
+  attr(result, "crit_scope") <- crit_scope
 
   if (output == "dataframe") {
     return(result)
@@ -596,7 +824,7 @@ RMpersonChange <- function(
     # output for compatibility).
     persons <- result
     for (a in c("null", "retest_sd", "anchor", "alpha", "direction",
-                "critical", "sim_iter", "method", "conditional_crit")) {
+                "critical", "sim_iter", "method", "crit_scope")) {
       attr(persons, a) <- NULL
     }
     return(list(
@@ -610,7 +838,7 @@ RMpersonChange <- function(
         alpha = alpha,
         direction = direction,
         critical = attr(result, "critical"),
-        conditional_crit = conditional_crit,
+        crit_scope = crit_scope,
         sim_iter = actual_iter,
         n_persons = n_persons,
         stringsAsFactors = FALSE
@@ -639,7 +867,9 @@ RMpersonChange <- function(
 #' @keywords internal
 #' @noRd
 .pc_band <- function(fig, key1, key2, thr_list, sigma_retest, method,
-                     theta_range, prior_sd, lims) {
+                     theta_range, prior_sd, lims, per_respondent = FALSE,
+                     probs = NULL, n_nodes = 21L, conditional = FALSE,
+                     direction = "two.sided", alpha = 0.05) {
   # The dominant pair of answered-item sets; with complete data there is one.
   key <- paste(key1, key2, sep = "|")
   dom <- names(sort(table(key), decreasing = TRUE))[1L]
@@ -658,11 +888,53 @@ RMpersonChange <- function(
   x <- x[o]
   edges <- c(lims[1L], (x[-1L] + x[-length(x)]) / 2, lims[2L])
 
+  # Per-respondent exact critical values depend on the pair of scores through
+  # the plug-in location, so each cell gets its own, computed as in
+  # .pc_exact_null(). The band then matches the classification exactly.
+  exact_cells <- (isTRUE(per_respondent) && !is.null(probs)) ||
+    isTRUE(conditional)
+  if (exact_cells) {
+    a1_thr <- thr_list[a1]
+    a2_thr <- thr_list[a2]
+  }
+  tol <- 1e-12
+  if (exact_cells) {
+    # The RCI over all score pairs does not depend on the cell; build it once.
+    g <- outer(
+      seq_along(l1$theta), seq_along(l2$theta),
+      function(a, b) {
+        (l2$theta[b] - l1$theta[a]) /
+          sqrt(l1$sem[a]^2 + l2$sem[b]^2 + 2 * sigma_retest^2)
+      }
+    )
+  }
+
   rows <- lapply(seq_along(x), function(i) {
     idx <- o[i]
     rci <- (l2$theta - l1$theta[idx]) /
       sqrt(l1$sem[idx]^2 + l2$sem^2 + 2 * sigma_retest^2)
-    keep <- (!is.finite(cu) | rci <= cu) & (!is.finite(cl) | rci >= cl)
+    if (exact_cells) {
+      tn <- .pc_theta_null(
+        list(theta = rep(l1$theta[idx], length(l2$theta)),
+             sem = rep(l1$sem[idx], length(l2$theta))),
+        list(theta = l2$theta, sem = l2$sem)
+      )
+      keep <- vapply(seq_along(l2$theta), function(j) {
+        d1 <- .pc_score_dist_retest(a1_thr, tn[j], sigma_retest, n_nodes)
+        d2 <- .pc_score_dist_retest(a2_thr, tn[j], sigma_retest, n_nodes)
+        w <- outer(d1, d2)
+        if (isTRUE(conditional)) {
+          ct <- .pc_cond_test(g, w, (idx - 1L) + (j - 1L), rci[j],
+                              direction, alpha)
+          return(rci[j] <= ct[["upper"]] + tol && rci[j] >= ct[["lower"]] - tol)
+        }
+        cr <- .pc_disc_quantile(as.numeric(g), as.numeric(w) / sum(w), probs)
+        rci[j] <= cr[2L] + tol && rci[j] >= cr[1L] - tol
+      }, logical(1L))
+    } else {
+      keep <- (!is.finite(cu) | rci <= cu + tol) &
+        (!is.finite(cl) | rci >= cl - tol)
+    }
     if (!any(keep)) {
       return(NULL)
     }
@@ -841,14 +1113,14 @@ RMpersonChange <- function(
 #'
 #' @keywords internal
 #' @noRd
-.pc_critical <- function(sim_mat, probs, conditional_crit, n_persons) {
+.pc_critical <- function(sim_mat, probs, per_respondent, n_persons) {
   q <- function(x, p) {
     if (!is.finite(p)) {
       return(if (p < 0) -Inf else Inf)
     }
     unname(stats::quantile(x, probs = p, na.rm = TRUE, type = 7))
   }
-  if (isTRUE(conditional_crit)) {
+  if (isTRUE(per_respondent)) {
     lower <- vapply(seq_len(nrow(sim_mat)), function(i) q(sim_mat[i, ], probs$lo), numeric(1L))
     upper <- vapply(seq_len(nrow(sim_mat)), function(i) q(sim_mat[i, ], probs$hi), numeric(1L))
   } else {
@@ -867,7 +1139,7 @@ RMpersonChange <- function(
 #'
 #' @keywords internal
 #' @noRd
-.pc_pvalues <- function(rci, sim_mat, direction, conditional_crit) {
+.pc_pvalues <- function(rci, sim_mat, direction, per_respondent) {
   count_ge <- function(sorted_null, x) {
     length(sorted_null) - findInterval(x, sorted_null, left.open = TRUE)
   }
@@ -887,7 +1159,7 @@ RMpersonChange <- function(
     (1 + cnt) / (B + 1)
   }
 
-  if (isTRUE(conditional_crit)) {
+  if (isTRUE(per_respondent)) {
     return(vapply(
       seq_along(rci),
       function(i) one(sim_mat[i, ], rci[i]),
@@ -931,9 +1203,15 @@ RMpersonChange <- function(
 #' @keywords internal
 #' @noRd
 .pc_classify <- function(rci, crit) {
+  # Flag strictly beyond the critical values, with the same tolerance as the
+  # exact p-value. Mirror-image score pairs have the same |RCI| in exact
+  # arithmetic but differ by about 1e-15 in the WLE lookup, so without it a
+  # respondent tied with the critical value could be flagged on one side of
+  # the scale and not on the other.
+  tol <- 1e-12
   out <- rep("none detected", length(rci))
-  out[is.finite(rci) & rci > crit$upper] <- "increase"
-  out[is.finite(rci) & rci < crit$lower] <- "decrease"
+  out[is.finite(rci) & rci > crit$upper + tol] <- "increase"
+  out[is.finite(rci) & rci < crit$lower - tol] <- "decrease"
   out[!is.finite(rci)] <- NA_character_
   factor(out, levels = c("decrease", "none detected", "increase"))
 }
@@ -1246,7 +1524,7 @@ run_single_change_sim <- function(seed, sim_args) {
   }
 
   crit_txt <- if (identical(crit, "exact")) {
-    if (isTRUE(attr(result, "conditional_crit"))) {
+    if (identical(attr(result, "crit_scope"), "respondent")) {
       sprintf(
         paste0(
           "Critical values computed exactly by enumerating the null, one pair ",
@@ -1265,8 +1543,31 @@ run_single_change_sim <- function(seed, sim_args) {
         .pc_fmt_crit(result$crit_upper[1L])
       )
     }
+  } else if (identical(crit, "conditional")) {
+    used <- switch(direction,
+      two.sided = result$crit_upper,
+      increase = result$crit_upper,
+      decrease = -result$crit_lower
+    )
+    n_none <- sum(!is.na(used) & !is.finite(used))
+    paste0(
+      "Exact test conditional on each respondent's total score over both ",
+      "occasions, with mid-P p-values. The bounds of the rejection region ",
+      "depend on that total (see crit_lower and crit_upper).",
+      if (n_none > 0L) {
+        sprintf(
+          paste0(
+            " %d respondent%s had a total at which no change can be ",
+            "flagged (bounds -Inf and Inf)."
+          ),
+          n_none, if (n_none == 1L) "" else "s"
+        )
+      } else {
+        ""
+      }
+    )
   } else if (identical(crit, "simulate")) {
-    if (isTRUE(attr(result, "conditional_crit"))) {
+    if (identical(attr(result, "crit_scope"), "respondent")) {
       sprintf(
         paste0(
           "Critical values simulated over %d iterations, one pair per ",
@@ -1361,7 +1662,7 @@ run_single_change_sim <- function(seed, sim_args) {
   # The critical values are constant unless they were simulated per
   # respondent, so they are reported once in the caption and shown per row
   # only when they actually vary.
-  if (isTRUE(attr(result, "conditional_crit"))) {
+  if (identical(attr(result, "crit_scope"), "respondent")) {
     cols <- c(cols, "crit_lower", "crit_upper")
     names_out <- c(names_out, "Crit lower", "Crit upper")
   }
@@ -1389,10 +1690,15 @@ run_single_change_sim <- function(seed, sim_args) {
 #' Because attainable scores are discrete the band is a step function. It is
 #' widest away from the centre, where the standard error is large but the scale
 #' has not run out of room, and narrows again at the boundary itself because
-#' there are no further attainable scores to move to. With mixed missingness
-#' the band is drawn for the most common pair of answered-item sets, and under
-#' `conditional_crit = TRUE` it uses the median critical values, so in those
-#' two cases it is indicative rather than exact.
+#' there are no further attainable scores to move to. Under per-respondent
+#' exact critical values each cell of the band gets its own critical values,
+#' computed at that score pair's location under the null, so the band still
+#' matches the classification. Under `critical = "conditional"` each cell is
+#' tested at its own two-occasion total, with the same result. With mixed
+#' missingness the band is drawn for
+#' the most common pair of answered-item sets, and with simulated
+#' per-respondent critical values it uses their medians, so in those two
+#' cases it is indicative rather than exact.
 #'
 #' @keywords internal
 #' @noRd
@@ -1419,9 +1725,19 @@ run_single_change_sim <- function(seed, sim_args) {
   pad <- 0.05 * diff(rng)
   lims <- c(rng[1L] - pad, rng[2L] + pad)
 
+  cond <- identical(attr(result, "critical"), "conditional")
+  per_resp <- identical(attr(result, "crit_scope"), "respondent") &&
+    identical(attr(result, "critical"), "exact")
   band <- .pc_band(
     fig, key1, key2, thr_list, sigma_retest, method, theta_range, prior_sd,
-    lims
+    lims,
+    per_respondent = per_resp,
+    probs = if (per_resp) {
+      .pc_tail_probs(attr(result, "direction"), attr(result, "alpha"))
+    },
+    conditional = cond,
+    direction = attr(result, "direction"),
+    alpha = attr(result, "alpha")
   )
 
   ggplot2::ggplot(fig, ggplot2::aes(x = .data$theta_t1, y = .data$theta_t2)) +

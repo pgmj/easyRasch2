@@ -1,0 +1,10 @@
+6 items, 4 categories, n = 100: ok 1000 | mean size plugin_true 0.0448 dens_est 0.0493 plugin_est 0.0486 perresp_est 0.0377 cond_est 0.0393 | crit plugin_est 2.5-97.5% 1.676-1.776
+6 items, 4 categories, n = 200: ok 1000 | mean size plugin_true 0.0443 dens_est 0.0488 plugin_est 0.0476 perresp_est 0.0366 cond_est 0.0396 | crit plugin_est 2.5-97.5% 1.685-1.755
+6 items, 4 categories, n = 500: ok 1000 | mean size plugin_true 0.0441 dens_est 0.0484 plugin_est 0.0472 perresp_est 0.0352 cond_est 0.0396 | crit plugin_est 2.5-97.5% 1.694-1.743
+12 items, 4 categories, n = 100: ok 1000 | mean size plugin_true 0.0483 dens_est 0.0504 plugin_est 0.0498 perresp_est 0.0432 cond_est 0.0416 | crit plugin_est 2.5-97.5% 1.792-1.880
+12 items, 4 categories, n = 200: ok 1000 | mean size plugin_true 0.0483 dens_est 0.0500 plugin_est 0.0493 perresp_est 0.0426 cond_est 0.0408 | crit plugin_est 2.5-97.5% 1.800-1.871
+12 items, 4 categories, n = 500: ok 1000 | mean size plugin_true 0.0482 dens_est 0.0497 plugin_est 0.0490 perresp_est 0.0423 cond_est 0.0406 | crit plugin_est 2.5-97.5% 1.813-1.866
+20 items, 4 categories, n = 100: ok 1000 | mean size plugin_true 0.0491 dens_est 0.0507 plugin_est 0.0505 perresp_est 0.0459 cond_est 0.0452 | crit plugin_est 2.5-97.5% 1.849-1.894
+20 items, 4 categories, n = 200: ok 1000 | mean size plugin_true 0.0491 dens_est 0.0502 plugin_est 0.0499 perresp_est 0.0452 cond_est 0.0447 | crit plugin_est 2.5-97.5% 1.854-1.886
+20 items, 4 categories, n = 500: ok 1000 | mean size plugin_true 0.0491 dens_est 0.0499 plugin_est 0.0496 perresp_est 0.0450 cond_est 0.0444 | crit plugin_est 2.5-97.5% 1.859-1.878
+Done in 6.1 min.

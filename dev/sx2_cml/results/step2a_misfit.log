@@ -1,0 +1,22 @@
+2026-12-07 15:25:25  start: 20 cells, B = 400, cores = 8, easyRasch2 1.4.0.9013, psychotools 0.7.6 
+2026-12-07 15:27:31  cell 1/20 k1_rho0.50_n150: 2.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:29:38  cell 2/20 k1_rho0.75_n150: 2.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:32:10  cell 3/20 k1_rho0.50_n500: 2.5 min, 0 reps failed, 0 skipped 
+2026-12-07 15:34:43  cell 4/20 k1_rho0.75_n500: 2.5 min, 0 reps failed, 0 skipped 
+2026-12-07 15:37:43  cell 5/20 k1_rho0.50_n1000: 3.0 min, 0 reps failed, 0 skipped 
+2026-12-07 15:40:42  cell 6/20 k1_rho0.75_n1000: 3.0 min, 0 reps failed, 0 skipped 
+2026-12-07 15:44:48  cell 7/20 k1_rho0.50_n2000: 4.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:48:51  cell 8/20 k1_rho0.75_n2000: 4.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:50:55  cell 9/20 k3_rho0.15_n150: 2.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:52:59  cell 10/20 k3_rho0.50_n150: 2.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:55:05  cell 11/20 k3_rho0.75_n150: 2.1 min, 0 reps failed, 0 skipped 
+2026-12-07 15:57:39  cell 12/20 k3_rho0.15_n500: 2.6 min, 0 reps failed, 0 skipped 
+2026-12-07 16:00:14  cell 13/20 k3_rho0.50_n500: 2.6 min, 0 reps failed, 0 skipped 
+2026-12-07 16:02:53  cell 14/20 k3_rho0.75_n500: 2.6 min, 0 reps failed, 0 skipped 
+2026-12-07 16:06:02  cell 15/20 k3_rho0.15_n1000: 3.1 min, 0 reps failed, 0 skipped 
+2026-12-07 16:09:10  cell 16/20 k3_rho0.50_n1000: 3.1 min, 0 reps failed, 0 skipped 
+2026-12-07 16:12:17  cell 17/20 k3_rho0.75_n1000: 3.1 min, 0 reps failed, 0 skipped 
+2026-12-07 16:16:36  cell 18/20 k3_rho0.15_n2000: 4.3 min, 0 reps failed, 0 skipped 
+2026-12-07 16:20:54  cell 19/20 k3_rho0.50_n2000: 4.3 min, 0 reps failed, 0 skipped 
+2026-12-07 16:25:10  cell 20/20 k3_rho0.75_n2000: 4.3 min, 0 reps failed, 0 skipped 
+2026-12-07 16:25:10  all cells done 

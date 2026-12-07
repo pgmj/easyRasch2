@@ -32,7 +32,7 @@ That leaves the reference proportion itself unexamined. This note shows that the
 1.96 rule is not a 5% test, computes its exact size, and records what that does
 to the binomial step. The conclusion is that the choice of interval method is a
 second-order question about the shape of a distribution whose center is wrong by
-a factor of 1.3 to 3.7. The direction is uniform, so the protocol is biased toward
+a factor of 1.3 to 3.1. The direction is uniform, so the protocol is biased toward
 declaring unidimensionality.
 
 ## The statistic is the change index with subtests in place of occasions
@@ -107,9 +107,13 @@ estimation.
 ```{r exact-fns}
 # Thresholds: k items, ncat response categories, locations spread over
 # [-spread, spread]. Same constructor as dev/rci_exact_null.qmd.
+# Dichotomous items sit at the item location itself, since
+# seq(-0.9, 0.9, length.out = 1) would shift every item down by 0.9 logits and
+# confound categories with targeting.
 mk <- function(k, ncat, spread = 1.2) {
-  lapply(seq(-spread, spread, length.out = k),
-         function(b) b + seq(-0.9, 0.9, length.out = ncat - 1L))
+  b <- seq(-spread, spread, length.out = k)
+  if (ncat == 2L) return(as.list(b))
+  lapply(b, function(bb) bb + seq(-0.9, 0.9, length.out = ncat - 1L))
 }
 
 # Lord-Wingersky: exact sum-score distribution given theta under a PCM
@@ -266,9 +270,9 @@ kable(data.frame(res$config, res$subtests, round(res$alpha, 4),
       row.names = FALSE)
 ```
 
-The true size of the 1.96 rule runs from 1.4% to 3.9%. It never reaches 5%, and
+The true size of the 1.96 rule runs from 1.6% to 3.9%. It never reaches 5%, and
 at 40 items split 20/20 it is still short by a factor of 1.27. Dichotomous items
-are the worst, with the polytomous-versus-dichotomous contrast at 0.0137, and a sample two
+are the worst, at 0.0160, and a sample two
 logits off target is nearly as bad at 0.0177. Both findings match the RCI note,
 where response categories moved the critical value mainly in the step from two
 to more than two, and where mistargeting dropped the pooled value from 1.695 to
@@ -289,7 +293,13 @@ table.
 The last column above counts respondents for whom **no attainable pair of
 subtest scores produces $|t| > 1.96$**. Their contribution to the significant
 count is zero with probability one, not 0.05. At 20 dichotomous items that is
-44% of the sample and on an off-target polytomous scale 46%.
+36% of the sample and on an off-target polytomous scale 46%.
+
+*Correction 2026-12-06.* Earlier versions built dichotomous items with
+`mk(k, 2)`, which placed them 0.9 logits off target. With centred items the
+dichotomous size is 0.0160 (was 0.0137), the unflaggable share 36% (was 44%),
+the factor 1.3 to 3.1 (was 3.7), and the share above 0.05 in the dichotomous
+panel 12% (was 10%).
 
 ```{r fig-alpha}
 #| echo: true
@@ -333,7 +343,7 @@ score range rather than a constant.
 The figure also shows that the conservatism is not a uniform shrinkage. Around
 the middle of the scale the size peaks at 0.062, 0.062 and 0.054 in the three
 panels, so the test is mildly anti-conservative there. Under the $N(0, 1.4)$
-weighting, 20%, 6% and 10% of respondents hold a total score whose size exceeds
+weighting, 20%, 6% and 12% of respondents hold a total score whose size exceeds
 0.05. The whole of the deficit comes from the ends, where attainable scores run
 out and the size falls to zero. Averaging over the score distribution is what
 the protocol does when it pools respondents into one proportion, and that
@@ -500,13 +510,13 @@ kable(data.frame(ex$config, round(ex$all, 4), round(ex$pct_ex, 1),
       row.names = FALSE)
 ```
 
-Dropping extremes moves the size by two or three thousandths. The finding is not
+Dropping extremes moves the size by at most four thousandths, the largest shift being on the off-target scale. The finding is not
 an artifact of the person estimator's behaviour at the boundary.
 
 ## What this changes about the protocol
 
 The protocol's decision rule compares an observed proportion against 5%. That
-benchmark is too lenient by a factor of 1.3 to 3.7 across everything tried here,
+benchmark is too lenient by a factor of 1.3 to 3.1 across everything tried here,
 worst on dichotomous items and off-target samples, which are common in health
 measurement. The direction is uniform, so the protocol is biased toward
 declaring unidimensionality.

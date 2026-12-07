@@ -65,7 +65,7 @@ test_that("critical and alpha are validated", {
   d <- make_pair(n = 30)
   expect_error(RMpersonChange(d$t1, d$t2, critical = -1), regexp = "positive")
   expect_error(RMpersonChange(d$t1, d$t2, critical = "boot"),
-               regexp = "\"simulate\" or a single positive number")
+               regexp = "\"conditional\" or a single positive number")
   expect_error(RMpersonChange(d$t1, d$t2, alpha = 0), regexp = "between 0 and 1")
 })
 
@@ -177,7 +177,8 @@ test_that("numeric critical gives a symmetric cutoff and normal p-values", {
 test_that("the simulated null is symmetric when occasions are exchangeable", {
   skip_on_cran()
   d <- make_pair(n = 150)
-  res <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 300, parallel = FALSE, seed = 2)
+  res <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 300, parallel = FALSE, seed = 2,
+                        crit_scope = "pooled")
   # theta_1 and theta_2 are iid given theta under the null, so their
   # difference is symmetric about zero however skewed theta-hat is
   expect_equal(abs(res$crit_lower[1L]), res$crit_upper[1L], tolerance = 1e-8)
@@ -202,12 +203,12 @@ test_that("the simulated critical value is tighter than the normal 1.96", {
             sum(fixed$change_class != "none detected"))
 })
 
-test_that("conditional_crit gives per-respondent critical values", {
+test_that("crit_scope = 'respondent' gives per-respondent critical values", {
   skip_on_cran()
   d <- make_pair(n = 80)
   pooled <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 200, parallel = FALSE,
-                           seed = 2)
-  cond <- RMpersonChange(d$t1, d$t2, conditional_crit = TRUE, critical = "simulate", sim_iter = 200,
+                           seed = 2, crit_scope = "pooled")
+  cond <- RMpersonChange(d$t1, d$t2, crit_scope = "respondent", critical = "simulate", sim_iter = 200,
                          parallel = FALSE, seed = 2)
   expect_length(unique(pooled$crit_upper), 1L)
   expect_gt(length(unique(cond$crit_upper)), 1L)
@@ -277,9 +278,11 @@ test_that("exact is the default and is recorded as such", {
 test_that("exact agrees with a long simulation on complete data", {
   skip_on_cran()
   d <- make_pair(n = 120)
-  e <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact")
+  e <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
+                      crit_scope = "pooled")
   s <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "simulate",
-                      sim_iter = 3000, parallel = FALSE, seed = 2)
+                      sim_iter = 3000, parallel = FALSE, seed = 2,
+                      crit_scope = "pooled")
   expect_equal(e$crit_upper[1L], s$crit_upper[1L], tolerance = 0.05)
   expect_equal(e$crit_lower[1L], s$crit_lower[1L], tolerance = 0.05)
   expect_gt(stats::cor(e$p_value, s$p_value), 0.99)
@@ -309,9 +312,11 @@ test_that("exact handles incomplete data by enumerating within patterns", {
   d <- make_pair(n = 150)
   d$t1[1:20, 1] <- NA
   d$t2[10:30, 3] <- NA
-  e <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact")
+  e <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
+                      crit_scope = "pooled")
   s <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "simulate",
-                      sim_iter = 3000, parallel = FALSE, seed = 2)
+                      sim_iter = 3000, parallel = FALSE, seed = 2,
+                      crit_scope = "pooled")
   expect_true(all(is.finite(e$crit_upper)))
   expect_equal(e$crit_upper[1L], s$crit_upper[1L], tolerance = 0.06)
 })
@@ -320,10 +325,10 @@ test_that("exact supports the retest null by integrating the deviations out", {
   skip_on_cran()
   d <- make_pair(n = 120)
   e <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
-                      null = "retest", retest_sd = 0.3)
+                      null = "retest", retest_sd = 0.3, crit_scope = "pooled")
   s <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "simulate",
                       null = "retest", retest_sd = 0.3, sim_iter = 3000,
-                      parallel = FALSE, seed = 2)
+                      parallel = FALSE, seed = 2, crit_scope = "pooled")
   expect_equal(e$crit_upper[1L], s$crit_upper[1L], tolerance = 0.05)
 })
 
@@ -343,8 +348,9 @@ test_that("exact conditional critical values vary and need no iterations", {
   skip_on_cran()
   d <- make_pair(n = 100)
   cond <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
-                         conditional_crit = TRUE)
-  pooled <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact")
+                         crit_scope = "respondent")
+  pooled <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
+                           crit_scope = "pooled")
   expect_gt(length(unique(round(cond$crit_upper, 6))), 1L)
   expect_length(unique(pooled$crit_upper), 1L)
 })
@@ -368,10 +374,10 @@ test_that("exact p-values are probabilities and track the classification", {
   expect_true(all(e$p_value[flagged] <= 0.05 + 1e-8))
 })
 
-test_that("critical is validated against the three accepted forms", {
+test_that("critical is validated against the four accepted forms", {
   d <- make_pair(n = 30)
   expect_error(RMpersonChange(d$t1, d$t2, critical = "boot"),
-               regexp = "\"exact\", \"simulate\" or a single positive")
+               regexp = "\"exact\", \"simulate\", \"conditional\" or a single positive")
 })
 
 test_that("the caption says the null was enumerated", {
@@ -453,7 +459,7 @@ test_that("dataframe output has the documented columns and attributes", {
     "crit_lower", "crit_upper", "change_class", "retest_sd_tip"
   ))
   for (a in c("null", "retest_sd", "anchor", "alpha", "direction",
-              "critical", "method", "conditional_crit")) {
+              "critical", "method", "crit_scope")) {
     expect_false(is.null(attr(res, a)))
   }
 })
@@ -483,13 +489,15 @@ test_that("the plotted band agrees with the classification for every point", {
   skip_on_cran()
   skip_if_not_installed("ggplot2")
   d <- make_pair(n = 250, shift = 0.7, seed = 9L, theta_sd = 1.6)
-  res <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact")
-
   full <- paste(seq_along(d$thr), collapse = ",")
+  probs <- easyRasch2:::.pc_tail_probs("two.sided", 0.05)
+  for (per_resp in c(TRUE, FALSE)) {
+  res <- RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "exact",
+                        crit_scope = if (per_resp) "respondent" else "pooled")
   lims <- range(c(res$theta_t1, res$theta_t2)) + c(-0.2, 0.2)
   band <- easyRasch2:::.pc_band(
     res, rep(full, nrow(res)), rep(full, nrow(res)), d$thr, 0, "WLE",
-    c(-10, 10), NULL, lims
+    c(-10, 10), NULL, lims, per_respondent = per_resp, probs = probs
   )
 
   says <- vapply(seq_len(nrow(res)), function(i) {
@@ -503,8 +511,38 @@ test_that("the plotted band agrees with the classification for every point", {
     }
   }, character(1L))
 
-  # the figure must not contradict the table
+  # the figure must not contradict the table, under either scope
   expect_identical(says, as.character(res$change_class))
+  }
+})
+
+test_that("respondents tied with the critical value are treated alike", {
+  # Six items: the score pairs 3 -> 8 and 10 -> 15 are mirror images with the
+  # same |RCI| in exact arithmetic, equal to the pooled critical value, but
+  # the WLE lookup differs by about 1e-15 between them. Under the strict rule
+  # neither is flagged, and both classes agree with their p-values.
+  skip_on_cran()
+  thr <- lapply(seq(-1.2, 1.2, length.out = 6), function(b) b + c(-0.9, 0, 0.9))
+  names(thr) <- paste0("I", 1:6)
+  d <- make_pair(n = 300, shift = 0, seed = 3L)
+  pat <- function(r) easyRasch2:::.score_pattern(r, rep(3L, 6))
+  add <- rbind(c(3, 8), c(8, 3), c(10, 15), c(15, 10))
+  a1 <- as.data.frame(t(vapply(add[, 1], pat, numeric(6))))
+  a2 <- as.data.frame(t(vapply(add[, 2], pat, numeric(6))))
+  colnames(a1) <- colnames(a2) <- names(thr)
+  t1 <- rbind(d$t1, a1)
+  t2 <- rbind(d$t2, a2)
+  colnames(t1) <- colnames(t2) <- names(thr)
+  res <- RMpersonChange(t1, t2, item_params = thr, critical = "exact",
+                        crit_scope = "pooled")
+  tied <- utils::tail(res, 4)
+  # the pairs sit on the critical value, up to rounding in the lookup
+  expect_equal(abs(tied$rci), tied$crit_upper, tolerance = 1e-12)
+  expect_true(all(tied$change_class == "none detected"))
+  expect_true(all(tied$p_value > 0.05))
+  # and the classification never disagrees with the p-value
+  flagged <- res$change_class != "none detected"
+  expect_true(all(res$p_value[flagged] <= 0.05))
 })
 
 test_that("both axes break on whole logits, matching RMreliabilityCurve", {
@@ -557,9 +595,10 @@ test_that("the caption reports the critical values actually in force", {
   fixed <- RMpersonChange(d$t1, d$t2, critical = 1.96, output = "kable")
   expect_match(flat(fixed), "fixed at -1.96 and 1.96")
 
-  res <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 100, parallel = FALSE, seed = 1)
+  res <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 100, parallel = FALSE, seed = 1,
+                        crit_scope = "pooled")
   simmed <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 100, parallel = FALSE,
-                           seed = 1, output = "kable")
+                           seed = 1, output = "kable", crit_scope = "pooled")
   expect_match(flat(simmed), "simulated over 100 iterations")
   # the numbers themselves must be readable off the caption
   expect_match(flat(simmed), sprintf("%.2f and %.2f", res$crit_lower[1L],
@@ -579,8 +618,8 @@ test_that("per-respondent critical values reach the table, constant ones do not"
   skip_on_cran()
   d <- make_pair(n = 60)
   pooled <- RMpersonChange(d$t1, d$t2, critical = "simulate", sim_iter = 100, parallel = FALSE,
-                           seed = 1, output = "kable")
-  cond <- RMpersonChange(d$t1, d$t2, conditional_crit = TRUE, critical = "simulate", sim_iter = 100,
+                           seed = 1, output = "kable", crit_scope = "pooled")
+  cond <- RMpersonChange(d$t1, d$t2, crit_scope = "respondent", critical = "simulate", sim_iter = 100,
                          parallel = FALSE, seed = 1, output = "kable")
   expect_false(grepl("Crit lower", paste(as.character(pooled), collapse = " ")))
   expect_match(paste(as.character(cond), collapse = " "), "Crit lower")
@@ -610,10 +649,227 @@ test_that("output = 'list' returns the settings as a table", {
   expect_identical(res$kable, RMpersonChange(d$t1, d$t2, output = "kable"))
   expect_equal(nrow(res$settings), 1L)
   for (a in c("null", "retest_sd", "anchor", "alpha", "direction",
-              "critical", "sim_iter", "method", "conditional_crit")) {
+              "critical", "sim_iter", "method", "crit_scope")) {
     expect_equal(res$settings[[a]], attr(df, a), info = a)
   }
   expect_equal(res$settings$n_persons, nrow(df))
   expect_null(attr(res$persons, "null"))
   expect_equal(res$persons$rci, df$rci)
+})
+
+# ---------------------------------------------------------------------
+# crit_scope and its deprecated name
+# ---------------------------------------------------------------------
+test_that("conditional_crit still works, with a deprecation warning", {
+  skip_on_cran()
+  d <- make_pair(n = 60)
+  new <- RMpersonChange(d$t1, d$t2, crit_scope = "pooled")
+  expect_warning(
+    old <- RMpersonChange(d$t1, d$t2, conditional_crit = FALSE),
+    regexp = "crit_scope = \"pooled\""
+  )
+  expect_equal(old, new)
+  expect_identical(attr(new, "crit_scope"), "pooled")
+  expect_error(
+    RMpersonChange(d$t1, d$t2, crit_scope = "pooled", conditional_crit = FALSE),
+    regexp = "Give `crit_scope` only"
+  )
+})
+
+test_that("a logical crit_scope or conditional_crit is refused clearly", {
+  d <- make_pair(n = 30)
+  expect_error(RMpersonChange(d$t1, d$t2, item_params = d$thr, crit_scope = TRUE),
+               regexp = "replaces the logical `conditional_crit`")
+  expect_error(RMpersonChange(d$t1, d$t2, item_params = d$thr, conditional_crit = NA),
+               regexp = "must be TRUE or FALSE")
+})
+
+test_that("a numeric critical records crit_scope as NA and hides constant cutoffs", {
+  d <- make_pair(n = 60)
+  res <- RMpersonChange(d$t1, d$t2, critical = 1.96, output = "list")
+  expect_true(is.na(res$settings$crit_scope))
+  expect_false(grepl("Crit lower", paste(as.character(res$kable), collapse = " ")))
+})
+
+test_that("few simulated tail draws per respondent give a message", {
+  skip_on_cran()
+  d <- make_pair(n = 30)
+  expect_message(
+    RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "simulate",
+                   sim_iter = 50, parallel = FALSE, seed = 1),
+    regexp = "draws in the tail"
+  )
+  expect_no_message(
+    RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "simulate",
+                   sim_iter = 50, parallel = FALSE, seed = 1,
+                   crit_scope = "pooled")
+  )
+})
+
+# ---------------------------------------------------------------------
+# critical = "conditional"
+# ---------------------------------------------------------------------
+
+# Mid-P p-values for every score pair, enumerated independently of the
+# package code: P(r1, r2 | r1 + r2 = s) is proportional to
+# gamma(r1) gamma(r2), here built from the elementary symmetric functions by
+# polynomial multiplication, with pairs ordered by |RCI|.
+cond_ref <- function(thr, rci_grid) {
+  gam <- 1
+  for (d in thr) {
+    eps <- exp(-cumsum(c(0, d)))
+    nd <- numeric(length(gam) + length(eps) - 1L)
+    for (a in seq_along(gam)) {
+      idx <- a + seq_along(eps) - 1L
+      nd[idx] <- nd[idx] + gam[a] * eps
+    }
+    gam <- nd
+  }
+  M <- length(gam) - 1L
+  P <- matrix(NA_real_, M + 1L, M + 1L)
+  for (s in 0:(2L * M)) {
+    r1 <- max(0L, s - M):min(M, s)
+    w <- gam[r1 + 1L] * gam[s - r1 + 1L]
+    w <- w / sum(w)
+    v <- abs(rci_grid[cbind(r1 + 1L, s - r1 + 1L)])
+    for (u in seq_along(r1)) {
+      P[r1[u] + 1L, s - r1[u] + 1L] <- sum(w[v > v[u] + 1e-12]) +
+        sum(w[abs(v - v[u]) <= 1e-12]) / 2
+    }
+  }
+  P
+}
+
+all_score_pairs <- function(thr) {
+  steps <- vapply(thr, length, integer(1L))
+  M <- sum(steps)
+  pairs <- expand.grid(r1 = 0:M, r2 = 0:M)
+  pat <- function(r) easyRasch2:::.score_pattern(r, steps)
+  t1 <- as.data.frame(t(vapply(pairs$r1, pat, numeric(length(thr)))))
+  t2 <- as.data.frame(t(vapply(pairs$r2, pat, numeric(length(thr)))))
+  names(t1) <- names(t2) <- names(thr)
+  list(pairs = pairs, t1 = t1, t2 = t2, M = M)
+}
+
+test_that("the conditional test matches an independent enumeration", {
+  skip_on_cran()
+  thr <- make_thr(6)
+  sp <- all_score_pairs(thr)
+  res <- RMpersonChange(sp$t1, sp$t2, item_params = thr,
+                        critical = "conditional")
+  grid <- matrix(NA_real_, sp$M + 1L, sp$M + 1L)
+  grid[cbind(sp$pairs$r1 + 1L, sp$pairs$r2 + 1L)] <- res$rci
+  ref <- cond_ref(thr, grid)
+  expect_equal(res$p_value, ref[cbind(sp$pairs$r1 + 1L, sp$pairs$r2 + 1L)],
+               tolerance = 1e-10)
+
+  # The class follows p <= alpha, and the bounds reproduce it
+  flagged <- res$change_class != "none detected"
+  expect_identical(flagged, res$p_value <= 0.05 + 1e-12)
+  expect_true(all(abs(res$rci[flagged]) > res$crit_upper[flagged]))
+  expect_true(all(abs(res$rci[!flagged]) <= res$crit_upper[!flagged] + 1e-9))
+
+  # Extreme totals have one score pair and cannot be flagged
+  ext <- (sp$pairs$r1 + sp$pairs$r2) %in% c(0, 2 * sp$M)
+  expect_true(all(is.infinite(res$crit_upper[ext])))
+  expect_true(all(res$p_value[ext] == 0.5))
+  expect_identical(attr(res, "critical"), "conditional")
+  expect_identical(attr(res, "crit_scope"), "respondent")
+})
+
+test_that("the conditional test does not depend on where respondents are", {
+  # The reference distribution is free of theta, so a respondent's p-value
+  # depends only on their own two response vectors.
+  skip_on_cran()
+  d <- make_pair(n = 80, seed = 4L)
+  all_res <- RMpersonChange(d$t1, d$t2, item_params = d$thr,
+                            critical = "conditional")
+  part <- RMpersonChange(d$t1[1:10, ], d$t2[1:10, ], item_params = d$thr,
+                         critical = "conditional")
+  expect_equal(part$p_value, all_res$p_value[1:10])
+  expect_equal(part$crit_upper, all_res$crit_upper[1:10])
+})
+
+test_that("a one-sided conditional test flags one direction only", {
+  skip_on_cran()
+  thr <- make_thr(6)
+  sp <- all_score_pairs(thr)
+  up <- RMpersonChange(sp$t1, sp$t2, item_params = thr,
+                       critical = "conditional", direction = "increase")
+  dn <- RMpersonChange(sp$t1, sp$t2, item_params = thr,
+                       critical = "conditional", direction = "decrease")
+  expect_true(all(up$rci[up$change_class == "increase"] > 0))
+  expect_false(any(up$change_class == "decrease"))
+  expect_true(all(is.infinite(up$crit_lower)))
+  # mirror images: swapping the occasions swaps the direction
+  swap <- match(paste(sp$pairs$r2, sp$pairs$r1),
+                paste(sp$pairs$r1, sp$pairs$r2))
+  expect_equal(dn$p_value, up$p_value[swap], tolerance = 1e-10)
+  expect_identical(dn$change_class == "decrease",
+                   up$change_class[swap] == "increase")
+})
+
+test_that("the conditional test handles incomplete responses", {
+  skip_on_cran()
+  d <- make_pair(n = 60, seed = 5L)
+  d$t1[1:5, 1] <- NA
+  d$t2[6:10, 2] <- NA
+  res <- RMpersonChange(d$t1, d$t2, item_params = d$thr,
+                        critical = "conditional")
+  expect_true(all(is.finite(res$p_value)))
+  flagged <- res$change_class != "none detected"
+  expect_identical(flagged, res$p_value <= 0.05 + 1e-12)
+})
+
+test_that("the conditional test refuses the retest null", {
+  d <- make_pair(n = 30)
+  # At alpha >= 0.5 an extreme total has no acceptance region
+  expect_error(
+    RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "conditional",
+                   alpha = 0.6),
+    regexp = "alpha` below 0.5"
+  )
+  expect_error(
+    RMpersonChange(d$t1, d$t2, critical = "conditional", null = "retest",
+                   retest_sd = 0.3),
+    regexp = "measurement null only"
+  )
+  expect_message(
+    RMpersonChange(d$t1, d$t2, item_params = d$thr, critical = "conditional",
+                   crit_scope = "pooled"),
+    regexp = "is ignored"
+  )
+  expect_error(RMpersonChange(d$t1, d$t2, critical = "conditonal"),
+               regexp = "\"conditional\"")
+})
+
+test_that("the conditional band agrees with the classification", {
+  skip_on_cran()
+  skip_if_not_installed("ggplot2")
+  d <- make_pair(n = 250, shift = 0.7, seed = 9L, theta_sd = 1.6)
+  full <- paste(seq_along(d$thr), collapse = ",")
+  res <- RMpersonChange(d$t1, d$t2, item_params = d$thr,
+                        critical = "conditional")
+  lims <- range(c(res$theta_t1, res$theta_t2)) + c(-0.2, 0.2)
+  band <- easyRasch2:::.pc_band(
+    res, rep(full, nrow(res)), rep(full, nrow(res)), d$thr, 0, "WLE",
+    c(-10, 10), NULL, lims, conditional = TRUE, direction = "two.sided",
+    alpha = 0.05
+  )
+  says <- vapply(seq_len(nrow(res)), function(i) {
+    j <- which(band$xmin <= res$theta_t1[i] & band$xmax >= res$theta_t1[i])[1L]
+    if (res$theta_t2[i] > band$upper[j] + 1e-9) {
+      "increase"
+    } else if (res$theta_t2[i] < band$lower[j] - 1e-9) {
+      "decrease"
+    } else {
+      "none detected"
+    }
+  }, character(1L))
+  expect_identical(says, as.character(res$change_class))
+
+  p <- RMpersonChange(d$t1, d$t2, item_params = d$thr,
+                      critical = "conditional", output = "ggplot")
+  expect_s3_class(p, "ggplot")
+  expect_match(flat_caption(p), "conditional on each respondent's total")
 })

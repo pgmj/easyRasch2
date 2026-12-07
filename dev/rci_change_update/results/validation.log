@@ -1,0 +1,11 @@
+1/9 6 items, 4 categories | Normal, mean 0, SD 1.4: exact 1.725, sim -1.725/1.725, size 0.0441 vs 0.0446 (38 s)
+2/9 6 items, 4 categories | Right-skewed (skewness 1.0), mean 0, SD 1.4: exact 1.725, sim -1.725/1.725, size 0.0455 vs 0.0457 (39 s)
+3/9 6 items, 4 categories | Normal, mean -2, SD 1.4: exact 1.551, sim -1.551/1.551, size 0.0482 vs 0.0481 (42 s)
+4/9 6 items, 4 categories | Right-skewed (skewness 1.0), mean -2, SD 1.4: exact 1.551, sim -1.551/1.551, size 0.0427 vs 0.0426 (42 s)
+5/9 9 items, 2/3/4 categories | Normal, mean 0, SD 1.4: exact 1.726, sim -1.726/1.726, size 0.0476 vs 0.0473 (55 s)
+6/9 12 items, 4 categories | Normal, mean 0, SD 1.4: exact 1.835, sim -1.818/1.835, size 0.0484 vs 0.0482 (71 s)
+7/9 20 items, 2 categories | Normal, mean 0, SD 1.4: exact 1.720, sim -1.720/1.720, size 0.0492 vs 0.0490 (108 s)
+8/9 20 items, 2 categories | Right-skewed (skewness 1.0), mean 0, SD 1.4: exact 1.773, sim -1.773/1.773, size 0.0490 vs 0.0490 (109 s)
+9/9 40 items, 4 categories | Normal, mean 0, SD 1.4: exact 1.915, sim -1.908/1.917, size 0.0497 vs 0.0496 (224 s)
+Part B: p cor 1.0000, classes agree 1.000, 0.16 s vs 55.5 s
+Done in 13.1 min.
