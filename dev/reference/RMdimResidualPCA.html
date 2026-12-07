@@ -19,7 +19,7 @@ first contrast) with a simulated bound."><meta name="robots" content="noindex"><
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9013</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9014</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,6 +151,21 @@ observed variance is compared with its expected variance under the
 model, summed over items. The expected scores use the CML item
 parameters and the WLE person locations. WLE estimates are finite at
 extreme scores, so all respondents are kept.</p>
+<p><strong>Subsets from the loadings and the t-test protocol.</strong> A common
+follow-up takes the items with the most positive and the most negative
+first-component loadings as two subsets, estimates each respondent's
+location on both, and counts the
+respondents whose two estimates differ beyond 1.96 standard errors, against
+a 5 percent benchmark. Under a unidimensional model the 1.96 rule flags
+fewer than 5 percent of respondents, for the same reasons as the change
+index in <code><a href="RMpersonChange.html">RMpersonChange()</a></code>. For splits fixed in advance, exact
+computation gives between 0.6 and 3.9 percent on four to forty items, and
+on short scales many respondents cannot be flagged at all. The benchmark
+therefore favours the conclusion that a scale is unidimensional. Choosing
+the split from the loadings adds a selection effect that pushes the other
+way and has not been quantified. A partition specified in advance on
+substantive grounds can be tested with <code><a href="RMdimMartinLof.html">RMdimMartinLof()</a></code>. A partition
+suggested by the loadings is a hypothesis to test in new data.</p>
 <p><strong>Bootstrap p-value.</strong> With <code>p_value = TRUE</code>, the observed
 first-contrast eigenvalue is compared with the simulated largest
 eigenvalues in <code>cutoff$results</code>. The largest eigenvalue is already a
