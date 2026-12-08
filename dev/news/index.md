@@ -11,6 +11,10 @@
   shows category functioning in four plots, optionally by group with
   `dif_var`.
 
+- [`RMitemSX2()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemSX2.md):
+  S-X2 item fit from CML estimates, with p-values from datasets
+  simulated given the total scores and corrected across items.
+
 - [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md):
   anchored Wald tests of DIF and DSF between two groups, with corrected
   p-values. The anchor is the forward method or the Gini anchor point

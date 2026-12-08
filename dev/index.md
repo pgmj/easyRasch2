@@ -102,6 +102,10 @@ remotes::install_github("pgmj/easyRasch2")
 - [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md) +
   [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoffMI.md)
   — multiple-imputation variants
+- [`RMitemSX2()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemSX2.md)
+  — S-X2 item fit from CML estimates, with bootstrap *p*-values given
+  the total scores and a family-wise correction. A second opinion to
+  infit at larger samples
 - [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md)
   — item-restscore with Goodman-Kruskal’s \gamma (gamma)
 - [`RMitemRestscoreCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreCutoff.md) +

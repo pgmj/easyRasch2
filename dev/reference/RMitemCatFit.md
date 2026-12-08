@@ -21,7 +21,7 @@ RMitemCatFit(
   iterations = 1000L,
   correction = c("fwer", "fdr_bh", "fdr_by", "none"),
   item_labels = NULL,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("kable", "dataframe", "list")
@@ -60,7 +60,7 @@ RMitemCatFit(
 - parallel, n_cores:
 
   Logical / integer. Run the simulations in parallel via mirai when
-  available. Default sequential. When `n_cores` is `NULL`,
+  available. Default `TRUE`. When `n_cores` is `NULL`,
   `getOption("mc.cores")` is used. If that is unset too, a warning is
   given and the simulations run sequentially.
 
@@ -206,8 +206,8 @@ for the plots behind the test.
 # \donttest{
 if (requireNamespace("eRm", quietly = TRUE)) {
   data(pcmdat2, package = "eRm")
-  fit <- RMitemCatFit(pcmdat2, iterations = 200, seed = 1,
-                      output = "list")
+  fit <- RMitemCatFit(pcmdat2, iterations = 200, parallel = FALSE,
+                      seed = 1, output = "list")
   fit$table
   RMitemCatFitPlot(pcmdat2, fit = fit)  # calibration plot
 }

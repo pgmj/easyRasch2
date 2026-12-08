@@ -15,6 +15,8 @@ Conditional item fit statistics with simulation-based cutoffs
   : Conditional item infit MSQ for multiply imputed data
 - [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoffMI.md)
   : Simulation-based infit MSQ null for multiply imputed data
+- [`RMitemSX2()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemSX2.md)
+  : S-X2 item fit given the total score
 - [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md)
   : Conditional item characteristic curves
 - [`RMitemCatProb()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatProb.md)

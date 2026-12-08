@@ -24,7 +24,7 @@ RMitemCatFitPlot(
   conf_level = 0.95,
   item_labels = NULL,
   label_wrap = 15L,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("ggplot", "dataframe")
@@ -131,7 +131,7 @@ RMitemCatFitPlot(
 - parallel, n_cores:
 
   Logical / integer. Run the simulations in parallel via mirai when
-  available. Default sequential. When `n_cores` is `NULL`,
+  available. Default `TRUE`. When `n_cores` is `NULL`,
   `getOption("mc.cores")` is used. If that is unset too, a warning is
   given and the simulations run sequentially. Not used with `dif_var`,
   where the permutations run sequentially.
@@ -331,7 +331,7 @@ if (requireNamespace("eRm", quietly = TRUE)) {
   RMitemCatFitPlot(pcmdat2)
   RMitemCatFitPlot(pcmdat2, type = "adjacent")
   RMitemCatFitPlot(pcmdat2, type = "calibration", iterations = 100,
-                     seed = 1)
+                     parallel = FALSE, seed = 1)
   # By group (here a random split, so no DIF is expected)
   set.seed(1)
   group <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)
