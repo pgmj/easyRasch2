@@ -16,7 +16,7 @@ RMitemCatFitPlot(
   conf_level = 0.95,
   item_labels = NULL,
   label_wrap = 15L,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("ggplot", "dataframe")
@@ -93,7 +93,7 @@ the row strips, one per column of \code{data}. Default: column names.}
 Default \code{15L}.}
 
 \item{parallel, n_cores}{Logical / integer. Run the simulations in
-parallel via \pkg{mirai} when available. Default sequential. When
+parallel via \pkg{mirai} when available. Default \code{TRUE}. When
 \code{n_cores} is \code{NULL}, \code{getOption("mc.cores")} is used. If that is unset
 too, a warning is given and the simulations run sequentially. Not used
 with \code{dif_var}, where the permutations run sequentially.}
@@ -255,7 +255,7 @@ if (requireNamespace("eRm", quietly = TRUE)) {
   RMitemCatFitPlot(pcmdat2)
   RMitemCatFitPlot(pcmdat2, type = "adjacent")
   RMitemCatFitPlot(pcmdat2, type = "calibration", iterations = 100,
-                     seed = 1)
+                     parallel = FALSE, seed = 1)
   # By group (here a random split, so no DIF is expected)
   set.seed(1)
   group <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)

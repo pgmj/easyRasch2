@@ -389,7 +389,8 @@ With `output = "list"`, the simulations can be passed to
 `RMitemCatFitPlot()` as `fit`, and the plot shows each item's adjusted *p*.
 
 ```{r catfit-calibration, fig.cap = "Calibration of the cumulative events given the total score", fig.height = 11}
-catfit <- RMitemCatFit(items, iterations = 200, seed = 9, output = "list")
+catfit <- RMitemCatFit(items, iterations = 200, parallel = FALSE, seed = 9,
+                       output = "list")
 RMitemCatFitPlot(items, type = "calibration", fit = catfit)
 ```
 

@@ -33,6 +33,7 @@ reference:
       - RMitemInfitPlot
       - RMitemInfitMI
       - RMitemInfitCutoffMI
+      - RMitemSX2
       - RMitemICCPlot
       - RMitemCatProb
       - RMitemCatFit

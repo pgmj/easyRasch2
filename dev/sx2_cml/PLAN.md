@@ -289,6 +289,72 @@ tables in an appendix. Then, after an audit, a new section in the book chapter
   sequential agree), error on empty categories, NA handling.
 - NEWS, `_pkgdown.yml`, README review (doc checklist).
 
+## RMitemSX2 design, confirmed 2026-12-08
+
+Follows `RMitemCatFit()`: one call does the bootstrap, since the reference
+distribution is conditional on this dataset's total scores.
+
+    RMitemSX2(data, iterations = 1000L,
+              correction = c("fwer", "fdr_bh", "fdr_by", "none"),
+              item_labels = NULL, parallel = TRUE, n_cores = NULL,
+              seed = NULL, output = c("kable", "dataframe", "list"))
+
+Confirmed by the user 2026-12-08: name, iterations 1000, full correction set
+with WY default, `sx2_sim` kept, no collapsing argument. `parallel = TRUE`
+(user question): no function uses `parallel = NULL`. The bootstrap functions
+(RMitemInfitCutoff, RMitemRestscoreCutoff, RMlocdepQ3Cutoff, RMdifPartGam,
+RMpersonChange, RMreliabilityCurve) default to `TRUE`, with workers from
+`n_cores`, else `getOption("mc.cores")`, else a warning and sequential.
+RMitemCatFit and RMitemCatFitPlot were the exceptions with `FALSE`. The
+user chose `TRUE` for all three (option 1 of three offered, the others being
+FALSE as in RMitemCatFit or a new `NULL` = parallel when mc.cores > 1).
+
+- **No collapsing argument.** OT1, categories first (decision 2), built once
+  from the observed-data expected counts and held fixed in every draw.
+- **Data** (via `.catfit_prepare()`, unchanged): complete cases, extreme total
+  scores left out, error naming the item when a category is empty or used only
+  by extreme scorers. Dichotomous and polytomous items.
+- **Bootstrap**: `.sim_given_totals()` at the CML thresholds, refit with
+  `.fit_cml_thresholds()`, a draw with an empty category is dropped
+  (`iterations_used`). One seed per draw, generator pinned, so parallel and
+  sequential runs agree (as `.catfit_simulate()`), via
+  `.maybe_parallel_lapply()`.
+- **p-values**: `.bootstrap_pvalues(obs, sim, correction, tail = "upper")`.
+  Default Westfall-Young (decision 3).
+- **Untestable item** (one score group left after collapsing): `sx2`, `p` and
+  `padj` NA, left out of the step-down, named in a message. Step 1: about none
+  for OT1 except very wide item ranges at n = 150 (0.5%).
+- **dataframe**: `item`, `sx2`, `sx2_sim` (mean of the simulated S-X2, the value
+  expected when the item fits, about its df), `groups` (score groups after
+  collapsing), `cells`, `p`, `padj`.
+- **kable**: Item, S-X2, Expected, Cells, p, Adjusted p. Caption: what is
+  tested, the reference (iterations_used datasets given each respondent's total
+  score, re-estimated), correction label, `.n_caption()`, attrition and
+  iteration notes, as in RMitemCatFit().
+- **list** (class `RMitemSX2`): `table`, `correction`, `iterations`,
+  `iterations_used`, `n_used`, `n_total`, `qualifiers`, `item_labels`,
+  `tables` (observed and expected counts per collapsed cell, for a possible
+  later plot), `kable` last.
+- **Code**: new `R/item_sx2.R` with internal `.sx2_obs_tables()`,
+  `.sx2_exp_tables()`, `.sx2_merge_categories()`, `.sx2_collapse_map()`,
+  `.sx2_stat()`, ported from `sx2_cml_functions.R` (groups-first branch
+  dropped). Existing internals reused unchanged.
+- **Help page**: statistic (identity with van den Wollenberg's q_i for
+  dichotomous items, Kang and Chen's generalisation for polytomous),
+  collapsing, reference distribution, p-values, calibration and power from
+  steps 1-5, what a flag means (second opinion at large n, read with
+  RMitemInfit(), resists the cascade), what no flag does not rule out (the
+  two-equal-halves blind spot, check local dependence with RMlocdepQ3()), the
+  RMSEA note, prior art, link to the book chapter.
+- **Tests** (`test-item_sx2.R`): OT1 statistic, p and padj equal the prototype
+  (`sx2_cml_analysis()`) on seeded dichotomous and polytomous data; a hand
+  computed S-X2 on a tiny table; untestable item; seed reproducibility, and
+  parallel = sequential when mirai is installed; errors (empty category,
+  labels); output types.
+- **Docs**: NEWS bullet, `_pkgdown.yml` next to RMitemCatFit/RMitemInfit,
+  README check.
+- Not now: a plot function, jamovi.
+
 ## Open questions for the user
 
 - Function name: keep `RMitemSX2()` (the name users know from mirt), with the
@@ -416,3 +482,174 @@ tables in an appendix. Then, after an audit, a new section in the book chapter
   fitting flagged .48 in both), so step 3 is expected to show CML = mirt with
   infit WY more powerful. Needs the user's agreement on dropping the adaptive
   rule.
+- 2026-12-07: **step 3 done** (no simulation, `step3_compare.R`): the v2
+  datasets reproduce the cached mirt S-X2 with mirt 1.48 to 2e-8. CML OT1 vs
+  mirt bootstrap S-X2: Spearman r of marginal p .978-.996, same flag on
+  98.9-100% of item-results, discordance small and symmetric. Infit WY detects
+  more and cascades (k = 3, rho .15: fitting flagged .51/.97 at n 500/1000 vs
+  S-X2 .01/.07). Written up (fig-step3, tbl-step3).
+- 2026-12-07: **step 4 script** `step4_poly.R` (`--cores`, `--part=misfit|
+  blind|all`) and `step4_summarise.R`, smoke-tested. Seeds 4e8 + 1e6*cell + rep.
+  Arms: CML S-X2 all rules, infit WY, Q3 WY in the blind cells (user: keep Q3,
+  2026-12-08). Cost per full rep at n = 2000 (container core): S-X2 12-22 s,
+  infit 34-78 s, Q3 52-72 s.
+- 2026-12-08: **step 4a (misfit part) done** on the host, 32 cells x 200, no
+  failures, written up (fig-step4a, tbl-step4a). OT1 within .05 of the best
+  rule's perfect recovery in 25 of 32 cells. Exceptions: n = 150 (larger
+  minimum detects more, e.g. rho .50 k = 1: OT1 .56, OT20 .83, fitting flagged
+  .01/.08), the opposite of a minimum rising with n, and slope 1.6 (S-X2 weak
+  under every rule, larger minimums somewhat better, OT1 more false flags at
+  k = 3, n = 2000). Middle rules (OT5/OT10) often detect less than both OT1 and
+  OT20: categories are merged before score groups. A groups-first merge order
+  is untested (possible step). Infit detects at least as much everywhere and
+  cascades; S-X2 under OT1 better perfect recovery at n >= 1000 for second
+  trait or low slope. Blind part running on the host.
+- 2026-12-08: **optional step 2c (groups-first merge order) written and
+  smoke-tested** at the user's request. `collapse_map(groups_first = TRUE)`
+  first pools adjacent score groups until each has >= cmin respondents per
+  possible category, then applies OT(c) (rules OTc-g). Default unchanged.
+  `step2c_groups_first.R` (`--cores`, `--part=null|misfit|all`) regenerates
+  the step 1 polytomous null cells (c, d5, d10, 500 reps) and the 32 step 4a
+  misfit cells (200 reps) from their seeds and computes both orders from the
+  same draws. Smoke test at B = 400: category-first rules reproduce the stored
+  step 1 and step 4 p and WY padj exactly. OT1g/OT2g equal OT1/OT2 where every
+  score group already has enough persons, so the comparison is mainly at
+  c >= 5 and small n. `step2c_summarise.R` writes the slim summary. Cost
+  about 34 core-hours (null ~16, misfit ~18).
+
+### 2026-12-08: step 4b (blind-spot cells) done
+
+Host run of `step4_poly.R --part=blind` (12 cores, resumed after a stop), 4
+cells x 200 reps, no failures. `step4_summarise.R` now also writes
+`blind_items` (per-item raw p < .05 and WY rates with half and location).
+Results, written up in `dev/sx2_cml.qmd` (Step 4b, fig-step4b, tbl-step4b):
+
+- 20 dichotomous items: S-X2 blind as van den Wollenberg predicts. Any-flag
+  share .030-.090 over rules (MC band .020-.080, OT2 n500 and OT20 n2000 at
+  .090), infit .025/.050.
+- 10 polytomous items (4 cat.): n = 500 .035-.075, but n = 2000 .115-.155 under
+  every rule (infit .070). Raw per-item rate concentrated at the end items
+  (locations -1.5 and 1.5 in both halves: .10-.15, middle .05-.085). Step 1
+  null at n = 2000 showed no excess, so the signal comes from the two traits.
+  The blind spot is not complete for polytomous items, signal weak. Mechanism
+  not examined.
+- Q3 positive control: a within-half pair flagged in .955 (dich20 n500) and
+  1.000 (other cells), a between-half pair never.
+
+User decided 2026-12-08: no LD-mechanism step for now. Step 2c (groups first)
+running on the host.
+
+### 2026-12-08: optional step 2c (groups first) done
+
+Host run, 44 cells (12 null x 500, 32 misfit x 200), B = 400, no failures.
+Category-first rules reproduced stored steps 1 and 4a exactly (max diff 0).
+Written up in `dev/sx2_cml.qmd` (Step 2c, fig-step2c, tbl-step2c).
+
+- Null: OTc-g holds its level (per-item .036-.056, any-flag .022-.070, 3 of
+  57 testable outside the MC band vs 4 of 60 for OTc). OT20g untestable at n = 150.
+- c = 1: identical to OT1 within .01 everywhere. c = 2: 9 of 44 cells differ
+  by > .01, all but one at n = 150.
+- c = 5-20: groups first narrows the middle-rule dip (det up to +.17, e.g.
+  dim0.75 k1 n500 OT5 .43 -> .55) but stays below OT1 (.89).
+- Best perfect recovery from a groups-first rule in 5 of 32 cells, at most
+  +.03 over the best category-first rule, all low-recovery cells.
+- OT1 within .05 of the best of all ten rules in 25 of 32 cells, same
+  exceptions as 4a (n = 150, slope 1.6).
+
+Conclusion: groups first does not change the choice. Collapsing-rule decision
+goes back to the user (fixed OT1 recommended).
+
+### 2026-12-08: decision 2 settled, step 5 done
+
+- **Decision 2 (user, 2026-12-08): fixed OT1**, categories first. No
+  n-dependent minimum, no groups-first option.
+- **Step 5 (`step5_wy_holm.R`, no simulation; `results/step5_summary.rds`):**
+  OT1, B = 400. Null (step 1, 24 cells): any-flag WY .032-.070, Holm
+  .012-.070 (e n150 Holm .012 vs WY .060). Holm's first step needs
+  p < .05/m, and with m = 20, B = 400 only p at the floor 1/401 qualifies:
+  in step 2a Holm detection equals the share of misfitting items at the floor
+  in every cell (max diff 1e-16). Misfit (52 cells): WY detects more in 35,
+  less in 3 (at most .010), largest gain .080 (slope1.6 k3 n2000); perfect
+  higher in 29, lower in 12; fitting-item flags slightly higher under WY in
+  cascade cells (k3 rho .15 n2000 .480 vs .405). Written up in
+  `dev/sx2_cml.qmd` (Step 5, fig-step5, tbl-step5).
+- **Decision 3: Westfall-Young.**
+
+Next: step 6 (audit of the dev qmd, then the book section in sx2-infit.qmd),
+and the RMitemSX2 design confirmation before any package code.
+
+### 2026-12-08: audit of dev/sx2_cml.qmd (step 6, first part)
+
+Independent read (fresh agent) against the summaries: 7 errors, 4 stale, 6
+minor, all fixed in the qmd and re-rendered. Errors: step 0b largest S-X2
+difference attributed to the wrong design (now pcm9 n500 1.84, relative 8.4%
+dich20 n500); OT20 band exceedances all below, not two; OT1->OT20 gains not
+confined to k = 3 (at most 9 points); 26 not 27 score groups; ten not twelve
+S-X2 values (4b); step 2c c = 2 count 5 of 44 all at n = 150 (9 came from
+float differences of .01); the CML-vs-mirt speed ratio removed (the v2 timer
+included infit). Stale: decisions 1-4 now listed in the Purpose section,
+"provisional" and "decision 2 = rising minimum" wording replaced, step 2c
+records the OT1 decision. Style grep clean.
+Next: RMitemSX2 design confirmation, then code, then the book section using
+the function for the worked example.
+
+- 2026-12-08: design confirmed (see the design section). `parallel = TRUE`
+  default for RMitemSX2, and RMitemCatFit / RMitemCatFitPlot changed from
+  `FALSE` to `TRUE` (user). Their examples, the vignette source
+  (`easyRasch2.Rmd.orig`, needs re-knitting) and the simulating calls in
+  `test-item_cat_fit.R` now pass `parallel = FALSE`, as elsewhere in the
+  package. Results unchanged (per-draw seeds). test-item_cat_fit: all pass,
+  no warnings. No NEWS entry: both functions are new in the development
+  version. Book chapter category-fit.qmd L400 calls RMitemCatFit() without
+  `parallel`, so it warns on render unless mc.cores is set (not edited).
+
+### 2026-12-08: RMitemSX2 implemented (uncommitted)
+
+- `R/item_sx2.R`: `RMitemSX2()` plus `.sx2_obs_tables`, `.sx2_exp_tables`,
+  `.sx2_merge_categories`, `.sx2_collapse_map` (OT1 only, groups-first
+  branch dropped), `.sx2_stat`, `.sx2_cell_table`, `.sx2_simulate`.
+  `.catfit_prepare()` and the other internals reused unchanged. List output
+  also holds `cells` (merged cells per item with score range, categories,
+  observed, expected) and `sim` (simulated S-X2, refitted draws x items).
+- Check against the prototype `sx2_cml_analysis()` OT1 (dich20 n500, pcm9
+  n300, 20 items on [-4, 4] n150): S-X2, NA pattern, groups and cells
+  identical (max diff 0). p and padj reproduce from the stored `sim`.
+  Parallel (2 daemons) identical to sequential. pcmdat2, 200 draws: 0.55 s.
+- `tests/testthat/test-item_sx2.R`: hand computation from enumerated
+  patterns at psychotools CML estimates (4 dich items, n = 2000, no merging),
+  merge rules, collapse maps (cells >= 1, no count lost), argument and
+  empty-category errors, output columns, seed reproducibility, list
+  consistency (cells reproduce S-X2), caption, complete cases, low-iteration
+  notice, untestable item, detection of a slope-0.3 item, parallel. All pass.
+  The parallel test skips under load_all() until the package is installed
+  (the mirai workers load the installed easyRasch2).
+- Help page: numbers from the step 1, 2a, 3, 4 and 5 summaries (OT1, WY).
+  DOIs for Orlando and Thissen (2000), Kang and Chen (2008) and van den
+  Wollenberg (1982a, Psychometrika) supplied by the user 2026-12-08 and added.
+- NEWS (new functions), `_pkgdown.yml` (Item Fit, after RMitemInfitCutoffMI),
+  README (item fit list).
+- Next: book section in sx2-infit.qmd using RMitemSX2() (confirm first), and
+  the df paragraph citation (user 2026-12-08: use the correct citation, change
+  it in the chapter later).
+
+### 2026-12-08: book section written (step 6, second part)
+
+- New section `sec-sx2-cml` in `rasch_book/chapters/sx2-infit.qmd`: the
+  statistic, the procedure, a worked example run through `RMitemSX2()`
+  (20 dich. items, k = 3, rho = .50, n = 2000, seed 2026 fixed before
+  the run: infit flags i01, i05, i06, i11, S-X2 flags i01, i06, i11), null
+  calibration (OT1), the minimum expected count, agreement with the mirt
+  bootstrap, polytomous misfit, two equal subscales, WY vs Holm. Five figures
+  and seven appendix tables, all numbers inline from the summaries.
+- Summary, purpose, interpretation (new point 6 and cost paragraph), scope,
+  status box, date-modified and revision history revised in place.
+  "liberal"/"conservative" wording in the older text replaced (house rule).
+- Scripts copied to `rasch_book/scripts/sx2/cml/` (paths edited for the book
+  root), summaries to `rasch_book/results/sx2/cml/` (undated only, no cells).
+- references.bib: DOIs for orlando2000, kang2008, vandenwollenberg1982, and
+  the van den Wollenberg author field braced so APA prints the particle (it
+  printed "Wollenberg (1982)" before, also in the df paragraph).
+- Rendered in a scratch copy of the book (container), not in the book
+  itself: the freeze must come from a host render.
+
+Help link in `RMitemSX2()` now points to the section anchor `sx2-infit.html#sec-sx2-cml` (roxygen + Rd edited identically, user approved 2026-12-08).

@@ -92,7 +92,7 @@ will not see the stream it would have seen without one. Use
 \code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}}, \code{\link[=RMdimCFACutoff]{RMdimCFACutoff()}}, \code{\link[=RMdimMartinLof]{RMdimMartinLof()}},
 \code{\link[=RMdimResidualPCACutoff]{RMdimResidualPCACutoff()}}, \code{\link[=RMitemCatFit]{RMitemCatFit()}}, \code{\link[=RMitemCatFitPlot]{RMitemCatFitPlot()}},
 \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}, \code{\link[=RMitemInfitCutoffMI]{RMitemInfitCutoffMI()}},
-\code{\link[=RMitemRestscoreBoot]{RMitemRestscoreBoot()}}, \code{\link[=RMitemRestscoreCutoff]{RMitemRestscoreCutoff()}},
+\code{\link[=RMitemRestscoreBoot]{RMitemRestscoreBoot()}}, \code{\link[=RMitemRestscoreCutoff]{RMitemRestscoreCutoff()}}, \code{\link[=RMitemSX2]{RMitemSX2()}},
 \code{\link[=RMlocdepGammaCutoff]{RMlocdepGammaCutoff()}}, \code{\link[=RMlocdepQ3Cutoff]{RMlocdepQ3Cutoff()}}, \code{\link[=RMpersonChange]{RMpersonChange()}}
 (with \code{critical = "simulate"}), \code{\link[=RMpersonFit]{RMpersonFit()}}, \code{\link[=RMreliability]{RMreliability()}},
 \code{\link[=RMreliabilityCurve]{RMreliabilityCurve()}} and \code{\link[=RMretestSD]{RMretestSD()}}.

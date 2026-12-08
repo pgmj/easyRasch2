@@ -92,6 +92,9 @@ remotes::install_github("pgmj/easyRasch2")
 - `RMitemInfitCutoff()` + `RMitemInfitPlot()` — simulation-based cutoffs and
   plot
 - `RMitemInfitMI()` + `RMitemInfitCutoffMI()` — multiple-imputation variants
+- `RMitemSX2()` — S-X2 item fit from CML estimates, with bootstrap
+  *p*-values given the total scores and a family-wise correction. A second
+  opinion to infit at larger samples
 - `RMitemRestscore()` — item-restscore with Goodman-Kruskal's $\gamma$ (gamma)
 - `RMitemRestscoreCutoff()` + `RMitemRestscorePlot()` — parametric bootstrap
   null for item-restscore, flagged on corrected bootstrap *p*-values

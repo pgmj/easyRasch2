@@ -28,7 +28,7 @@
 #' @param item_labels Optional character vector of unique item labels, one
 #'   per column of `data`. Default: column names.
 #' @param parallel,n_cores Logical / integer. Run the simulations in
-#'   parallel via \pkg{mirai} when available. Default sequential. When
+#'   parallel via \pkg{mirai} when available. Default `TRUE`. When
 #'   `n_cores` is `NULL`, `getOption("mc.cores")` is used. If that is unset
 #'   too, a warning is given and the simulations run sequentially.
 #' @param seed Optional integer for reproducible simulations. See
@@ -149,8 +149,8 @@
 #' \donttest{
 #' if (requireNamespace("eRm", quietly = TRUE)) {
 #'   data(pcmdat2, package = "eRm")
-#'   fit <- RMitemCatFit(pcmdat2, iterations = 200, seed = 1,
-#'                       output = "list")
+#'   fit <- RMitemCatFit(pcmdat2, iterations = 200, parallel = FALSE,
+#'                       seed = 1, output = "list")
 #'   fit$table
 #'   RMitemCatFitPlot(pcmdat2, fit = fit)  # calibration plot
 #' }
@@ -162,7 +162,7 @@ RMitemCatFit <- function(
   iterations = 1000L,
   correction = c("fwer", "fdr_bh", "fdr_by", "none"),
   item_labels = NULL,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("kable", "dataframe", "list")

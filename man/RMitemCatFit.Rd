@@ -9,7 +9,7 @@ RMitemCatFit(
   iterations = 1000L,
   correction = c("fwer", "fdr_bh", "fdr_by", "none"),
   item_labels = NULL,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("kable", "dataframe", "list")
@@ -36,7 +36,7 @@ correction.}
 per column of \code{data}. Default: column names.}
 
 \item{parallel, n_cores}{Logical / integer. Run the simulations in
-parallel via \pkg{mirai} when available. Default sequential. When
+parallel via \pkg{mirai} when available. Default \code{TRUE}. When
 \code{n_cores} is \code{NULL}, \code{getOption("mc.cores")} is used. If that is unset
 too, a warning is given and the simulations run sequentially.}
 
@@ -160,8 +160,8 @@ also shows as a rest-score SD above its expectation in every category.
 \donttest{
 if (requireNamespace("eRm", quietly = TRUE)) {
   data(pcmdat2, package = "eRm")
-  fit <- RMitemCatFit(pcmdat2, iterations = 200, seed = 1,
-                      output = "list")
+  fit <- RMitemCatFit(pcmdat2, iterations = 200, parallel = FALSE,
+                      seed = 1, output = "list")
   fit$table
   RMitemCatFitPlot(pcmdat2, fit = fit)  # calibration plot
 }

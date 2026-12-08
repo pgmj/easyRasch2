@@ -24,10 +24,12 @@ res <- parallel::mclapply(seq_len(NDATA), function(i) {
   X <- as.data.frame(sim_pcm(stats::rnorm(N), thr))
   names(X) <- paste0("I", seq_len(K))
   fit <- tryCatch(suppressMessages(suppressWarnings(
-    RMitemCatFit(X, iterations = ITER, seed = i, output = "list"))),
+    RMitemCatFit(X, iterations = ITER, seed = i, parallel = FALSE,
+                 output = "list"))),
     error = function(e) NULL)
   if (is.null(fit)) return(NULL)
-  d <- RMitemCatFitPlot(X, type = "residuals", fit = fit, output = "dataframe")
+  d <- RMitemCatFitPlot(X, type = "residuals", fit = fit, parallel = FALSE,
+                        output = "dataframe")
   d <- d[!is.na(d$z) & !is.na(d$lower), ]
   data.frame(dataset = i, expected = d$expected, z = d$z,
              lower = d$lower, upper = d$upper)

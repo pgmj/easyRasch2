@@ -10,7 +10,7 @@
 ## blind: per cell and method, the share of datasets with any item flagged
 ##   and the per-item rate (no item misfits on its own), and for Q3 the share
 ##   of datasets with a within-half pair flagged and with a between-half pair
-##   flagged.
+##   flagged. blind_items: per item, the rate of raw p < .05 and of WY flags.
 
 SMOKE <- identical(Sys.getenv("SX2CML_SMOKE"), "1")
 DIR <- "dev/sx2_cml/results"
@@ -64,13 +64,29 @@ if (!is.null(q3)) {
   q3sum$reps <- aggregate(rep ~ id, data = qr, FUN = length)$rep
 }
 
+# Blind cells: per-item rate of raw p < .05, for S-X2 (each rule) and infit,
+# with the item's half and location, to see where any signal sits.
+blind_items <- NULL
+bl <- long[long$part == "blind", ]
+if (nrow(bl)) {
+  blind_items <- aggregate(cbind(raw = !is.na(p) & p < 0.05, wy = f) ~
+                             id + items + n + rule + item, data = bl,
+                           FUN = mean, na.action = na.pass)
+  nh <- ifelse(blind_items$items == "dich20", 10L, 5L)
+  pos <- (blind_items$item - 1L) %% nh + 1L
+  blind_items$half <- (blind_items$item - 1L) %/% nh + 1L
+  blind_items$location <- ifelse(blind_items$items == "dich20",
+                                 seq(-2, 2, length.out = 10)[pmin(pos, 10L)],
+                                 seq(-1.5, 1.5, length.out = 5)[pmin(pos, 5L)])
+}
+
 rep_level <- unique(items[, c("id", "rep", "regenerated", "draws_dropped",
                               "secs_sx2", "secs_infit",
                               intersect("secs_q3", names(items)))])
 cost <- aggregate(. ~ id, data = rep_level[, setdiff(names(rep_level), "rep")],
                   FUN = mean, na.action = na.pass)
 
-out <- list(summary = summary, q3 = q3sum, cost = cost,
+out <- list(summary = summary, q3 = q3sum, blind_items = blind_items, cost = cost,
             errors = unlist(lapply(L, `[[`, "errors")),
             infit_failed = sum(vapply(L, `[[`, numeric(1), "infit_failed")),
             q3_failed = sum(vapply(L, `[[`, numeric(1), "q3_failed")),

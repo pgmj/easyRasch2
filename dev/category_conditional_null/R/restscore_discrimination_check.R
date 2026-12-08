@@ -51,7 +51,8 @@ for (ci in seq_len(nrow(cells))) {
     X <- as.data.frame(sim_gpcm(stats::rnorm(cl$n), thr, a))
     names(X) <- paste0("I", seq_len(K))
     fit <- tryCatch(suppressMessages(suppressWarnings(
-      RMitemCatFit(X, iterations = ITER, seed = rp, output = "list"))),
+      RMitemCatFit(X, iterations = ITER, seed = rp, parallel = FALSE,
+                   output = "list"))),
       error = function(e) NULL)
     if (is.null(fit)) return(NULL)
     d <- RMitemCatFitPlot(X, type = "restscore", fit = fit,

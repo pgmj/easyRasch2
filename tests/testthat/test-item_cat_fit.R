@@ -179,7 +179,7 @@ test_that("RMitemCatFit and RMitemCatFitPlot stop on an extreme-only category", 
 test_that("RMitemCatFit dataframe output has the documented columns", {
   reset_catfit_notices()
   df <- make_pcm(n = 250, k = 4)
-  res <- suppressMessages(RMitemCatFit(df, iterations = 40, seed = 1,
+  res <- suppressMessages(RMitemCatFit(df, iterations = 40, parallel = FALSE, seed = 1,
                                        output = "dataframe"))
   expect_s3_class(res, "data.frame")
   expect_identical(names(res), c("item", paste0("mcb_", 1:4),
@@ -193,14 +193,14 @@ test_that("RMitemCatFit dataframe output has the documented columns", {
 
 test_that("RMitemCatFit is reproducible with a seed", {
   df <- make_pcm(n = 200, k = 4)
-  a <- suppressMessages(RMitemCatFit(df, iterations = 30, seed = 7, output = "dataframe"))
-  b <- suppressMessages(RMitemCatFit(df, iterations = 30, seed = 7, output = "dataframe"))
+  a <- suppressMessages(RMitemCatFit(df, iterations = 30, parallel = FALSE, seed = 7, output = "dataframe"))
+  b <- suppressMessages(RMitemCatFit(df, iterations = 30, parallel = FALSE, seed = 7, output = "dataframe"))
   expect_identical(a, b)
 })
 
 test_that("RMitemCatFit flags an item with swapped categories", {
   df <- make_pcm(n = 500, k = 5, seed = 2L, swap = TRUE)
-  res <- suppressMessages(RMitemCatFit(df, iterations = 60, seed = 1,
+  res <- suppressMessages(RMitemCatFit(df, iterations = 60, parallel = FALSE, seed = 1,
                                        output = "dataframe"))
   expect_equal(which.min(res$p), 1L)
   expect_lt(res$padj[1L], 0.05)
@@ -210,7 +210,7 @@ test_that("RMitemCatFit list output carries what RMitemCatFitPlot needs", {
   df <- make_pcm(n = 200, k = 4)
   # 30 iterations cannot reach the BH threshold, which the function says.
   expect_warning(
-    fit <- suppressMessages(RMitemCatFit(df, iterations = 30, seed = 3,
+    fit <- suppressMessages(RMitemCatFit(df, iterations = 30, parallel = FALSE, seed = 3,
                                          correction = "fdr_bh", output = "list")),
     "out of reach"
   )
@@ -231,7 +231,7 @@ test_that("RMitemCatFit list output carries what RMitemCatFitPlot needs", {
 
 test_that("RMitemCatFit kable output has a caption naming the correction", {
   df <- make_pcm(n = 200, k = 4)
-  tab <- suppressMessages(RMitemCatFit(df, iterations = 25, seed = 1))
+  tab <- suppressMessages(RMitemCatFit(df, iterations = 25, parallel = FALSE, seed = 1))
   expect_s3_class(tab, "knitr_kable")
   txt <- paste(tab, collapse = "\n")
   expect_match(txt, "Item p")
@@ -242,7 +242,7 @@ test_that("RMitemCatFit kable output has a caption naming the correction", {
 test_that("RMitemCatFit uses complete cases and reports them", {
   df <- make_pcm(n = 250, k = 4)
   df$I3[c(1, 5, 9)] <- NA
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 25, seed = 1,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 25, parallel = FALSE, seed = 1,
                                        output = "list"))
   expect_identical(fit$n_total, 250L)
   expect_true("complete cases" %in% fit$qualifiers)
@@ -252,7 +252,7 @@ test_that("RMitemCatFit uses complete cases and reports them", {
 test_that("RMitemCatFit notes fewer than 400 iterations", {
   reset_catfit_notices()
   df <- make_pcm(n = 150, k = 4)
-  expect_message(RMitemCatFit(df, iterations = 20, seed = 1, output = "dataframe"),
+  expect_message(RMitemCatFit(df, iterations = 20, parallel = FALSE, seed = 1, output = "dataframe"),
                  "below the recommended 400")
 })
 
@@ -260,7 +260,7 @@ test_that("RMitemCatFit gives the same result in parallel", {
   skip_on_cran()
   skip_if_not_installed("mirai")
   df <- make_pcm(n = 200, k = 4)
-  seq <- suppressMessages(RMitemCatFit(df, iterations = 24, seed = 5,
+  seq <- suppressMessages(RMitemCatFit(df, iterations = 24, parallel = FALSE, seed = 5,
                                        output = "dataframe"))
   par <- suppressMessages(RMitemCatFit(df, iterations = 24, seed = 5,
                                        parallel = TRUE, n_cores = 2L,
@@ -291,7 +291,7 @@ test_that("RMitemCatFitPlot returns a ggplot for every type", {
   skip_if_not_installed("ggplot2")
   df <- make_pcm(n = 200, k = 4)
   for (tp in c("residuals", "adjacent", "restscore", "calibration")) {
-    p <- suppressMessages(RMitemCatFitPlot(df, type = tp, iterations = 20, seed = 1))
+    p <- suppressMessages(RMitemCatFitPlot(df, type = tp, iterations = 20, parallel = FALSE, seed = 1))
     expect_s3_class(p, "ggplot")
     expect_no_error(ggplot2::ggplot_build(p))
   }
@@ -309,7 +309,7 @@ test_that("RMitemCatFitPlot dataframe output has the documented columns", {
     calibration = c("item", "event", "predicted", "cep", "n", "lower", "upper")
   )
   for (tp in names(cols)) {
-    d <- RMitemCatFitPlot(df, type = tp, iterations = 20, seed = 1,
+    d <- RMitemCatFitPlot(df, type = tp, iterations = 20, parallel = FALSE, seed = 1,
                           output = "dataframe")
     expect_identical(names(d), cols[[tp]], info = tp)
     expect_identical(levels(d$item), colnames(df), info = tp)
@@ -362,7 +362,7 @@ test_that("residuals: no reference range or lines without a fit", {
 test_that("residuals: simulated ranges from a fit, for any score grouping", {
   skip_if_not_installed("ggplot2")
   df <- make_pcm(n = 250, k = 4)
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 40, seed = 4,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 40, parallel = FALSE, seed = 4,
                                        output = "list"))
   expect_length(fit$sims$seeds, fit$iterations_used)
   expect_length(fit$sims$thr, fit$iterations_used)
@@ -371,6 +371,7 @@ test_that("residuals: simulated ranges from a fit, for any score grouping", {
                  list(grouping = "score"),
                  list(grouping = "manual", score_breaks = c(4L, 8L)))) {
     a <- do.call(RMitemCatFitPlot, c(list(df, type = "residuals", fit = fit,
+                                          parallel = FALSE,
                                           output = "dataframe"), g))
     b <- do.call(RMitemCatFitPlot, c(list(df, type = "residuals",
                                           output = "dataframe"), g))
@@ -390,7 +391,7 @@ test_that("residuals: simulated ranges from a fit, for any score grouping", {
            normal.kind = "Inversion", sample.kind = "Rejection")
   Xb <- .sim_given_totals(fit$prep$thr, fit$prep$r)
   expect_equal(unname(.fit_cml_thresholds(Xb)), unname(fit$sims$thr[[b1]]))
-  p <- RMitemCatFitPlot(df, type = "residuals", fit = fit)
+  p <- RMitemCatFitPlot(df, type = "residuals", fit = fit, parallel = FALSE)
   expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomTile"),
                          logical(1L))))
   expect_no_error(ggplot2::ggplot_build(p))
@@ -414,13 +415,14 @@ test_that("adjacent: binomial bands are ordered and within [0, 1]", {
 
 test_that("calibration and rest-score plots reuse the simulations of a fit", {
   df <- make_pcm(n = 200, k = 4)
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 30, seed = 9,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 30, parallel = FALSE, seed = 9,
                                        output = "list"))
   # Same seed and iterations: the per-iteration draws are the same, so the
   # calibration band from the fit equals the band simulated by the plot.
   a <- RMitemCatFitPlot(df, type = "calibration", fit = fit, output = "dataframe")
   expect_identical(RMitemCatFitPlot(df, fit = fit, output = "dataframe"), a)
-  b <- RMitemCatFitPlot(df, type = "calibration", iterations = 30, seed = 9,
+  b <- RMitemCatFitPlot(df, type = "calibration", iterations = 30,
+                        parallel = FALSE, seed = 9,
                         output = "dataframe")
   expect_equal(a, b)
   f <- RMitemCatFitPlot(df, type = "restscore", fit = fit, output = "dataframe")
@@ -430,9 +432,9 @@ test_that("calibration and rest-score plots reuse the simulations of a fit", {
 test_that("RMitemCatFitPlot shows each item's adjusted p with a fit", {
   skip_if_not_installed("ggplot2")
   df <- make_pcm(n = 200, k = 4)
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 30, seed = 9,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 30, parallel = FALSE, seed = 9,
                                        output = "list"))
-  p <- RMitemCatFitPlot(df, type = "residuals", fit = fit)
+  p <- RMitemCatFitPlot(df, type = "residuals", fit = fit, parallel = FALSE)
   strips <- levels(p$data$item)
   expect_length(strips, 4L)
   expect_true(all(grepl("\n|<br>", strips)))
@@ -443,7 +445,7 @@ test_that("RMitemCatFitPlot shows each item's adjusted p with a fit", {
 test_that("RMitemCatFitPlot marks adjusted p < .05 in the strips", {
   skip_if_not_installed("ggplot2")
   df <- make_pcm(n = 400, k = 4, swap = TRUE)
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 40, seed = 2,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 40, parallel = FALSE, seed = 2,
                                        output = "list"))
   sig <- fit$table$padj < 0.05
   expect_true(sig[1L])
@@ -473,7 +475,7 @@ test_that("RMitemCatFitPlot marks adjusted p < .05 in the strips", {
 
 test_that("RMitemCatFitPlot stops when the fit comes from other data", {
   df <- make_pcm(n = 200, k = 4)
-  fit <- suppressMessages(RMitemCatFit(df, iterations = 25, seed = 1,
+  fit <- suppressMessages(RMitemCatFit(df, iterations = 25, parallel = FALSE, seed = 1,
                                        output = "list"))
   expect_error(RMitemCatFitPlot(make_pcm(n = 200, k = 4, seed = 2L),
                                 fit = fit),

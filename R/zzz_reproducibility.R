@@ -80,7 +80,7 @@
 #' [RMdifGammaCutoff()], [RMdimCFACutoff()], [RMdimMartinLof()],
 #' [RMdimResidualPCACutoff()], [RMitemCatFit()], [RMitemCatFitPlot()],
 #' [RMitemInfitCutoff()], [RMitemInfitCutoffMI()],
-#' [RMitemRestscoreBoot()], [RMitemRestscoreCutoff()],
+#' [RMitemRestscoreBoot()], [RMitemRestscoreCutoff()], [RMitemSX2()],
 #' [RMlocdepGammaCutoff()], [RMlocdepQ3Cutoff()], [RMpersonChange()]
 #' (with `critical = "simulate"`), [RMpersonFit()], [RMreliability()],
 #' [RMreliabilityCurve()] and [RMretestSD()].

@@ -98,19 +98,19 @@ merge_categories <- function(e, cmin) {
 # Nr: respondents per score group (integers). Group sizes are compared on
 # these, not on row sums of E, which equal them only up to rounding error, so
 # ties between equal-sized groups break the same way on every machine.
-collapse_map <- function(E, cmin, Nr = round(rowSums(E))) {
-  R <- nrow(E)
-  rows <- as.list(seq_len(R))
-  ok_group <- function(rs) {
-    e <- colSums(E[rs, , drop = FALSE])
-    g <- merge_categories(e, cmin)
-    tol <- 1e-9 * max(1, sum(e))
-    length(g) >= 2L &&
-      all(vapply(g, function(k) sum(e[k]), numeric(1)) >= cmin - tol)
-  }
+#
+# groups_first = TRUE (rule OTc-g, optional step 2c): before the merging
+# above, adjacent score groups are merged, in the same order, until every
+# group has at least cmin respondents per category that is possible for the
+# item (cmin * L, L = categories with a positive expected count in the
+# table). The aim is to keep categories apart by pooling score groups first.
+# The usual rule then runs on the pooled groups, so every cell still has an
+# expected count of at least cmin. The default (FALSE) is the rule of steps
+# 1 to 4.
+merge_rows <- function(rows, ok_fun, Nr) {
   repeat {
     if (length(rows) == 1L) break
-    ok <- vapply(rows, ok_group, logical(1))
+    ok <- vapply(rows, ok_fun, logical(1))
     if (all(ok)) break
     G <- length(rows)
     if (!ok[1L]) {
@@ -125,6 +125,24 @@ collapse_map <- function(E, cmin, Nr = round(rowSums(E))) {
       rows[[lo]] <- sort(c(rows[[j]], rows[[nb]])); rows <- rows[-max(j, nb)]
     }
   }
+  rows
+}
+
+collapse_map <- function(E, cmin, Nr = round(rowSums(E)), groups_first = FALSE) {
+  R <- nrow(E)
+  rows <- as.list(seq_len(R))
+  ok_group <- function(rs) {
+    e <- colSums(E[rs, , drop = FALSE])
+    g <- merge_categories(e, cmin)
+    tol <- 1e-9 * max(1, sum(e))
+    length(g) >= 2L &&
+      all(vapply(g, function(k) sum(e[k]), numeric(1)) >= cmin - tol)
+  }
+  if (groups_first) {
+    L <- sum(colSums(E) > 0)
+    rows <- merge_rows(rows, function(rs) sum(Nr[rs]) >= cmin * L, Nr)
+  }
+  rows <- merge_rows(rows, ok_group, Nr)
   map <- matrix(NA_integer_, R, ncol(E))
   id <- 0L
   for (rs in rows) {
@@ -164,7 +182,9 @@ sx2_stat <- function(O, E, maps) {
 # Returns one row per item and rule with the statistic, the number of cells,
 # the marginal bootstrap p and the WY, Holm and BH corrected p, plus the number
 # of draws that could not be refitted.
-sx2_cml_analysis <- function(X, B, cmins) {
+# groups_first = TRUE adds the rules OTc-g (see collapse_map()), named
+# "OT1g" ... , computed from the same draws.
+sx2_cml_analysis <- function(X, B, cmins, groups_first = FALSE) {
   m <- apply(X, 2L, max)
   K <- sum(m)
   thr <- unname(.fit_cml_thresholds(X))
@@ -177,6 +197,13 @@ sx2_cml_analysis <- function(X, B, cmins) {
   E <- exp_tables(thr, Nr)
   maps <- lapply(cmins, function(cm) lapply(E, collapse_map, cmin = cm, Nr = Nr))
   names(maps) <- paste0("OT", cmins)
+  if (groups_first) {
+    maps_g <- lapply(cmins, function(cm) {
+      lapply(E, collapse_map, cmin = cm, Nr = Nr, groups_first = TRUE)
+    })
+    names(maps_g) <- paste0("OT", cmins, "g")
+    maps <- c(maps, maps_g)
+  }
   cells <- lapply(maps, function(mp) vapply(mp, function(v) {
     length(unique(v[!is.na(v)]))
   }, integer(1)))

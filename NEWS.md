@@ -7,6 +7,9 @@
   corrected across items. `RMitemCatFitPlot()` shows category functioning
   in four plots, optionally by group with `dif_var`.
 
+- `RMitemSX2()`: S-X2 item fit from CML estimates, with p-values from
+  datasets simulated given the total scores and corrected across items.
+
 - `RMdifAnchor()`: anchored Wald tests of DIF and DSF between two groups,
   with corrected p-values. The anchor is the forward method or the Gini
   anchor point (Strobl et al., 2021).

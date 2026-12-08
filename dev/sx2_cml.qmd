@@ -43,6 +43,52 @@ x3 <- s3$summary |>
 a3 <- filter(s3$agree, rule == "OT1")
 d3 <- filter(s3$discord, rule == "OT1")
 f3 <- function(id_, m, v) sprintf("%.2f", x3[[v]][x3$id == id_ & x3$method == m])
+s4 <- readRDS("sx2_cml/results/step4_summary.rds")
+mech_lab <- c(dim0.50 = "rho .50", dim0.75 = "rho .75",
+              slope0.55 = "slope 0.55", slope1.60 = "slope 1.6")
+x4 <- s4$summary |>
+  filter(part == "misfit") |>
+  mutate(rule = factor(rule, c(paste0("OT", c(1, 2, 5, 10, 20)), "infit")),
+         cond = factor(paste0(mech_lab[mech], ", k = ", k),
+                       paste0(rep(mech_lab, each = 2), ", k = ", c(1, 3))))
+f4 <- function(id_, r, v) sprintf("%.2f", x4[[v]][x4$id == id_ & x4$rule == r])
+b4 <- x4 |>
+  filter(rule != "infit") |>
+  group_by(id) |>
+  summarise(gap = max(perfect) - perfect[rule == "OT1"], .groups = "drop")
+x4b <- s4$summary |> filter(part == "blind")
+f4b <- function(id_, r, v) sprintf("%.3f", x4b[[v]][x4b$id == id_ & x4b$rule == r])
+r4b <- function(id_, v) {
+  z <- x4b[[v]][x4b$id == id_ & x4b$rule != "infit"]
+  sprintf("%.3f to %.3f", min(z), max(z))
+}
+bi4 <- s4$blind_items
+fq4 <- function(id_, v) sprintf("%.3f", s4$q3[[v]][s4$q3$id == id_])
+band4b <- 0.05 + c(-1, 1) * 1.96 * sqrt(0.05 * 0.95 / 200)
+s2c <- readRDS("sx2_cml/results/step2c_summary.rds")
+w2c <- s2c$summary |>
+  select(id, part, cmin, order, rate, fit_any, det, perfect, untestable) |>
+  mutate(order = ifelse(order == "groups first", "gf", "cf")) |>
+  tidyr::pivot_wider(names_from = order,
+                     values_from = c(rate, fit_any, det, perfect, untestable))
+f2c <- function(id_, r, v) {
+  sprintf("%.2f", s2c$summary[[v]][s2c$summary$id == id_ & s2c$summary$rule == r])
+}
+n2c <- filter(w2c, part == "null", untestable_gf < 0.5)
+m2c <- filter(w2c, part == "misfit")
+b2c <- s2c$summary |>
+  filter(part == "misfit") |>
+  group_by(id) |>
+  summarise(best = max(perfect),
+            best_cf = max(perfect[order == "categories first"]),
+            ot1 = perfect[rule == "OT1"], .groups = "drop")
+s5 <- readRDS("sx2_cml/results/step5_summary.rds")
+m5 <- s5$misfit |>
+  mutate(ddet = det.wy - det.holm, dfit = fit_any.wy - fit_any.holm,
+         dperf = perfect.wy - perfect.holm)
+n5 <- filter(s5$null, study == "step 1")
+band5 <- 0.05 + c(-1, 1) * 1.96 * sqrt(0.05 * 0.95 / 500)
+g5 <- function(id_, v) sprintf("%.3f", m5[[v]][m5$id == id_])
 ```
 
 ## Purpose
@@ -56,7 +102,16 @@ bootstrap that refits the model in mirt.
 This note develops `RMitemSX2()`, which computes S-X2 from conditional maximum
 likelihood (CML) estimates and takes its reference distribution from a
 conditional bootstrap. The plan, the prior art and the calibration steps are in
-`sx2_cml/PLAN.md`. Each step is added here as it is run.
+`sx2_cml/PLAN.md`. The study led to four decisions:
+
+1. A separate function, `RMitemSX2()`, rather than an option in an existing
+   one.
+2. A fixed collapsing rule, OT1 (every collapsed cell has an expected count of
+   at least 1, categories merged before score groups), whatever the sample
+   size (steps 2a, 2c and 4a).
+3. Westfall-Young p-values from the conditional bootstrap, the only p-values
+   reported (step 5).
+4. No RMSEA.
 
 ## The statistic
 
@@ -105,10 +160,13 @@ visible error, because the latent distribution cancels.
 
 **0b. CML and MML estimates give nearly the same S-X2.** With the same
 collapsing rule, S-X2 from CML estimates lies close to mirt's
-(@fig-cml-mml). The largest differences occur where the two sets of estimates
-differ most: 5 polytomous items at n = 250, where thresholds differ by up to
+(@fig-cml-mml). The largest absolute difference was
+`r sprintf("%.2f", max(abs(s0$res_b$sx2_cml - s0$res_b$sx2_mirt)))`, for nine
+polytomous items at n = 500, and the largest relative difference
+`r sprintf("%.1f", 100 * max(abs(s0$res_b$sx2_cml - s0$res_b$sx2_mirt) / s0$res_b$sx2_mirt))`%,
+for 20 dichotomous items at n = 500. The thresholds differed most, by up to
 `r round(max(s0$res_b$max_thr_diff[s0$res_b$design == "pcm5_n250"]), 2)`
-logits. Any difference in the later calibration between the CML and the MML
+logits, for five polytomous items at n = 250. Any difference in the later calibration between the CML and the MML
 versions will therefore come from the reference distribution and the
 collapsing rule, not from the estimates.
 
@@ -140,9 +198,7 @@ refit by CML, compute the tables) takes
 `r round(1000 * max(s0$timing$total))` ms on one core in the container, so
 1000 draws take `r round(min(s0$timing$B1000_1core_s))` to
 `r round(max(s0$timing$B1000_1core_s))` seconds
-(@tbl-timing in the appendix). The CML refit is most of it. The mirt bootstrap
-in `sx2_comparison_v2` took 25 to 40 seconds at 400 draws, so the CML version
-is about 5 to 8 times faster per draw. The tables use `table()`, which can be
+(@tbl-timing in the appendix). The CML refit is most of it. The tables use `table()`, which can be
 replaced by a faster tabulation when the function is written.
 
 ## Step 1: calibration when the model holds
@@ -177,7 +233,7 @@ least one item flagged lay outside the Monte Carlo interval
 (`r sprintf("%.3f", band[1])` to `r sprintf("%.3f", band[2])`) in
 `r out_wy` of `r nrow(x1t)` cell-rule combinations, close to the
 `r round(0.05 * nrow(x1t))` expected by chance. Three of the seven were OT20,
-two of them below the interval, and the rest were spread over rules, item sets
+all below the interval, and the rest were spread over rules, item sets
 and n. The 5-item set at n = 2000 had a per-item rate of
 `r sprintf("%.3f", min(x1t$rate[x1t$id == "d5_n2000_normal"]))` to
 `r sprintf("%.3f", max(x1t$rate[x1t$id == "d5_n2000_normal"]))` under every
@@ -282,9 +338,9 @@ p-values were corrected by Westfall-Young. No dataset or draw was lost.
 
 **A larger minimum adds false flags and little detection.** Detection of the
 misfitting items barely depends on the rule where items can be tested
-(@fig-step2a, left). Gains from OT1 to OT20 were confined to the three-item
-conditions with moderate or weak misfit, for example k = 3, rho = .75,
-n = 2000:
+(@fig-step2a, left). Gains from OT1 to OT20 were at most 9 percentage
+points, and largest in the three-item conditions with moderate or weak misfit,
+for example k = 3, rho = .75, n = 2000:
 `r f2("k3_rho0.75_n2000", "OT1", "det")` under OT1 and
 `r f2("k3_rho0.75_n2000", "OT20", "det")` under OT20. The share of datasets
 with a fitting item flagged rose with the minimum, and most where the misfit
@@ -302,14 +358,15 @@ in `r f2("k3_rho0.15_n150", "OT10", "fit_any")` of the datasets.
 A minimum that rises with n would therefore do the opposite of what helps:
 it would add false flags at large n, where the extra detection is smallest.
 In no cell did OT1 flag a fitting item more than 2 percentage points more often
-than the best of the other rules. Its detection was at most 9 percentage points
+than the best of the other testable rules (OT20 at n = 150, which left nearly
+every item untestable, aside). Its detection was at most 9 percentage points
 below the best rule's, at k = 3, rho = .50, n = 500, where OT20 detected
 `r f2("k3_rho0.50_n500", "OT20", "det")` against
 `r f2("k3_rho0.50_n500", "OT1", "det")` but flagged a fitting item in
 `r f2("k3_rho0.50_n500", "OT20", "fit_any")` of the datasets against
 `r f2("k3_rho0.50_n500", "OT1", "fit_any")`. OT1 also kept every item testable
-here, and all but 0.5% in step 1. OT1 is the provisional
-choice, to be checked on polytomous items in step 2b.
+here, and all but 0.5% in step 1. Steps 4a and 2c check
+this on polytomous items.
 
 OT1 under Westfall-Young also gave nearly the same detection and false-flag
 rates as mirt's S-X2 with a parametric bootstrap on the same datasets in v2
@@ -370,8 +427,7 @@ of misfitting items were flagged by CML only, and at most
 `r sprintf("%.1f", 100 * max(d3$only_other[d3$other == "mirt" & d3$misfit]))`%
 by mirt only. Detection, false flags and perfect recovery overlap in every cell
 (@fig-step3). Computing S-X2 from CML estimates with a conditional bootstrap
-therefore keeps the behaviour of the mirt version, without mirt and at a fifth to an eighth of the cost
-per draw (step 0c).
+therefore keeps the behaviour of the mirt version, without mirt.
 
 **Infit detects more, and cascades.** Infit flagged more misfitting items in
 every cell where detection was below 1, for example
@@ -417,6 +473,331 @@ x3 |>
   labs(x = "n", y = "Share") +
   theme_bw() +
   theme(legend.position = "bottom", strip.text.y = element_text(size = 7))
+```
+
+## Step 4a: polytomous misfit, and the collapsing rule (step 2b)
+
+`sx2_cml/step4_poly.R --part=misfit`, run on the host `r format(s4$date)`,
+B = `r s4$B`, `r s4$reps` datasets per cell. Nine items with four categories
+(locations on [-1.5, 1.5], thresholds at the location -1.2, 0 and +1.2, as in
+step 1), person locations from N(0, 1.5²), n = 150, 500, 1000 and 2000.
+k = 1 misfitting item (location nearest 0) or k = 3 (nearest 0, -1 and -2).
+Two mechanisms: the misfitting items respond to a second trait correlated
+.50 or .75 with the first, or they have a discrimination of 0.55 or 1.6
+(generalised partial credit). Each dataset was analysed with CML S-X2 under
+every rule (same bootstrap draws) and with conditional infit, all
+Westfall-Young at .05. No replication failed, no dataset had to be
+regenerated, and at most 3% of items were untestable (OT20).
+
+**OT1 holds for polytomous items, with two exceptions.** Outside n = 150 and a
+discrimination of 1.6, OT1 gave the highest detection, or one tied for highest,
+and nearly the fewest false flags among fitting items in every cell
+(@fig-step4a). Over all cells, its perfect recovery was within .05 of the best rule in
+`r sum(b4$gap <= 0.05)` of `r nrow(b4)` cells. As with dichotomous items, the
+false flags rose with the minimum where misfit was strong and n large: for a
+second trait at rho = .50 and k = 1, n = 2000, a fitting item was flagged in
+`r f4("dim0.50_k1_n2000", "OT1", "fit_any")` of the datasets under OT1 and
+`r f4("dim0.50_k1_n2000", "OT10", "fit_any")` under OT10. The detection under
+the middle rules (OT5, OT10) often fell below both OT1 and OT20, for example
+`r f4("dim0.75_k1_n500", "OT1", "det")`, `r f4("dim0.75_k1_n500", "OT5", "det")`
+and `r f4("dim0.75_k1_n500", "OT20", "det")` for one item on a second trait at
+rho = .75, n = 500. Within a score group, OT(c) merges categories before it
+merges score groups, so a moderate minimum removes category detail that a
+small minimum keeps and that a large minimum partly recovers by pooling score
+groups. Step 2c tests a rule that merges score groups first.
+
+The exceptions:
+
+1. *n = 150.* With 26 score groups and 150 persons the cells are sparse, and
+   a larger minimum detected more: one item on a second trait at rho = .50 was
+   flagged in `r f4("dim0.50_k1_n150", "OT1", "det")` of the datasets under
+   OT1 and `r f4("dim0.50_k1_n150", "OT20", "det")` under OT20, with fitting
+   items flagged in `r f4("dim0.50_k1_n150", "OT1", "fit_any")` and
+   `r f4("dim0.50_k1_n150", "OT20", "fit_any")`. This points to a minimum that
+   falls with n, not one that rises with it. Infit
+   detected the same item in `r f4("dim0.50_k1_n150", "infit", "det")` of the
+   datasets, so S-X2 adds little at this n whatever the rule.
+2. *Discrimination 1.6.* S-X2 rarely detected an item that discriminates more
+   than the others, under any rule, before n = 2000 (one item at n = 1000:
+   `r f4("slope1.60_k1_n1000", "OT1", "det")` under OT1,
+   `r f4("slope1.60_k1_n1000", "OT20", "det")` under OT20, against
+   `r f4("slope1.60_k1_n1000", "infit", "det")` for infit). Larger minimums did
+   somewhat better here, and with three such items OT1 flagged fitting items
+   more often than the other rules
+   (`r f4("slope1.60_k3_n2000", "OT1", "fit_any")` against
+   `r f4("slope1.60_k3_n2000", "OT20", "fit_any")` under OT20 at n = 2000).
+
+**Infit detects far more polytomous misfit, and cascades.** Infit detected at
+least as many misfitting items as S-X2 under any rule in every cell, often many
+more, for example k = 3 items with slope 0.55 at n = 500:
+`r f4("slope0.55_k3_n500", "infit", "det")` against
+`r f4("slope0.55_k3_n500", "OT1", "det")`. Infit also flagged fitting items
+more often as n grew, in more than half of the datasets at n = 2000 in every
+condition but one (one item with discrimination 1.6), while S-X2 under OT1
+stayed below .25 except in four three-item cells at n = 1000 and 2000 (largest
+`r f4("slope1.60_k3_n2000", "OT1", "fit_any")`, discrimination 1.6). Perfect recovery was therefore nearly
+always better with S-X2 at n = 1000 and 2000 when the misfit came from a second
+trait or a low discrimination. Over polytomous items, S-X2 is a weaker test than for
+dichotomous items in the same role: a second opinion at large n, read alongside
+infit.
+
+```{r}
+#| label: fig-step4a
+#| fig-cap: "Step 4a. Share of misfitting items flagged (left) and share of
+#|   datasets with at least one fitting item flagged (right), Westfall-Young at
+#|   .05, for CML S-X2 under each collapsing rule and for conditional infit.
+#|   Nine polytomous items with four categories, k misfitting items from a
+#|   second trait (rho: its correlation with the first) or a different
+#|   discrimination (slope), 200
+#|   datasets per cell. Dotted line: .05."
+#| fig-height: 10
+#| fig-width: 7
+x4 |>
+  tidyr::pivot_longer(c(det, fit_any), names_to = "measure") |>
+  mutate(measure = factor(measure, c("det", "fit_any"),
+                          c("misfitting items flagged",
+                            "any fitting item flagged"))) |>
+  ggplot(aes(factor(n), value, colour = rule, shape = rule, linetype = rule,
+             group = rule)) +
+  geom_hline(yintercept = 0.05, linetype = "dotted", colour = "grey40") +
+  geom_line(position = position_dodge(0.4), linewidth = 0.4) +
+  geom_point(position = position_dodge(0.4), size = 1.6) +
+  facet_grid(cond ~ measure, labeller = labeller(cond = label_wrap_gen(10))) +
+  scale_colour_manual("Method", values = c(pal, "#D55E00")) +
+  scale_shape_manual("Method", values = c(16, 17, 15, 3, 4, 8)) +
+  scale_linetype_manual("Method", values = c("solid", "dashed", "dotdash",
+                                             "longdash", "dotted", "twodash")) +
+  scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)) +
+  labs(x = "n", y = "Share") +
+  theme_bw() +
+  theme(legend.position = "bottom", strip.text.y = element_text(size = 7))
+```
+
+## Step 4b: the blind spot, two equal halves on two traits
+
+`sx2_cml/step4_poly.R --part=blind`, run on the host `r format(s4$date)`,
+B = `r s4$B`, 200 datasets per cell. Two halves of items with identical
+parameters, each half on its own trait, the two traits correlated .50 (both
+N(0, 1.5²)). Two item sets: 20 dichotomous items (two halves of 10, locations
+on [-2, 2]) and 10 polytomous items with four categories (two halves of 5,
+locations on [-1.5, 1.5], steps as in step 4a), n = 500 and 2000. This is
+the case that van den Wollenberg showed first-order score-group tests cannot
+see, so no item misfits on its own. Each dataset was analysed with CML S-X2
+under every rule, conditional infit and Q3 (`RMlocdepQ3Cutoff()` +
+`RMlocdepQ3()`, Westfall-Young), the last as a positive control. No
+replication failed and no item was untestable.
+
+**Dichotomous items: blind, as expected.** The share of datasets with any item
+flagged by S-X2 was `r r4b("blind0.50_dich20_n500", "fit_any")` over the rules
+at n = 500 and `r r4b("blind0.50_dich20_n2000", "fit_any")` at n = 2000, and
+for infit `r f4b("blind0.50_dich20_n500", "infit", "fit_any")` and
+`r f4b("blind0.50_dich20_n2000", "infit", "fit_any")`. The 95% Monte Carlo
+interval around .05 for 200 datasets is `r sprintf("%.3f to %.3f", band4b[1], band4b[2])`,
+and two of the ten S-X2 values lay just above it (OT2 at n = 500 and OT20
+at n = 2000, both .090).
+The per-item rate of raw p < .05 stayed near .05 for every item location
+(@fig-step4b).
+
+**Polytomous items: a weak signal at n = 2000, at the ends of the scale.** At
+n = 500 S-X2 flagged any item in `r r4b("blind0.50_poly10_n500", "fit_any")` of
+the datasets. At n = 2000 the share rose to
+`r r4b("blind0.50_poly10_n2000", "fit_any")` under every rule, against
+`r f4b("blind0.50_poly10_n2000", "infit", "fit_any")` for infit. The raw
+rate was highest for the items at the two ends (locations -1.5 and 1.5, in
+both halves) and lower in the middle (.06 to .075 averaged over the halves,
+@fig-step4b). Step 1 found no such
+excess for a similar item set when the model holds (per-item rate
+`r sprintf("%.3f", s1$summary$rate[s1$summary$id == "c_n2000_normal" & s1$summary$rule == "OT1"])`
+for nine items with four categories at n = 2000, OT1), so the signal comes
+from the two traits. Van den Wollenberg's result concerns dichotomous items,
+and these results suggest that for polytomous items the blind spot is not
+complete, though the signal is too weak to rely on. Why the
+extreme items carry it was not examined.
+
+**Q3 detects the structure.** A pair of items from the same half was flagged
+in `r fq4("blind0.50_dich20_n500", "within")` of the datasets for 20
+dichotomous items at n = 500 and in every dataset in the other three cells,
+and a pair from different halves never was (largest share
+`r sprintf("%.3f", max(s4$q3$between))`). S-X2 and infit do not replace a
+check of local dependence or dimensionality.
+
+```{r}
+#| label: fig-step4b
+#| fig-cap: "Step 4b. Per-item rate of raw p < .05 by item location, for CML
+#|   S-X2 (OT1) and conditional infit, when two halves of items with the same
+#|   parameters measure two traits correlated .50. The rate is averaged over
+#|   the two items with the same location (one per half), 400 item-datasets
+#|   per point. Grey band: 95% Monte Carlo interval around .05 for 400."
+#| fig-height: 5
+#| fig-width: 7
+bi4 |>
+  filter(rule %in% c("OT1", "infit")) |>
+  group_by(items, n, rule, location) |>
+  summarise(raw = mean(raw), .groups = "drop") |>
+  mutate(method = factor(rule, c("OT1", "infit"), c("S-X2, CML (OT1)", "infit")),
+         items = factor(items, c("dich20", "poly10"),
+                        c("20 dich. items", "10 poly. items (4 cat.)")),
+         n = factor(paste("n =", n), c("n = 500", "n = 2000"))) |>
+  ggplot(aes(location, raw, colour = method, shape = method,
+             linetype = method)) +
+  annotate("rect", xmin = -Inf, xmax = Inf,
+           ymin = 0.05 - 1.96 * sqrt(0.05 * 0.95 / 400),
+           ymax = 0.05 + 1.96 * sqrt(0.05 * 0.95 / 400),
+           fill = "grey85") +
+  geom_hline(yintercept = 0.05, linetype = "dotted", colour = "grey40") +
+  geom_line(linewidth = 0.4) +
+  geom_point(size = 1.8) +
+  facet_grid(items ~ n) +
+  scale_colour_manual("Method", values = c("#0072B2", "#D55E00")) +
+  scale_shape_manual("Method", values = c(16, 8)) +
+  scale_linetype_manual("Method", values = c("solid", "twodash")) +
+  scale_y_continuous(limits = c(0, 0.2)) +
+  labs(x = "Item location (logits)", y = "Rate of p < .05") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## Step 2c: merging score groups before categories
+
+`sx2_cml/step2c_groups_first.R`, run on the host
+`r format(s2c$date)`, B = `r s2c$B`. Rule OTc-g first pools adjacent score
+groups until each holds at least c respondents per possible category of the
+item, then applies OT(c). It was run on the datasets of the polytomous null
+cells of step 1 (500 per cell) and the misfit cells of step 4a (200 per
+cell), regenerated from the same seeds, with the same bootstrap draws. The
+category-first rules reproduced the stored p-values of steps 1 and 4a
+exactly. No replication failed.
+
+**The merge order matters only for the larger minimums.** At c = 1 the
+pooling step rarely changes anything, since nearly every score group already
+holds enough respondents, and OT1g gave the same results as OT1 to within .01
+in every cell. At c = 2 the two orders differed by more than .01 in 5 of 44
+cells, all at n = 150. Under the null, OTc-g held its level
+like OT(c): the per-item rate was `r sprintf("%.3f to %.3f", min(n2c$rate_gf), max(n2c$rate_gf))`
+over all testable cells and rules, and the share of datasets with any item
+flagged `r sprintf("%.3f to %.3f", min(n2c$fit_any_gf), max(n2c$fit_any_gf))`,
+with 3 of `r nrow(n2c)` values outside the 95% Monte Carlo interval
+`r sprintf("%.3f to %.3f", band[1], band[2])` (4 of 60 for categories first)
+(@fig-step2c). OT20g left every item untestable at n = 150, since 20 times
+the number of categories (four or five) exceeds half the sample.
+
+**It narrows the dip of the middle rules but does not overtake OT1.** At
+c = 5 to 20, groups first often detected more than categories first, by up to
+`r sprintf("%.2f", max(m2c$det_gf - m2c$det_cf))`, for example one item on a
+second trait at rho = .75, n = 500: `r f2c("dim0.75_k1_n500", "OT5", "det")`
+under OT5 and `r f2c("dim0.75_k1_n500", "OT5g", "det")` under OT5g, against
+`r f2c("dim0.75_k1_n500", "OT1", "det")` under OT1. Groups first gave the best
+perfect recovery of all ten rules in `r sum(b2c$best > b2c$best_cf)` of
+`r nrow(b2c)` cells, by at most `r sprintf("%.3f", max(b2c$best - b2c$best_cf))`
+over the best category-first rule, and these were cells where every rule
+recovered little (four with a discrimination of 1.6). OT1 was within .05 of the
+best of all ten rules in `r sum(b2c$best - b2c$ot1 <= 0.05)` of `r nrow(b2c)`
+cells, the same exceptions as in step 4a (n = 150 and a discrimination of 1.6).
+The collapsing rule was therefore fixed at OT1, categories first, with no
+minimum that depends on n (decision 2).
+
+```{r}
+#| label: fig-step2c
+#| fig-cap: "Step 2c. Groups first (OTc-g, vertical) against categories first
+#|   (OTc, horizontal) on the same datasets and bootstrap draws, by minimum
+#|   expected count c. Left: per-item rate of p < .05 in the polytomous null
+#|   cells (500 datasets each). Right: share of misfitting items flagged
+#|   (Westfall-Young) in the 32 misfit cells of step 4a (200 datasets each).
+#|   OT20g at n = 150, where every item was untestable, is left out. The line is
+#|   identity."
+#| fig-height: 4.2
+#| fig-width: 7
+bind_rows(
+  transmute(n2c, panel = "null: per-item rate", cmin, cf = rate_cf, gf = rate_gf),
+  transmute(filter(m2c, untestable_gf < 0.5),
+            panel = "misfit: misfitting items flagged", cmin, cf = det_cf,
+            gf = det_gf)) |>
+  mutate(panel = factor(panel, c("null: per-item rate",
+                                 "misfit: misfitting items flagged")),
+         rule = factor(paste0("c = ", cmin), paste0("c = ", c(1, 2, 5, 10, 20)))) |>
+  ggplot(aes(cf, gf, colour = rule, shape = rule)) +
+  geom_abline(linetype = "dotted", colour = "grey40") +
+  geom_point(size = 1.8) +
+  facet_wrap(~ panel, scales = "free") +
+  scale_colour_manual("Minimum", values = pal) +
+  scale_shape_manual("Minimum", values = c(16, 17, 15, 3, 4)) +
+  labs(x = "Categories first (OTc)", y = "Groups first (OTc-g)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+## Step 5: Westfall-Young or Holm
+
+`sx2_cml/step5_wy_holm.R`, no new simulation. Both corrections were stored
+per item in steps 1 to 4: Westfall-Young from the max-T step-down over the
+B = `r s5$B` bootstrap draws, Holm on the same marginal p-values. Everything
+here is for OT1, the chosen rule (decision 2).
+
+**Both hold the null, but Holm is tied to B.** In the `r nrow(n5)` null cells
+of step 1, the share of datasets with any item flagged was
+`r sprintf("%.3f to %.3f", min(n5$wy), max(n5$wy))` under Westfall-Young and
+`r sprintf("%.3f to %.3f", min(n5$holm), max(n5$holm))` under Holm (95% Monte
+Carlo interval `r sprintf("%.3f to %.3f", band5[1], band5[2])`). The low Holm
+value is 20 dichotomous items on [-4, 4] at n = 150, where Westfall-Young gave
+`r sprintf("%.3f", n5$wy[n5$id == "e_n150_normal"])`. A Monte Carlo p-value
+cannot fall below 1/(B + 1), and the first Holm step needs p < .05/m. With 20
+items and B = 400, 20/401 = .0499, so Holm can flag an item only if none of the
+400 draws reached its statistic. In step 2a the share of misfitting items Holm
+flagged equalled the share whose p sat at that floor in every cell. Holm's
+result thus depends on B, while Westfall-Young compares each
+item's statistic with the simulated maxima over the items still in the
+step-down, so its smallest adjusted p is 1/(B + 1) whatever the number of
+items.
+
+**Westfall-Young detects more, at a similar false-flag rate.** Over the
+`r nrow(m5)` misfit cells of steps 2a and 4a, Westfall-Young flagged a larger
+share of the misfitting items in `r sum(m5$ddet > 0)` cells and a smaller one
+in `r sum(m5$ddet < 0)` (by at most `r sprintf("%.3f", -min(m5$ddet))`), the
+largest gain `r sprintf("%.3f", max(m5$ddet))` (three items with a
+discrimination of 1.6, n = 2000). Perfect recovery was higher in
+`r sum(m5$dperf > 0)` cells and lower in `r sum(m5$dperf < 0)`
+(@fig-step5). Ten of the losses were .005 to .015. The two larger
+ones came where both corrections already flag fitting items often: for three items on a second trait at rho = .15, n = 2000, a
+fitting item was flagged in `r g5("k3_rho0.15_n2000", "fit_any.wy")` of the
+datasets under Westfall-Young and `r g5("k3_rho0.15_n2000", "fit_any.holm")`
+under Holm. Westfall-Young does not lose the cascade resistance S-X2 showed
+against infit, it shares it with Holm.
+
+**Decision 3: Westfall-Young**, as in the other bootstrap functions of the
+package.
+
+```{r}
+#| label: fig-step5
+#| fig-cap: "Step 5. Westfall-Young (vertical) against Holm (horizontal) for
+#|   CML S-X2 under OT1, on the same datasets and bootstrap draws (B = 400):
+#|   share of misfitting items flagged, share of datasets with a fitting item
+#|   flagged, and perfect recovery, at .05. Steps 2a (20 dichotomous items) and
+#|   4a (nine polytomous items with four categories), 200 datasets per cell.
+#|   The line is identity."
+#| fig-height: 3.6
+#| fig-width: 7
+s5$misfit |>
+  tidyr::pivot_longer(c(det.wy, det.holm, fit_any.wy, fit_any.holm,
+                        perfect.wy, perfect.holm),
+                      names_to = c("measure", "correction"), names_sep = "\\.") |>
+  tidyr::pivot_wider(names_from = correction, values_from = value) |>
+  mutate(measure = factor(measure, c("det", "fit_any", "perfect"),
+                          c("misfitting items flagged",
+                            "any fitting item flagged", "perfect recovery")),
+         items = factor(study, c("step 2a", "step 4a"),
+                        c("20 dich.", "9 poly. (4 cat.)"))) |>
+  ggplot(aes(holm, wy, colour = items, shape = items)) +
+  geom_abline(linetype = "dotted", colour = "grey40") +
+  geom_point(size = 1.6) +
+  facet_wrap(~ measure, labeller = label_wrap_gen(16)) +
+  scale_colour_manual("Items", values = c("#0072B2", "#D55E00")) +
+  scale_shape_manual("Items", values = c(16, 17)) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  scale_y_continuous(breaks = c(0, 0.5, 1)) +
+  labs(x = "Holm", y = "Westfall-Young") +
+  theme_bw() +
+  theme(legend.position = "bottom")
 ```
 
 ## Appendix: tables
@@ -509,4 +890,68 @@ x3 |>
   select(k, rho, n, starts_with("det"), starts_with("fit"), starts_with("perf")) |>
   rename_with(~ sub("fit_any", "fit", sub("perfect", "perf", .x))) |>
   kable(digits = 2)
+```
+
+```{r}
+#| label: tbl-step4a
+#| tbl-cap: "Step 4a. Per cell and method, Westfall-Young at .05: share of
+#|   misfitting items flagged, share of datasets with a fitting item flagged,
+#|   and perfect recovery, for CML S-X2 under each collapsing rule and for
+#|   conditional infit. Nine polytomous items with four categories, 200
+#|   datasets per cell."
+x4 |>
+  arrange(cond, n, rule) |>
+  transmute(condition = cond, n, method = rule, detected = det,
+            `fitting flagged` = fit_any, perfect) |>
+  kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-step4b
+#| tbl-cap: "Step 4b. Two halves of items on two traits correlated .50. Per
+#|   cell and method, Westfall-Young at .05: share of datasets with any item
+#|   flagged and per-item rate of flags, for CML S-X2 under each collapsing
+#|   rule and conditional infit, and for Q3 the share of datasets with a
+#|   within-half pair and with a between-half pair flagged. 200 datasets per
+#|   cell."
+x4b |>
+  mutate(rule = factor(rule, c(paste0("OT", c(1, 2, 5, 10, 20)), "infit"))) |>
+  arrange(items, n, rule) |>
+  transmute(items, n, method = as.character(rule), `any flagged` = fit_any,
+            `item rate` = item_rate) |>
+  bind_rows(s4$q3 |>
+              left_join(distinct(x4b, id, items, n), by = "id") |>
+              transmute(items, n, method = "Q3", `Q3 within` = within,
+                        `Q3 between` = between)) |>
+  arrange(items, n, factor(method, c(paste0("OT", c(1, 2, 5, 10, 20)), "infit", "Q3"))) |>
+  kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-step2c
+#| tbl-cap: "Step 2c. Misfit cells of step 4a, Westfall-Young at .05, for each
+#|   minimum c with categories first (cf, OTc) and groups first (gf, OTc-g):
+#|   share of misfitting items flagged, share of datasets with a fitting item
+#|   flagged, and perfect recovery. 200 datasets per cell."
+m2c |>
+  left_join(distinct(x4, id, cond, n), by = "id") |>
+  arrange(cond, n, cmin) |>
+  transmute(condition = cond, n, c = cmin, det_cf, det_gf,
+            fit_cf = fit_any_cf, fit_gf = fit_any_gf,
+            perf_cf = perfect_cf, perf_gf = perfect_gf) |>
+  kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-step5
+#| tbl-cap: "Step 5. Westfall-Young (wy) against Holm (holm) for CML S-X2
+#|   under OT1, B = 400: per misfit cell, share of misfitting items flagged,
+#|   share of datasets with a fitting item flagged, and perfect recovery. 200
+#|   datasets per cell."
+s5$misfit |>
+  arrange(study, cond, k, n) |>
+  transmute(condition = cond, k, n, det_wy = det.wy, det_holm = det.holm,
+            fit_wy = fit_any.wy, fit_holm = fit_any.holm,
+            perf_wy = perfect.wy, perf_holm = perfect.holm) |>
+  kable(digits = 3)
 ```

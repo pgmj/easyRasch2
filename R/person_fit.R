@@ -810,6 +810,18 @@ RMpersonFit <- function(
     mirai::daemons(workers)
     on.exit(mirai::daemons(0L), add = TRUE)
     res <- mirai::mirai_map(x, fun)[]
+    # A failed worker returns an error value, not a result. Stop with its
+    # message here, so callers never count it as a failed draw or fail
+    # later on an unrelated error.
+    bad <- vapply(res, mirai::is_error_value, logical(1L))
+    if (any(bad)) {
+      stop(
+        "A parallel worker failed: ", as.character(res[[which(bad)[1L]]]),
+        "\nWorkers load the installed easyRasch2. After ",
+        "devtools::load_all(), reinstall the package or use parallel = FALSE.",
+        call. = FALSE
+      )
+    }
     return(res)
   }
   lapply(x, fun)
