@@ -8,6 +8,12 @@
 #   - on_rescale modes (message / warning / stop)
 #   - Stability assessment via stablelearner
 #   - Covariate-name propagation (bare symbol, dif$age, dif[["age"]])
+#   - membership in the list output (2026-12-09): one row per input row,
+#     NA for dropped rows, rules match the covariate values, usable as
+#     dif_var in RMdifAnchor()
+#   - (2026-12-10) rows with a missing item response, character covariates,
+#     rules across covariates incl. ordered factors, stability cutpoints
+#     per original cutpoint
 #
 # All tests use small data so each fit completes in well under 1s.
 
@@ -293,6 +299,36 @@ test_that("stability = TRUE does not clobber a pre-existing message sink", {
   expect_equal(sink.number(type = "message"), before)
 })
 
+test_that("stability = TRUE captures try() text printed during resample fits", {
+  skip_on_cran()
+  need_tree_pkgs()
+  skip_if_not_installed("stablelearner")
+  d <- make_dif_dichotomous()
+  # knitr points `try.outFile` at the document; a resample fit that fails
+  # inside partykit's try() must not print there.
+  real <- stablelearner::stabletree
+  local_mocked_bindings(
+    stabletree = function(...) {
+      try(stop("the leading minor of order 11 is not positive"))
+      real(...)
+    },
+    .package = "stablelearner"
+  )
+  user_file <- tempfile()
+  user_con <- file(user_file, open = "wt")
+  withr::defer(close(user_con))
+  withr::local_options(try.outFile = user_con)
+  set.seed(1)
+  expect_message(
+    RMdifTree(d$items, covariates = d$covs, minsize = 50,
+              stability = TRUE, stability_B = 5L, output = "dataframe"),
+    "1 resample fit\\(s\\) errored out"
+  )
+  flush(user_con)
+  expect_identical(readLines(user_file), character())
+  expect_identical(getOption("try.outFile"), user_con)
+})
+
 # ---------------------------------------------------------------------
 # Covariate-name propagation
 # ---------------------------------------------------------------------
@@ -473,7 +509,7 @@ test_that("output = 'list' carries what the attributes carry", {
   res <- RMdifTree(d$items, covariates = d$covs, minsize = 50,
                    stability = TRUE, stability_B = 5L, output = "list")
   expect_named(res, c("table", "tree", "model", "effect_size", "stability",
-                      "rescaled_terminal_items"))
+                      "rescaled_terminal_items", "membership"))
   expect_equal(res$model, attr(res$table, "model"))
   expect_equal(res$effect_size, attr(res$table, "effect_size"))
   expect_equal(res$stability, attr(res$table, "stability"))
@@ -482,4 +518,187 @@ test_that("output = 'list' carries what the attributes carry", {
   res2 <- RMdifTree(d$items, covariates = d$covs, minsize = 50,
                     output = "list")
   expect_null(res2$stability)
+})
+
+test_that("membership gives each input row its terminal node and rule", {
+  skip_on_cran()
+  need_tree_pkgs()
+  d <- make_dif_dichotomous()
+  covs <- d$covs
+  covs$gender[c(3, 8)] <- NA
+  res <- suppressMessages(RMdifTree(d$items, covariates = covs, minsize = 50,
+                                    output = "list"))
+  m <- res$membership
+  expect_named(m, c("Row", "Node", "Rule"))
+  expect_equal(m$Row, seq_len(nrow(d$items)))
+  expect_true(all(is.na(m$Node[c(3, 8)])))
+  expect_true(all(is.na(m$Rule[c(3, 8)])))
+  # Nodes are the terminal nodes, and each node has one rule.
+  term <- partykit::nodeids(res$tree, terminal = TRUE)
+  expect_true(all(m$Node[!is.na(m$Node)] %in% term))
+  expect_equal(nrow(unique(m[!is.na(m$Node), c("Node", "Rule")])),
+               length(unique(stats::na.omit(m$Node))))
+  # The rules agree with the covariate values: the data split on gender.
+  expect_true(all(grepl("gender = ", stats::na.omit(m$Rule))))
+  g <- as.character(covs$gender)
+  ok <- !is.na(m$Rule)
+  expect_true(all(mapply(grepl, paste0("gender = ", g[ok]), m$Rule[ok],
+                         MoreArgs = list(fixed = TRUE))))
+  # Terminal node per row agrees with partykit's prediction.
+  nd <- predict(res$tree, newdata = covs[ok, , drop = FALSE], type = "node")
+  expect_equal(unname(nd), m$Node[ok])
+})
+
+test_that("membership rules combine splits on a numeric covariate", {
+  skip_on_cran()
+  need_tree_pkgs()
+  set.seed(3)
+  n <- 900
+  age <- sample(18:80, n, replace = TRUE)
+  theta <- stats::rnorm(n)
+  b <- matrix(0, n, 6)
+  b[age > 55, 1] <- 1.2
+  b[age <= 30, 2] <- -1.2
+  items <- as.data.frame(
+    matrix(stats::rbinom(n * 6, 1, plogis(theta - b)), n, 6)
+  )
+  res <- suppressMessages(RMdifTree(items, covariates = data.frame(age = age),
+                                    output = "list"))
+  m <- res$membership
+  rules <- unique(m$Rule)
+  skip_if(length(rules) < 3L, "the tree did not make two splits")
+  # One interval per node, no repeated conditions.
+  expect_false(any(grepl("&", rules, fixed = TRUE)))
+  expect_true(any(grepl(" < age <= ", rules, fixed = TRUE)))
+  # Each rule contains the ages of its respondents, and no other ages.
+  bounds <- function(r) {
+    lo <- if (grepl("^age <= ", r)) -Inf else
+      as.numeric(sub("^([0-9.]+) < age.*|^age > ([0-9.]+)$", "\\1\\2", r))
+    hi <- if (grepl("^age > ", r)) Inf else as.numeric(sub(".*<= ", "", r))
+    c(lo, hi)
+  }
+  for (r in rules) {
+    bd <- bounds(r)
+    expect_identical(m$Rule == r, age > bd[1] & age <= bd[2])
+  }
+  # Two nodes as dif_var in RMdifAnchor(): the others set to NA.
+  big <- names(sort(table(m$Rule), decreasing = TRUE))[1:2]
+  two <- ifelse(m$Rule %in% big, m$Rule, NA)
+  out <- suppressMessages(RMdifAnchor(items, dif_var = two,
+                                      output = "dataframe"))
+  expect_equal(nrow(out), 6L)
+})
+
+# Dichotomous data with DIF on two covariates: item 1 harder above age 55
+# in group "y" (character), item 2 harder at age 30 or younger.
+make_interaction_dif <- function(n = 1200, seed = 11L) {
+  set.seed(seed)
+  age <- sample(18:80, n, replace = TRUE)
+  grp <- sample(c("x", "y"), n, replace = TRUE)
+  theta <- stats::rnorm(n)
+  b <- matrix(0, n, 6)
+  b[age > 55 & grp == "y", 1] <- 1.5
+  b[age <= 30, 2] <- 1.5
+  items <- as.data.frame(
+    matrix(stats::rbinom(n * 6, 1, plogis(theta - b)), n, 6)
+  )
+  list(items = items, covs = data.frame(age = age, grp = grp))
+}
+
+test_that("rows with a missing item response are dropped and kept in membership", {
+  skip_on_cran()
+  need_tree_pkgs()
+  d <- make_dif_dichotomous()
+  d$items$I3[c(5, 17)] <- NA
+  d$covs$age[9] <- NA
+  expect_message(
+    res <- RMdifTree(d$items, covariates = d$covs, minsize = 50,
+                     output = "list"),
+    "2 row\\(s\\) with a missing item response dropped"
+  )
+  m <- res$membership
+  expect_equal(nrow(m), nrow(d$items))
+  expect_true(all(is.na(m$Node[c(5, 9, 17)])))
+  expect_equal(sum(is.na(m$Node)), 3L)
+  expect_equal(nrow(partykit::data_party(res$tree)), nrow(d$items) - 3L)
+})
+
+test_that("a character covariate is split on as a factor", {
+  skip_on_cran()
+  need_tree_pkgs()
+  d <- make_interaction_dif()
+  expect_type(d$covs$grp, "character")
+  df <- suppressMessages(RMdifTree(d$items, covariates = d$covs,
+                                   output = "dataframe"))
+  expect_true("grp" %in% df$Variable)
+})
+
+test_that("membership rules combine splits on different covariates", {
+  skip_on_cran()
+  need_tree_pkgs()
+  d <- make_interaction_dif()
+  d$covs$grp <- factor(d$covs$grp)
+  res <- suppressMessages(RMdifTree(d$items, covariates = d$covs,
+                                    output = "list"))
+  m <- res$membership
+  skip_if(!any(grepl("grp", m$Rule)), "the tree did not split on grp")
+  expect_true(any(grepl("age .* & grp = ", m$Rule)))
+  # Each rule, read as an R condition, selects its respondents and no
+  # others.
+  as_cond <- function(r) {
+    r <- gsub("([0-9.]+) < (\\w+) <= ", "\\2 > \\1 & \\2 <= ", r)
+    gsub("(\\w+) = (\\w+)", "\\1 == '\\2'", r)
+  }
+  for (r in unique(m$Rule)) {
+    sel <- eval(parse(text = as_cond(r)), envir = d$covs)
+    expect_identical(m$Rule == r, sel, label = r)
+  }
+})
+
+test_that("an ordered factor split is shown with level labels", {
+  skip_on_cran()
+  need_tree_pkgs()
+  set.seed(5)
+  n <- 900
+  edu <- factor(sample(c("low", "mid", "high"), n, replace = TRUE),
+                levels = c("low", "mid", "high"), ordered = TRUE)
+  theta <- stats::rnorm(n)
+  b <- matrix(0, n, 6)
+  b[edu == "high", 1] <- 1.5
+  items <- as.data.frame(
+    matrix(stats::rbinom(n * 6, 1, plogis(theta - b)), n, 6)
+  )
+  res <- suppressMessages(RMdifTree(items, covariates = data.frame(edu = edu),
+                                    output = "list"))
+  skip_if(nrow(res$table) == 0L, "the tree did not split")
+  expect_setequal(unique(res$membership$Rule), c("edu <= mid", "edu > mid"))
+  expect_identical(res$membership$Rule == "edu > mid", edu == "high")
+  expect_equal(unique(res$table$Split), "edu <= mid")
+})
+
+test_that("stability cutpoints are summarised per original cutpoint", {
+  skip_on_cran()
+  need_tree_pkgs()
+  skip_if_not_installed("stablelearner")
+  # Resample cutpoints are assigned to the nearest original cutpoint.
+  stb <- list(
+    vs = cbind(age = c(1, 1, 1), g = c(0, 0, 1)),
+    vs0 = c(age = 1, g = 0),
+    br = list(age = c(29, 56, 31, 54, 30), g = NULL),
+    br0 = list(age = list(nodeids = c(1, 3), levels = c(1, 2),
+                          breaks = c(55, 30)), g = NULL)
+  )
+  covs <- data.frame(age = 1:10, g = factor(rep(c("a", "b"), 5)))
+  out <- stabletree_summary_df(stb, covs)
+  age <- out[out$Variable == "age", ]
+  expect_equal(age$Cutpoint_orig, c(30, 55))
+  expect_equal(age$Cutpoint_mean, c(30, 55))
+  expect_equal(age$Cutpoint_sd, c(1, sqrt(2)))
+  expect_true(is.na(out$Cutpoint_orig[out$Variable == "g"]))
+  # A covariate not split on in the original tree: all cutpoints pooled.
+  stb$vs0 <- c(age = 0, g = 0)
+  stb$br0 <- list(age = NULL, g = NULL)
+  out <- stabletree_summary_df(stb, covs)
+  expect_true(is.na(out$Cutpoint_orig[out$Variable == "age"]))
+  expect_equal(out$Cutpoint_mean[out$Variable == "age"], 40)
 })

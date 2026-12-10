@@ -25,7 +25,11 @@
 #'   confidence intervals. \code{"criterion"} plots each item's location
 #'   difference and the Gini criterion of Strobl et al. (2021) when the
 #'   groups are aligned at that item. It is available with either anchor
-#'   and at any level.
+#'   and at any level. \code{"groups"} (with \code{level = "spacing"}
+#'   only) plots each group's distances between adjacent thresholds side by
+#'   side, so a difference can be read as a category that is wider or
+#'   narrower in one group, and a distance at or below 0 as disordered
+#'   thresholds in that group.
 #' @param correction Multiplicity correction: \code{"fwer"} (default,
 #'   single-step, controls the family-wise error rate), \code{"holm"},
 #'   \code{"fdr_bh"} (Benjamini-Hochberg, controls the false discovery rate)
@@ -81,9 +85,14 @@
 #'       (respondents used who skipped some items) and one \code{n_<group>}
 #'       column per group.}
 #'     \item{\code{distances}}{at spacing level, one row per pair of
-#'       adjacent thresholds with \code{Item}, \code{Distance},
-#'       \code{Difference}, \code{SE}, \code{lower} and \code{upper};
-#'       \code{NULL} at the other levels.}
+#'       adjacent thresholds with \code{Item}, \code{Distance} (e.g.
+#'       \code{"c2 - c1"}, the width of category 1 on the latent scale),
+#'       \code{Difference} (the other group minus \code{reference}),
+#'       \code{SE}, \code{lower} and \code{upper}, and each group's own
+#'       distance with its SE: \code{Reference_distance},
+#'       \code{Reference_SE}, \code{Other_distance} and \code{Other_SE}.
+#'       A group's distances need no anchor. \code{NULL} at the other
+#'       levels.}
 #'     \item{\code{criterion}}{one row per item with \code{Item},
 #'       \code{Location_diff} (the item's location difference after
 #'       linking) and \code{Gini} (the Gini criterion when the groups are
@@ -139,6 +148,18 @@
 #' equally, so the distances need no anchor and cannot show artificial DIF.
 #' A spacing difference is differential step functioning (DSF; Henninger
 #' et al., 2025). Uniform DIF does not change the spacing.
+#'
+#' \strong{Reading the spacing results.} The distance between thresholds
+#' \eqn{k} and \eqn{k + 1} is the width of the latent range in which
+#' category \eqn{k} is the most likely response. A negative difference
+#' means that category is narrower in the other group than in the
+#' reference group. The table gives one joint test per item; the distances
+#' behind it, signed and with each group's own values, are in the
+#' \code{distances} element of \code{output = "list"} and in the plots
+#' (\code{plot_type = "differences"} or \code{"groups"}). The plots show
+#' uncorrected intervals per distance and the item's flag in its panel
+#' label, since the flag comes from the joint test, not from the
+#' intervals.
 #'
 #' \strong{Correction.} \code{"fwer"} is the single-step adjustment
 #' (Hothorn et al., 2008), which takes the correlation between the tests
@@ -213,25 +234,23 @@
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("eRm", quietly = TRUE)) { # for the example data
-#'   set.seed(1)
-#'   data("pcmdat2", package = "eRm")
-#'   grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
+#' data(phq9)
+#' items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+#' gender <- phq9$gender[1:300]
 #'
-#'   # Item locations, forward anchor, single-step correction
-#'   RMdifAnchor(pcmdat2, dif_var = grp)
+#' # Item locations, forward anchor, single-step correction
+#' RMdifAnchor(items, dif_var = gender)
 #'
-#'   # Spacing of thresholds (no anchor needed)
-#'   RMdifAnchor(pcmdat2, dif_var = grp, level = "spacing")
+#' # Spacing of thresholds (no anchor needed)
+#' RMdifAnchor(items, dif_var = gender, level = "spacing")
 #'
-#'   # Thresholds, as a plot of differences
-#'   RMdifAnchor(pcmdat2, dif_var = grp, level = "threshold",
-#'               output = "ggplot")
+#' # Thresholds, as a plot of differences
+#' RMdifAnchor(items, dif_var = gender, level = "threshold",
+#'             output = "ggplot")
 #'
-#'   # Gini criterion plot (Strobl et al., 2021)
-#'   RMdifAnchor(pcmdat2, dif_var = grp, output = "ggplot",
-#'               plot_type = "criterion")
-#' }
+#' # Gini criterion plot (Strobl et al., 2021)
+#' RMdifAnchor(items, dif_var = gender, output = "ggplot",
+#'             plot_type = "criterion")
 #' }
 #'
 #' @importFrom rlang .data
@@ -242,7 +261,7 @@ RMdifAnchor <- function(
   anchor = c("forward", "gini"),
   level = c("item", "spacing", "threshold"),
   output = c("kable", "dataframe", "ggplot", "list"),
-  plot_type = c("differences", "criterion"),
+  plot_type = c("differences", "criterion", "groups"),
   correction = c("fwer", "holm", "fdr_bh", "none"),
   alpha = 0.05,
   conf = 0.95,
@@ -278,6 +297,11 @@ RMdifAnchor <- function(
       .Machine$integer.max, " and ", .Machine$integer.max, ".",
       call. = FALSE
     )
+  }
+  if (output == "ggplot" && plot_type == "groups" && level != "spacing") {
+    stop("plot_type = \"groups\" needs level = \"spacing\": only the ",
+         "distances between thresholds can be compared without an anchor.",
+         call. = FALSE)
   }
   if (output == "ggplot" && !requireNamespace("ggplot2", quietly = TRUE)) {
     stop("Package 'ggplot2' is required for output = \"ggplot\".",
@@ -401,6 +425,16 @@ RMdifAnchor <- function(
     spacing_detail$Difference <- sgn * spacing_detail$est
     spacing_detail$lower <- spacing_detail$Difference - z_crit * spacing_detail$se
     spacing_detail$upper <- spacing_detail$Difference + z_crit * spacing_detail$se
+    # Each group's own distances (anchor-free within a group).
+    gd <- lapply(ts, function(t) {
+      .dif_group_distances(unlist(t$thr_list, use.names = FALSE),
+                           t$vcov_thr, thr_item, spacing_detail$item_no)
+    })
+    ri <- match(reference, groups)
+    spacing_detail$Reference_distance <- gd[[ri]]$est
+    spacing_detail$Reference_SE <- gd[[ri]]$se
+    spacing_detail$Other_distance <- gd[[3L - ri]]$est
+    spacing_detail$Other_SE <- gd[[3L - ri]]$se
   } else {
     table_df <- data.frame(
       Item = items[res$item_no],
@@ -488,7 +522,9 @@ RMdifAnchor <- function(
     )
     for (g in groups) settings[[paste0("n_", g)]] <- info$n_per_group[[g]]
     distances <- if (level == "spacing") {
-      d <- spacing_detail[c("Item", "Distance", "Difference", "se", "lower", "upper")]
+      d <- spacing_detail[c("Item", "Distance", "Difference", "se", "lower",
+                            "upper", "Reference_distance", "Reference_SE",
+                            "Other_distance", "Other_SE")]
       names(d)[names(d) == "se"] <- "SE"
       rownames(d) <- NULL
       d
@@ -516,6 +552,10 @@ RMdifAnchor <- function(
   if (plot_type == "criterion") {
     return(render_dif_criterion_ggplot(sgn * loc, items, anchor_idx, info,
                                        n_clause))
+  }
+  if (plot_type == "groups") {
+    return(render_dif_spacing_groups_ggplot(spacing_detail, table_df, info,
+                                            n_clause, conf, other))
   }
   if (level == "spacing") {
     return(render_dif_spacing_ggplot(spacing_detail, table_df, info,
@@ -733,6 +773,56 @@ RMdifAnchor <- function(
   )
 }
 
+#' Each group's distances between adjacent thresholds
+#'
+#' @param thr One group's thresholds, unlisted in item order.
+#' @param V Their covariance matrix.
+#' @param item_no Item number of each distance, in the order of the
+#'   spacing detail (items in order, distances within an item in order).
+#' @return List with `est` and `se`, one value per distance.
+#' @keywords internal
+#' @noRd
+.dif_group_distances <- function(thr, V, thr_item, item_no) {
+  est <- se <- numeric(0)
+  for (i in unique(item_no)) {
+    idx <- which(thr_item == i)
+    for (r in seq_len(length(idx) - 1L)) {
+      a <- idx[r]
+      b <- idx[r + 1L]
+      est <- c(est, thr[b] - thr[a])
+      se <- c(se, sqrt(max(V[a, a] + V[b, b] - 2 * V[a, b], 0)))
+    }
+  }
+  list(est = est, se = se)
+}
+
+#' Panel labels for the spacing plots: the item, and its flag from the
+#' joint test
+#' @keywords internal
+#' @noRd
+.dif_spacing_strips <- function(table_df) {
+  stats::setNames(
+    ifelse(table_df$Flagged, paste0(table_df$Item, "\n(flagged)"),
+           table_df$Item),
+    table_df$Item
+  )
+}
+
+#' Caption sentence on intervals and flags in the spacing plots
+#' @keywords internal
+#' @noRd
+.dif_spacing_flag_sentence <- function(info, conf) {
+  paste0(
+    "Bars: ", round(conf * 100), "% CI per distance, not corrected for ",
+    "multiple testing. An item is flagged (panel label) by the joint Wald ",
+    "test of its distances, ", .dif_correction_phrase(info$correction,
+                                                      "spacing"),
+    ", padj < ", info$alpha, ". The flag does not come from the intervals: ",
+    "a flagged item can have intervals that include 0, and an item that is ",
+    "not flagged can have one that does not."
+  )
+}
+
 #' Sort the output table by the size of the difference
 #' @keywords internal
 #' @noRd
@@ -915,48 +1005,110 @@ render_dif_anchor_ggplot <- function(table_df, info, n_clause, conf, other) {
 }
 
 #' Plot of differences in adjacent threshold distances
+#'
+#' Points are not coloured by the flag: the flag is per item (joint test)
+#' and is shown in the panel label.
 #' @keywords internal
 #' @noRd
 render_dif_spacing_ggplot <- function(detail, table_df, info, n_clause, conf,
                                       other) {
-  mk <- .dif_marks(info$alpha, with_anchor = FALSE)
-  flagged_items <- table_df$Item[table_df$Flagged]
-  detail$Mark <- factor(
-    ifelse(detail$Item %in% flagged_items, mk$labels[2L], mk$labels[1L]),
-    levels = mk$labels
-  )
-  item_levels <- unique(table_df$Item)
-  detail$Item <- factor(detail$Item, levels = item_levels)
+  strips <- .dif_spacing_strips(table_df)
+  detail$Item <- factor(strips[detail$Item], levels = unname(strips))
   detail$Row <- factor(detail$Distance, levels = rev(unique(detail$Distance)))
   caption <- er2_caption(paste0(
     "Each point is the distance between two adjacent thresholds in '", other,
-    "' minus the same distance in '", info$reference, "'. No anchor is ",
-    "needed. Bars: ", round(conf * 100), "% CI, not corrected. Flags: joint ",
-    "Wald test per item, ", .dif_correction_phrase(info$correction, "spacing"),
-    ". ", n_clause, "."
+    "' minus the same distance in '", info$reference, "'. The distance ",
+    "between thresholds k and k+1 is the width of category k; a negative ",
+    "value means a narrower category in '", other, "'. No anchor is ",
+    "needed. ", .dif_spacing_flag_sentence(info, conf), " ", n_clause, "."
   ))
   ggplot2::ggplot(detail, ggplot2::aes(x = .data$Difference, y = .data$Row)) +
     ggplot2::geom_vline(xintercept = 0, colour = "grey40") +
     ggplot2::geom_errorbar(
-      ggplot2::aes(xmin = .data$lower, xmax = .data$upper,
-                   colour = .data$Mark, linetype = .data$Mark),
+      ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
       width = 0.25, orientation = "y"
     ) +
-    ggplot2::geom_point(ggplot2::aes(colour = .data$Mark, shape = .data$Mark),
-                        size = 2.4) +
-    ggplot2::scale_colour_manual(values = mk$colour) +
-    ggplot2::scale_shape_manual(values = mk$shape) +
-    ggplot2::scale_linetype_manual(values = mk$linetype) +
+    ggplot2::geom_point(size = 2.4) +
     ggplot2::facet_grid(Item ~ ., scales = "free_y", space = "free_y",
                         switch = "y") +
     ggplot2::labs(
       title = "DSF: differences in threshold spacing",
-      x = "Difference in distance (logits)", y = NULL,
+      x = "Difference in distance (logits)", y = NULL, caption = caption
+    ) +
+    ggplot2::theme_bw() +
+    ggplot2::theme(strip.placement = "outside",
+                   strip.text.y.left = ggplot2::element_text(angle = 0)) +
+    er2_axis_margins() +
+    er2_plot_caption()
+}
+
+#' Plot of each group's distances between adjacent thresholds
+#' @keywords internal
+#' @noRd
+render_dif_spacing_groups_ggplot <- function(detail, table_df, info,
+                                             n_clause, conf, other) {
+  z <- stats::qnorm(1 - (1 - conf) / 2)
+  strips <- .dif_spacing_strips(table_df)
+  lv <- unique(detail$Distance)
+  glab <- c(info$reference, other)
+  d <- rbind(
+    data.frame(Item = detail$Item, Distance = detail$Distance,
+               Group = glab[1L], est = detail$Reference_distance,
+               se = detail$Reference_SE, stringsAsFactors = FALSE),
+    data.frame(Item = detail$Item, Distance = detail$Distance,
+               Group = glab[2L], est = detail$Other_distance,
+               se = detail$Other_SE, stringsAsFactors = FALSE)
+  )
+  d$Item <- factor(strips[d$Item], levels = unname(strips))
+  d$Group <- factor(d$Group, levels = glab)
+  # Reference above, the other group below, within each distance.
+  d$y <- (length(lv) + 1L - match(d$Distance, lv)) +
+    ifelse(d$Group == glab[1L], 0.15, -0.15)
+  d$lower <- d$est - z * d$se
+  d$upper <- d$est + z * d$se
+  caption <- er2_caption(paste0(
+    "Each group's distance between adjacent thresholds: the width of the ",
+    "latent range in which category k is the most likely response (c(k+1) ",
+    "- c(k)). At or below 0 (dashed line) the category is never the most ",
+    "likely response in that group (disordered thresholds). Each group's ",
+    "distances need no anchor. ", .dif_spacing_flag_sentence(info, conf),
+    " ", n_clause, "."
+  ))
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$y,
+                                  colour = .data$Group,
+                                  shape = .data$Group,
+                                  linetype = .data$Group)) +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey40",
+                        linetype = "dashed") +
+    ggplot2::geom_errorbar(
+      ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+      width = 0.2, orientation = "y"
+    ) +
+    ggplot2::geom_point(size = 2.4) +
+    ggplot2::scale_y_continuous(
+      breaks = seq_along(lv), labels = rev(lv),
+      expand = ggplot2::expansion(add = 0.4)
+    ) +
+    ggplot2::scale_colour_manual(
+      values = stats::setNames(c("#0072B2", "#D55E00"), glab)
+    ) +
+    ggplot2::scale_shape_manual(values = stats::setNames(c(16, 17), glab)) +
+    ggplot2::scale_linetype_manual(
+      values = stats::setNames(c("solid", "longdash"), glab)
+    ) +
+    # Free y per item, so an item with fewer thresholds shows only its own
+    # distances (as in render_dif_spacing_ggplot()).
+    ggplot2::facet_grid(Item ~ ., scales = "free_y", space = "free_y",
+                        switch = "y") +
+    ggplot2::labs(
+      title = "Threshold distances by group",
+      x = "Distance between adjacent thresholds (logits)", y = NULL,
       colour = NULL, shape = NULL, linetype = NULL, caption = caption
     ) +
     ggplot2::theme_bw() +
     ggplot2::theme(legend.position = "bottom", strip.placement = "outside",
-                   strip.text.y.left = ggplot2::element_text(angle = 0)) +
+                   strip.text.y.left = ggplot2::element_text(angle = 0),
+                   panel.grid.minor.y = ggplot2::element_blank()) +
     er2_axis_margins() +
     er2_plot_caption()
 }

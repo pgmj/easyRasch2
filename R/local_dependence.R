@@ -96,9 +96,11 @@
 #' `(1 + #{Q3* >= Q3}) / (B + 1)` for B simulated datasets, and
 #' `correction` adjusts across the \eqn{k(k-1)/2} pairs (Westfall-Young
 #' step-down, Ferreira, 2024, or FDR). As for item fit, the family-wise
-#' error rate is controlled at any number of iterations, but decisions
-#' depend on the seed. Below 400 iterations a message says so once per
-#' session, and between 400 and 1000 the caption notes it. A false
+#' error rate is controlled at any number of iterations, but a flag whose
+#' corrected p-value is close to the alpha level can change with the seed
+#' (see [easyRasch2-reproducibility]). Below 400 iterations a message says
+#' so once per session for each correction, and between 400 and 1000 the
+#' caption notes it. A false
 #' discovery rate correction needs far more iterations than the
 #' family-wise one, since a bootstrap p-value cannot fall below
 #' `1/(B + 1)` and Benjamini-Hochberg compares the smallest with
@@ -254,8 +256,9 @@ RMlocdepQ3 <- function(
         call. = FALSE
       )
     }
-    # Below 400 decisions depend on the seed enough to say so on the
-    # console. Between 400 and 1000 the table caption reports it instead.
+    # Below 400 the range of p-values around alpha in which a flag can change
+    # with the seed is wide enough to say so on the console. Between 400 and
+    # 1000 the table caption reports it instead.
     if (
       !is.null(cutoff_full$actual_iterations) &&
         cutoff_full$actual_iterations < 400L
@@ -264,8 +267,9 @@ RMlocdepQ3 <- function(
         cutoff_full$actual_iterations,
         cutoff_full$requested_iterations,
         fn = "RMlocdepQ3Cutoff()",
-        id = "easyRasch2_low_iterations_locdep",
-        correction = correction
+        id = "easyRasch2_low_iterations_locdep_q3",
+        correction = correction,
+        unit = "item pairs"
       )
     }
     if (!is.null(n_pairs_total)) {
@@ -743,7 +747,7 @@ RMlocdepQ3 <- function(
       alpha,
       ". The interval is shown as description and is not the decision rule, ",
       "so a pair below the lower bound is not flagged.",
-      .iteration_note(n_iter, correction),
+      .iteration_note(n_iter, correction, unit = "item pairs"),
       .attrition_clause(n_iter, cutoff_full$requested_iterations)
     )
     col.names <- c(

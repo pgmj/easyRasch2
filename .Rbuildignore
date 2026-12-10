@@ -17,6 +17,7 @@
 ^CONTRIBUTING\.md$
 ^vignettes/precompile\.R$
 ^vignettes/easyRasch2\.Rmd\.orig$
+^vignettes/dif\.Rmd\.orig$
 ^dev$
 ^paper$
 ^tests/testthat/testthat-problems\.rds$

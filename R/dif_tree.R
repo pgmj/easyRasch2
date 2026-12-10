@@ -74,8 +74,10 @@
 #'   `covariates`.
 #' @param covariates A data.frame with `nrow(data)` rows and at least one
 #'   column of DIF covariates. Columns can be numeric (continuous), factor,
-#'   ordered factor or logical. Rows with a missing covariate are dropped
-#'   with a message, and at least 30 rows must remain.
+#'   ordered factor or logical. Character columns are used as factors.
+#'   Rows with a missing covariate or a missing item response are dropped
+#'   with a message (psychotree fits the tree to complete responses), and
+#'   at least 30 rows must remain.
 #' @param model One of `"auto"` (default), `"PCM"` or `"RM"`. `"auto"`
 #'   picks the Rasch model when every item is dichotomous and the partial
 #'   credit model otherwise.
@@ -143,14 +145,22 @@
 #'     `c("RMdifTree", ...)` and the effect sizes in
 #'     `tree$info$effectsize`.}
 #'   \item{`"plot"`}{The partykit tree plotted, with item names on the
-#'     x-axis of the terminal nodes (`tp_args = list(names = TRUE)`).}
+#'     x-axis of the terminal nodes.}
 #'   \item{`"list"`}{Both views from one fit and the analysis details:
 #'     `table` (the `"dataframe"` result), `tree` (the `"tree"` result),
 #'     `model` (`"RM"` or `"PCM"`), `effect_size` (`"MH"` or `"pgamma"`),
 #'     `stability` (the stability summary as a data.frame, `NULL` unless
 #'     `stability = TRUE`) and `rescaled_terminal_items` (a data.frame of
 #'     `NodeID` and `Item` for items that psychotree rescaled within a
-#'     terminal node, see `on_rescale`, `NULL` if none).}
+#'     terminal node, see `on_rescale`, `NULL` if none) and `membership`
+#'     (a data.frame with one row per row of `data`: `Row`, `Node`, the
+#'     terminal node the respondent ends in, and `Rule`, the splits that
+#'     lead to it, e.g. `"age > 49 & age <= 62"` or, after splits on two
+#'     covariates, `"age <= 30 & site = A"`; both `NA` for rows dropped for
+#'     a missing covariate or item response). `membership$Node` or
+#'     `membership$Rule` can be passed as `dif_var` to [RMdifAnchor()] or
+#'     [RMdifImpact()] to follow up a split, after setting the nodes not
+#'     compared to `NA` when the tree has more than two terminal nodes.}
 #' }
 #'
 #' The `"dataframe"`, `"kable"` and `"tree"` results also carry these
@@ -196,7 +206,9 @@
 #' \strong{Stability.} With `stability = TRUE`, the same tree is fitted to
 #' `stability_B` resamples of the data. For each covariate, the result
 #' gives the share of resamples in which it was selected for a split, and
-#' for continuous covariates the distribution of the cutpoints. Stability
+#' for continuous covariates the mean and SD of the resample cutpoints,
+#' one row per cutpoint of the original tree (each resample cutpoint is
+#' assigned to the nearest original cutpoint). Stability
 #' is separate from the effect sizes. A stable split with a negligible
 #' effect is still negligible, and a large effect on an unstable split
 #' needs care. It takes about `stability_B` times as long as one fit.
@@ -413,7 +425,81 @@ RMdifTree <- function(
   if (ncol(covariates) < 1L) {
     stop("`covariates` must contain at least one column.", call. = FALSE)
   }
-  validate_covariates(covariates, min_n_per_level = min_n_per_level)
+  # Character and logical covariates come back as factors, which partykit
+  # needs to split on them.
+  covariates <- validate_covariates(covariates, min_n_per_level = min_n_per_level)
+
+  # ---------------------------------------------------------------------
+  # Validate effect-size args
+  # ---------------------------------------------------------------------
+  if (
+    !is.numeric(thresholds) ||
+      length(thresholds) != 2L ||
+      any(!is.finite(thresholds)) ||
+      thresholds[1L] >= thresholds[2L] ||
+      thresholds[1L] <= 0
+  ) {
+    stop(
+      "`thresholds` must be a length-2 numeric vector with ",
+      "0 < thresholds[1] < thresholds[2].",
+      call. = FALSE
+    )
+  }
+  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
+    stop("`alpha` must be a single numeric in (0, 1).", call. = FALSE)
+  }
+  if (
+    !is.numeric(stability_B) || length(stability_B) != 1L || stability_B < 1
+  ) {
+    stop("`stability_B` must be a positive integer.", call. = FALSE)
+  }
+  stability_B <- as.integer(stability_B)
+
+  # ---------------------------------------------------------------------
+  # Build the combined data.frame in the form psychotree expects:
+  # one column called `.items` of class matrix on the LHS, covariates on
+  # the RHS. Drop rows where any covariate is NA.
+  # ---------------------------------------------------------------------
+  # psychotree fits the tree to rows with complete item responses (the
+  # model frame drops the others), so those rows are dropped here too and
+  # the effect sizes use the same respondents as the tree.
+  na_cov <- !stats::complete.cases(covariates)
+  na_items <- !stats::complete.cases(data)
+  n_input <- nrow(data)
+  row_used <- which(!na_cov & !na_items)
+  if (any(na_cov)) {
+    message(sum(na_cov), " row(s) with NA in `covariates` dropped.")
+  }
+  if (any(na_items & !na_cov)) {
+    message(
+      sum(na_items & !na_cov), " row(s) with a missing item response ",
+      "dropped (the tree is fitted to complete responses)."
+    )
+  }
+  if (length(row_used) < n_input) {
+    data <- data[row_used, , drop = FALSE]
+    covariates <- covariates[row_used, , drop = FALSE]
+  }
+  if (nrow(data) < 30L) {
+    stop(
+      "Need at least 30 complete cases after NA handling. Got ",
+      nrow(data),
+      ".",
+      call. = FALSE
+    )
+  }
+
+  # The covariate checks and the RM/PCM choice apply to the rows the tree
+  # is fitted to, so they are repeated on those rows (a level can fall
+  # below `min_n_per_level`, or a polytomous response can be dropped).
+  if (length(row_used) < n_input) {
+    covariates[] <- lapply(covariates, function(x) {
+      if (is.factor(x)) droplevels(x) else x
+    })
+    covariates <- validate_covariates(
+      covariates, min_n_per_level = min_n_per_level
+    )
+  }
 
   # ---------------------------------------------------------------------
   # Resolve model and effect_size
@@ -446,57 +532,13 @@ RMdifTree <- function(
     effect_size
   }
 
-  # ---------------------------------------------------------------------
-  # Validate effect-size args
-  # ---------------------------------------------------------------------
-  if (
-    !is.numeric(thresholds) ||
-      length(thresholds) != 2L ||
-      any(!is.finite(thresholds)) ||
-      thresholds[1L] >= thresholds[2L] ||
-      thresholds[1L] <= 0
-  ) {
-    stop(
-      "`thresholds` must be a length-2 numeric vector with ",
-      "0 < thresholds[1] < thresholds[2].",
-      call. = FALSE
-    )
-  }
-  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
-    stop("`alpha` must be a single numeric in (0, 1).", call. = FALSE)
-  }
-  if (
-    !is.numeric(stability_B) || length(stability_B) != 1L || stability_B < 1
-  ) {
-    stop("`stability_B` must be a positive integer.", call. = FALSE)
-  }
-  stability_B <- as.integer(stability_B)
-
-  # ---------------------------------------------------------------------
-  # Build the combined data.frame in the form psychotree expects:
-  # one column called `.items` of class matrix on the LHS, covariates on
-  # the RHS. Drop rows where any covariate is NA (psychotree handles
-  # item NAs itself).
-  # ---------------------------------------------------------------------
-  na_cov <- !stats::complete.cases(covariates)
-  if (any(na_cov)) {
-    message(sum(na_cov), " row(s) with NA in `covariates` dropped.")
-    data <- data[!na_cov, , drop = FALSE]
-    covariates <- covariates[!na_cov, , drop = FALSE]
-  }
-  if (nrow(data) < 30L) {
-    stop(
-      "Need at least 30 complete cases after NA handling. Got ",
-      nrow(data),
-      ".",
-      call. = FALSE
-    )
-  }
-
   items_mat <- as.matrix(data)
   storage.mode(items_mat) <- "integer"
   combined <- covariates
   combined$.items <- items_mat
+  # Row names are the rows of `data` as passed, so each respondent's
+  # terminal node can be mapped back (membership in the list output).
+  rownames(combined) <- as.character(row_used)
 
   # Backtick-protect the covariate names so they are matched as literal
   # column names in `combined`. Without this, a non-syntactic name (e.g.
@@ -571,7 +613,10 @@ RMdifTree <- function(
     to_prune <- vapply(
       effect_info$nodes,
       function(nd) {
-        all(nd$Class == "A", na.rm = TRUE)
+        # A split whose items are all unclassified (NA) is not known to be
+        # negligible, so it is kept.
+        cls <- nd$Class[!is.na(nd$Class)]
+        length(cls) > 0L && all(cls == "A")
       },
       logical(1L)
     )
@@ -621,20 +666,15 @@ RMdifTree <- function(
   #      invert a rank-deficient score covariance (printed via try()
   #      inside partykit::mob; non-fatal, the affected split is skipped).
   #
-  # We muffle the warnings via withCallingHandlers and (when safe) capture
-  # stderr via sink() to swallow the printed try() error text. After the
-  # call returns we emit a single summary message so the user knows what
-  # happened during the resample fits.
+  # We muffle the warnings via withCallingHandlers and capture the printed
+  # try() error text by pointing option `try.outFile` (where try() prints)
+  # to a temporary file. After the call returns we emit a single summary
+  # message so the user knows what happened during the resample fits.
   #
-  # Caveat on the message sink: R allows only one message-stream sink at a
-  # time and offers no way to save and restore a pre-existing one. Some
-  # front-ends (notably RStudio) redirect the console's stderr at startup,
-  # so unconditionally calling sink(type = "message") here -- and resetting
-  # it with sink(NULL) afterwards -- would clobber that front-end sink and
-  # silence all subsequent console output (the symptom: RMdifTree() returns
-  # but prints nothing). We therefore only redirect when the message stream
-  # is still at its default (connection 2); otherwise we skip the capture
-  # (and the resample-error count) and let any rare try() text show.
+  # The option, not a sink on the message stream: knitr (evaluate) sets
+  # `try.outFile` to its own connection, so a sink would not catch the text
+  # in a rendered document, and a message sink can clobber a front-end's
+  # own (RStudio redirects stderr at startup).
   stability_result <- NULL
   if (stability) {
     sampler <- if (stability_sampler == "subsampling") {
@@ -646,14 +686,9 @@ RMdifTree <- function(
     n_min_zero <- 0L
     n_null_cat <- 0L
 
-    capture_stderr <- sink.number(type = "message") == 2L
-    err_file <- NULL
-    err_con <- NULL
-    if (capture_stderr) {
-      err_file <- tempfile(fileext = ".log")
-      err_con <- file(err_file, open = "wt")
-      sink(err_con, type = "message")
-    }
+    err_file <- tempfile(fileext = ".log")
+    err_con <- file(err_file, open = "wt")
+    old_try <- options(try.outFile = err_con)
 
     stability_result <- tryCatch(
       withCallingHandlers(
@@ -670,22 +705,17 @@ RMdifTree <- function(
         }
       ),
       finally = {
-        if (capture_stderr) {
-          sink(NULL, type = "message")
-          close(err_con)
-        }
+        options(old_try)
+        close(err_con)
       }
     )
 
-    n_resample_errors <- 0L
-    if (capture_stderr) {
-      err_lines <- tryCatch(
-        readLines(err_file, warn = FALSE),
-        error = function(e) character()
-      )
-      unlink(err_file)
-      n_resample_errors <- sum(grepl("^Error", err_lines))
-    }
+    err_lines <- tryCatch(
+      readLines(err_file, warn = FALSE),
+      error = function(e) character()
+    )
+    unlink(err_file)
+    n_resample_errors <- sum(grepl("^Error", err_lines))
 
     # Single user-facing summary, only if anything noteworthy happened.
     summary_parts <- character()
@@ -781,17 +811,23 @@ RMdifTree <- function(
         stability = stab_df,
         rescaled_terminal_items = if (rescale_info$n_terminal_cells > 0L) {
           rescale_info$per_terminal
-        }
+        },
+        membership = .dif_tree_membership(tree, n_input, row_used)
       ))
     }
     return(tree)
   }
   if (output == "plot") {
-    # Show item names (rather than 1..I numeric indices) on the
-    # terminal-node x-axis. Users wanting full control can use
-    # `output = "tree"` and call `plot()` themselves with custom
-    # `tp_args`.
-    return(graphics::plot(tree, tp_args = list(names = TRUE)))
+    # Show the item names on the terminal-node x-axis. `names = TRUE`
+    # would take them from the internal response matrix (`.items`) and
+    # give ".tm1", ".tm2", ..., so pass the names themselves. Users
+    # wanting full control can use `output = "tree"` and call `plot()`
+    # themselves with custom `tp_args`.
+    plot_names <- colnames(items_mat)
+    if (is.null(plot_names)) {
+      plot_names <- paste0("V", seq_len(ncol(items_mat)))
+    }
+    return(graphics::plot(tree, tp_args = list(names = plot_names)))
   }
   if (output == "dataframe") {
     return(df)
@@ -954,7 +990,7 @@ validate_covariates <- function(covariates, min_n_per_level) {
       )
     }
   }
-  invisible(TRUE)
+  covariates
 }
 
 #' Compute effect sizes for every inner (split) node of a tree
@@ -1220,6 +1256,100 @@ find_node_by_id <- function(node, id) {
   NULL
 }
 
+#' Terminal node and rule of each respondent
+#'
+#' @param n_input Rows of `data` as passed by the user.
+#' @param row_used Those rows (indices) that entered the tree; the row
+#'   names of the fitted data.
+#' @return data.frame with `Row`, `Node` and `Rule`, one row per input row.
+#' @keywords internal
+#' @noRd
+.dif_tree_membership <- function(tree, n_input, row_used) {
+  rules <- .dif_tree_rules(tree)
+  dp <- partykit::data_party(tree)
+  node <- rep(NA_integer_, n_input)
+  # The row names of the fitted data are the rows of `data` as passed.
+  rows <- suppressWarnings(as.integer(rownames(dp)))
+  if (anyNA(rows) || !all(rows %in% row_used)) {
+    stop("Internal error: the rows of the fitted tree could not be ",
+         "matched to `data`.", call. = FALSE)
+  }
+  node[rows] <- as.integer(dp[["(fitted)"]])
+  data.frame(
+    Row = seq_len(n_input),
+    Node = node,
+    Rule = unname(rules[as.character(node)]),
+    stringsAsFactors = FALSE
+  )
+}
+
+#' The splits leading to each terminal node, as text
+#'
+#' Conditions on the same variable are combined: a numeric covariate gives
+#' one interval (`"30 < age <= 54"`), a factor the levels of the last split
+#' on it, which are a subset of those before.
+#' @return Named character vector, names are terminal node ids. A tree
+#'   without splits gives `"all"` for its single node.
+#' @keywords internal
+#' @noRd
+.dif_tree_rules <- function(tree) {
+  dat <- partykit::data_party(tree)
+  out <- character()
+  fmt <- function(path) {
+    if (!length(path)) return("all")
+    parts <- vapply(names(path), function(v) {
+      cnd <- path[[v]]
+      if (!is.null(cnd$levels)) {
+        l <- cnd$levels
+        return(paste0(v, " = ", if (length(l) == 1L) l else
+          paste0("{", paste(l, collapse = ", "), "}")))
+      }
+      # An ordered factor is split at a level code, shown as its label.
+      lab <- if (is.ordered(dat[[v]])) {
+        function(b) levels(dat[[v]])[b]
+      } else {
+        function(b) signif(b, 4)
+      }
+      lo <- cnd$lo
+      hi <- cnd$hi
+      if (is.finite(lo) && is.finite(hi)) {
+        paste0(lab(lo), " < ", v, " <= ", lab(hi))
+      } else if (is.finite(hi)) {
+        paste0(v, " <= ", lab(hi))
+      } else {
+        paste0(v, " > ", lab(lo))
+      }
+    }, character(1L))
+    paste(parts, collapse = " & ")
+  }
+  walk <- function(nd, path) {
+    kids <- partykit::kids_node(nd)
+    if (is.null(kids)) {
+      out[as.character(partykit::id_node(nd))] <<- fmt(path)
+      return(invisible(NULL))
+    }
+    sp <- partykit::split_node(nd)
+    v <- names(dat)[sp$varid]
+    for (k in seq_along(kids)) {
+      pk <- path
+      if (!is.null(sp$breaks)) {
+        cnd <- if (is.null(pk[[v]])) list(lo = -Inf, hi = Inf) else pk[[v]]
+        # Binary split at breaks[1]: kid 1 is <=, kid 2 is >.
+        if (k == 1L) cnd$hi <- min(cnd$hi, sp$breaks[1L]) else
+          cnd$lo <- max(cnd$lo, sp$breaks[1L])
+        pk[[v]] <- cnd
+      } else {
+        levs <- levels(dat[[sp$varid]])
+        pk[[v]] <- list(levels = levs[!is.na(sp$index) & sp$index == k])
+      }
+      walk(kids[[k]], pk)
+    }
+    invisible(NULL)
+  }
+  walk(partykit::node_party(tree), list())
+  out
+}
+
 #' Describe a split (variable name + cutpoint or level set)
 #'
 #' @keywords internal
@@ -1245,7 +1375,9 @@ describe_split <- function(tree, node_id) {
   idx <- sp$index
 
   if (!is.null(bp)) {
-    cut_str <- signif(bp, 4)
+    var_col <- partykit::data_party(tree)[[varid]]
+    # An ordered factor is split at a level code, shown as its label.
+    cut_str <- if (is.ordered(var_col)) levels(var_col)[bp] else signif(bp, 4)
     return(list(
       variable = varname,
       direction = paste0("<= ", cut_str),
@@ -1262,8 +1394,10 @@ describe_split <- function(tree, node_id) {
         split = paste0(varname, ": split")
       ))
     }
-    left <- levs[idx == 1L]
-    right <- levs[idx == 2L]
+    # partykit sets the index to NA for levels absent from the node (a
+    # second split on the same factor), so those are left out.
+    left <- levs[!is.na(idx) & idx == 1L]
+    right <- levs[!is.na(idx) & idx == 2L]
     left_str <- if (length(left) == 1L) {
       left
     } else {
@@ -1307,6 +1441,9 @@ one_split_mh <- function(items, group, sums, purification, alpha) {
       repeat {
         iters <- iters + 1L
         pur <- purify_mh_step(dat, grp, delta)
+        if (is.null(pur)) {
+          break
+        }
         delta <- pur$delta
         delta_sd <- pur$delta_sd
         new_dif <- which(abs(delta) >= 1)
@@ -1342,8 +1479,10 @@ purify_mh_step <- function(dat, group, delta) {
   no_dif <- which(abs(delta) < 1)
   dif_set <- which(abs(delta) >= 1)
 
+  # Fewer than two items left to match on: no purification step is
+  # possible, so the caller keeps the current estimates (as for pgamma).
   if (length(no_dif) < 2L) {
-    return(list(delta = delta, delta_sd = rep(NA_real_, length(delta))))
+    return(NULL)
   }
 
   base_match <- rowSums(dat[, no_dif, drop = FALSE], na.rm = TRUE)
@@ -1775,7 +1914,11 @@ build_es_caption <- function(
     .n_caption(
       n_persons,
       n_total,
-      if (n_persons < n_total) "complete DIF covariates" else character()
+      if (n_persons < n_total) {
+        "complete covariates and item responses"
+      } else {
+        character()
+      }
     ),
     ". Effect size: ",
     es_name,
@@ -1817,6 +1960,7 @@ stabletree_summary_df <- function(stb, covariates) {
       Type = character(),
       Selected_orig = logical(),
       Selection_freq_pct = numeric(),
+      Cutpoint_orig = numeric(),
       Cutpoint_mean = numeric(),
       Cutpoint_sd = numeric(),
       stringsAsFactors = FALSE
@@ -1831,48 +1975,54 @@ stabletree_summary_df <- function(stb, covariates) {
   freq <- colMeans(vsel > 0)
   vs0 <- if (!is.null(stb$vs0)) stb$vs0[vars] > 0 else rep(NA, length(vars))
 
-  # Per-variable cutpoint summary across resamples (numeric covariates only;
-  # for factors the "cutpoint" is a level-index pair that does not have a
-  # meaningful mean/SD interpretation, so we report NA).
-  cp_mean <- rep(NA_real_, length(vars))
-  cp_sd <- rep(NA_real_, length(vars))
+  # Cutpoints across resamples (numeric covariates only; a factor split is
+  # a set of levels, without a mean or SD). stablelearner stores every
+  # resample's cutpoints on a covariate in one vector, so when the original
+  # tree splits on the covariate more than once, each resample cutpoint is
+  # assigned to the nearest original cutpoint and summarised per original
+  # cutpoint, one row each. Pooling them would give a mean between the
+  # cutpoints that describes none of them.
+  cut_rows <- list()
   br_list <- stb$br
-  if (!is.null(br_list)) {
-    for (i in seq_along(vars)) {
-      v <- vars[i]
-      if (!is.numeric(covariates[[v]]) || is.factor(covariates[[v]])) {
-        next
-      }
-      brks <- br_list[[v]]
-      if (is.null(brks) || length(brks) == 0L) {
-        next
-      }
-      if (is.list(brks)) {
-        all_breaks <- unlist(
-          lapply(brks, function(rec) {
-            if (
-              is.list(rec) && !is.null(rec$breaks) && is.numeric(rec$breaks)
-            ) {
-              as.numeric(rec$breaks)
-            } else if (is.numeric(rec)) {
-              as.numeric(rec)
-            } else {
-              numeric(0)
-            }
-          }),
-          use.names = FALSE
-        )
-      } else if (is.numeric(brks)) {
-        all_breaks <- as.numeric(brks)
-      } else {
-        all_breaks <- numeric(0)
-      }
-      all_breaks <- all_breaks[is.finite(all_breaks)]
-      if (length(all_breaks) > 0L) {
-        cp_mean[i] <- mean(all_breaks)
-      }
-      if (length(all_breaks) >= 2L) cp_sd[i] <- stats::sd(all_breaks)
+  for (i in seq_along(vars)) {
+    v <- vars[i]
+    brks <- if (is.null(br_list)) NULL else .stab_breaks(br_list[[v]])
+    orig <- if (is.null(stb$br0[[v]])) NULL else .stab_breaks(stb$br0[[v]])
+    if (!is.numeric(covariates[[v]]) || is.factor(covariates[[v]])) {
+      cut_rows[[i]] <- data.frame(
+        Cutpoint_orig = NA_real_, Cutpoint_mean = NA_real_,
+        Cutpoint_sd = NA_real_
+      )
+      next
     }
+    orig <- sort(unique(orig))
+    # No resample split on this covariate: the original cutpoints are
+    # still reported, with no resample mean or SD.
+    if (!length(brks)) {
+      cut_rows[[i]] <- data.frame(
+        Cutpoint_orig = if (length(orig)) orig else NA_real_,
+        Cutpoint_mean = NA_real_, Cutpoint_sd = NA_real_
+      )
+      next
+    }
+    if (!length(orig)) {
+      grp <- rep(NA_real_, length(brks))
+      orig <- NA_real_
+    } else {
+      grp <- orig[vapply(brks, function(x) which.min(abs(orig - x)),
+                         integer(1L))]
+    }
+    cut_rows[[i]] <- data.frame(
+      Cutpoint_orig = orig,
+      Cutpoint_mean = vapply(orig, function(o) {
+        x <- if (is.na(o)) brks else brks[grp == o]
+        if (length(x)) mean(x) else NA_real_
+      }, numeric(1L)),
+      Cutpoint_sd = vapply(orig, function(o) {
+        x <- if (is.na(o)) brks else brks[grp == o]
+        if (length(x) >= 2L) stats::sd(x) else NA_real_
+      }, numeric(1L))
+    )
   }
 
   type_of <- function(v) {
@@ -1890,18 +2040,24 @@ stabletree_summary_df <- function(stb, covariates) {
     }
   }
 
+  n_rows <- vapply(cut_rows, nrow, integer(1L))
   out <- data.frame(
-    Variable = vars,
-    Type = vapply(vars, type_of, character(1L)),
-    Selected_orig = unname(vs0),
-    Selection_freq_pct = unname(freq) * 100,
-    Cutpoint_mean = cp_mean,
-    Cutpoint_sd = cp_sd,
+    Variable = rep(vars, n_rows),
+    Type = rep(vapply(vars, type_of, character(1L)), n_rows),
+    Selected_orig = rep(unname(vs0), n_rows),
+    Selection_freq_pct = rep(unname(freq) * 100, n_rows),
+    do.call(rbind, cut_rows),
     stringsAsFactors = FALSE,
     row.names = NULL
   )
-  # Sort: selected-in-original first, then by frequency descending
-  out <- out[order(!out$Selected_orig, -out$Selection_freq_pct), , drop = FALSE]
+  # Sort: selected-in-original first, then by frequency descending, then
+  # by cutpoint within a covariate
+  out <- out[
+    order(!out$Selected_orig, -out$Selection_freq_pct, out$Variable,
+          out$Cutpoint_orig),
+    ,
+    drop = FALSE
+  ]
   rownames(out) <- NULL
 
   attr(out, "B") <- nrow(vsel)
@@ -1918,11 +2074,36 @@ stabletree_summary_df <- function(stb, covariates) {
     "). ",
     "Selection_freq_pct: percent of resamples in which the covariate was ",
     "selected at any split. Selected_orig: TRUE if selected in the original tree. ",
-    "Cutpoint_mean / Cutpoint_sd: mean and SD of the chosen cutpoint across ",
-    "resamples (numeric covariates only)."
+    "Cutpoint_orig: a cutpoint of the original tree, one row each. ",
+    "Cutpoint_mean / Cutpoint_sd: mean and SD of the resample cutpoints ",
+    "nearest to it (numeric covariates only; all resample cutpoints if the ",
+    "original tree does not split on the covariate)."
   )
 
   out
+}
+
+#' Numeric cutpoints from a stablelearner breaks record
+#'
+#' `stb$br[[v]]` is a numeric vector of all resample cutpoints, and
+#' `stb$br0[[v]]` a list with `breaks`; older records can be a list of
+#' either.
+#' @keywords internal
+#' @noRd
+.stab_breaks <- function(brks) {
+  if (is.null(brks) || !length(brks)) return(numeric(0))
+  if (is.list(brks) && !is.null(brks$breaks)) {
+    x <- brks$breaks
+  } else if (is.list(brks)) {
+    x <- unlist(lapply(brks, function(rec) {
+      if (is.list(rec) && is.numeric(rec$breaks)) rec$breaks
+      else if (is.numeric(rec)) rec else numeric(0)
+    }), use.names = FALSE)
+  } else {
+    x <- brks
+  }
+  x <- suppressWarnings(as.numeric(x))
+  x[is.finite(x)]
 }
 
 #' Render the stability summary as a kable
@@ -1935,7 +2116,8 @@ stabletree_summary_kable <- function(stab_df) {
   }
   # Display rounding (the dataframe / attribute output stays unrounded)
   stab_df <- .round_display(stab_df, c(
-    Selection_freq_pct = 1, Cutpoint_mean = 4, Cutpoint_sd = 4
+    Selection_freq_pct = 1, Cutpoint_orig = 4, Cutpoint_mean = 4,
+    Cutpoint_sd = 4
   ))
   cap <- attr(stab_df, "caption")
   knitr::kable(stab_df, format = "pipe", row.names = FALSE, caption = cap)

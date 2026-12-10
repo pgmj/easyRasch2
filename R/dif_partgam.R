@@ -6,6 +6,11 @@
 #' [RMdifGammaCutoff()], it tests each item against simulations without
 #' DIF, by default with a bootstrap p-value corrected across items.
 #'
+#' The total score has no anchor, so DIF in some items shifts the
+#' coefficients of the others, and a flagged item need not have DIF of its
+#' own (see Real and artificial DIF). Use it to screen for DIF, and
+#' [RMdifAnchor()] to test which items differ and by how much.
+#'
 #' @param data A data.frame or matrix of item responses, items scored from
 #'   0. Only complete cases (in `data` and `dif_var`) are used, so at least
 #'   one is needed.
@@ -49,7 +54,9 @@
 #' @details
 #' \strong{Statistic.} The partial gamma (Bjorner et al., 1998) measures the
 #' association between the item response and an external grouping variable
-#' given the total score. Values near 0 indicate no DIF. Bjorner et al.
+#' given the total score. Values near 0 indicate no association with the
+#' group at a given total score, which is not the same as no DIF (see Real
+#' and artificial DIF). Bjorner et al.
 #' (1998) also proposed classes of DIF size, which [RMdifTree()] uses.
 #' They are conventions, not values calibrated to the sample and items at
 #' hand, and this function does not use them. The \pkg{iarm} package must
@@ -75,8 +82,9 @@
 #' uses the Westfall-Young step-down, which uses the dependence between
 #' the items (Westfall & Young, 1993, Ferreira, 2024). It controls the
 #' family-wise error rate at any number of iterations in
-#' [RMdifGammaCutoff()], but below 400 decisions depend on the seed and a
-#' message says so. Unlike the asymptotic p-values, these are calibrated
+#' [RMdifGammaCutoff()]. Below 400 iterations a flag whose corrected
+#' p-value is close to the alpha level may change with the seed (see
+#' [easyRasch2-reproducibility]), and a message says so. Unlike the asymptotic p-values, these are calibrated
 #' against simulations from the Rasch model. They depend on the model and
 #' the sample size, and are reported with the simulated interval, not
 #' instead of it. The observed partial gamma they test is computed by the
@@ -84,15 +92,32 @@
 #' `iarm::partgam_DIF()` exactly.
 #'
 #' \strong{Real and artificial DIF.} Partial gamma conditions on the total
-#' score, which includes every item. Real DIF in one item then induces
-#' artificial DIF in the other items, in the opposite direction, since at a
-#' given total score the item scores must add up to that score (Hagquist &
-#' Andrich, 2017). An item can therefore be flagged only because another
-#' item has DIF. The simulations in [RMdifGammaCutoff()] do not guard
-#' against this, since they have no DIF in any item. Resolve DIF items one
-#' at a time, starting with the largest, and repeat the analysis before
-#' deciding on the next (Hagquist & Andrich, 2017). [RMdifAnchor()] avoids
-#' the problem by linking the groups through anchor items.
+#' score, which includes every item, the items with DIF among them. Real
+#' DIF in one item then induces artificial DIF in the other items, in the
+#' opposite direction, since at a given total score the item scores must
+#' add up to that score (Hagquist & Andrich, 2017). Three consequences
+#' follow:
+#' * An item without DIF can be flagged only because another item has
+#'   DIF.
+#' * An item with DIF can have its size understated, or be missed, when
+#'   other items have DIF in the same direction. If every item had the
+#'   same DIF, the coefficients would all be near 0, since the difference
+#'   would be absorbed by the total score.
+#' * The correction across items does not prevent the first. For each
+#'   item the test's null hypothesis is that the item is independent of
+#'   the group given the total score, and when other items have DIF that
+#'   hypothesis is false for items without DIF too. The simulations in
+#'   [RMdifGammaCutoff()] have no DIF in any item, so a flag shows that the
+#'   data differ from no DIF anywhere, not that the flagged item has DIF of
+#'   its own.
+#'
+#' Test the flagged items with [RMdifAnchor()], which links the groups
+#' through anchor items and gives each item's DIF in logits. With partial
+#' gamma alone, resolve DIF items one at a time, starting with the
+#' largest, and repeat the analysis before deciding on the next (Hagquist
+#' & Andrich, 2017). [RMdifTree()] reduces the problem with iterative
+#' purification, which leaves items classified as DIF out of the total
+#' score.
 #'
 #' @inheritSection RMitemInfit Multiple comparisons
 #'
@@ -263,8 +288,9 @@ RMdifGamma <- function(
         call. = FALSE
       )
     }
-    # Below 400 decisions depend on the seed enough to say so on the
-    # console. Between 400 and 1000 the table caption reports it instead.
+    # Below 400 the range of p-values around alpha in which a flag can change
+    # with the seed is wide enough to say so on the console. Between 400 and
+    # 1000 the table caption reports it instead.
     if (!is.null(cutoff_n_iter) && cutoff_n_iter < 400L) {
       .notify_low_iterations(
         cutoff_n_iter,
@@ -313,10 +339,12 @@ RMdifGamma <- function(
   }
 
   # --- Compute partial gamma DIF via iarm -------------------------------------
-  sink(nullfile())
-  #on.exit(sink(), add = TRUE)
-  pgam_raw <- iarm::partgam_DIF(as.data.frame(data), dif_var)
-  sink()
+  # iarm prints its table; capture.output() discards it and, unlike a bare
+  # sink(), restores the console if partgam_DIF() errors.
+  utils::capture.output(
+    pgam_raw <- iarm::partgam_DIF(as.data.frame(data), dif_var),
+    file = nullfile()
+  )
 
   # pgam_raw is a data.frame with character columns that need numeric
   # conversion. Only the estimate and its SE are kept: iarm's asymptotic
@@ -632,6 +660,11 @@ RMdifGamma <- function(
 #' When a minority group differed from the majority by 1 SD, that was too
 #' narrow and flagged at least one item in about 14% of datasets without
 #' DIF, against a nominal 5%.
+#'
+#' The simulated datasets have no DIF in any item. The p-values therefore
+#' test whether the data are consistent with no DIF anywhere, and when
+#' some items have DIF, items without DIF can be flagged too (see Real and
+#' artificial DIF in [RMdifGamma()]).
 #'
 #' In each iteration one dataset is simulated (see `dgp`) and the partial
 #' gamma of every item computed. The computation reproduces

@@ -33,6 +33,6 @@ test_that("simulation functions stop on invalid iterations before doing work", {
   expect_error(RMdimMartinLof(d, partition = list(1:2, 3:4), iterations = 0),
                pat, fixed = TRUE)
   # RMpersonFit: 0 means "statistics only", so only negatives stop
-  expect_error(RMpersonFit(d, iterations = -1), ">= 0", fixed = TRUE)
+  expect_error(RMpersonFit(d, iterations = -1, parallel = FALSE), ">= 0", fixed = TRUE)
   expect_error(RMitemCatFit(d, iterations = 10), ">= 20", fixed = TRUE)
 })

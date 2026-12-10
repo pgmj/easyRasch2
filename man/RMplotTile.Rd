@@ -112,30 +112,28 @@ counts the responses to that item.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data("pcmdat2", package = "eRm")
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  # Basic tile plot
-  RMplotTile(pcmdat2)
+# Basic tile plot
+RMplotTile(items)
 
-  # With percentages
-  RMplotTile(pcmdat2, percent = TRUE)
+# With percentages
+RMplotTile(items, percent = TRUE)
 
-  # Faceted by an external grouping variable
-  set.seed(1)
-  grp <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)
-  RMplotTile(pcmdat2, group = grp)
+# Faceted by an external grouping variable
+RMplotTile(items, group = gender)
 
-  # With custom labels and tighter cutoff
-  RMplotTile(pcmdat2,
-             group = grp,
-             group_labels = c("Female", "Male"),
-             cutoff = 5,
-             facet_ncol = 2)
+# With custom labels and tighter cutoff
+RMplotTile(items,
+           group = gender,
+           group_labels = c("Women", "Men"),
+           cutoff = 5,
+           facet_ncol = 2)
 
-  # Underlying counts as a data.frame
-  RMplotTile(pcmdat2, group = grp, output = "dataframe")
-}
+# Underlying counts as a data.frame
+RMplotTile(items, group = gender, output = "dataframe")
 }
 
 }

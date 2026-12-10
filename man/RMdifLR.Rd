@@ -89,14 +89,12 @@ item out.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) { # for the example data
-  set.seed(1)
-  data("pcmdat2", package = "eRm")
-  grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  RMdifLR(pcmdat2, dif_var = grp)
-  RMdifLR(pcmdat2, dif_var = grp, output = "dataframe")
-}
+RMdifLR(items, dif_var = gender)
+RMdifLR(items, dif_var = gender, output = "dataframe")
 }
 
 }

@@ -66,16 +66,15 @@ mean of its centred thresholds. The dashed line marks this zero.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data("pcmdat2", package = "eRm")
-  RMitemHierarchy(pcmdat2)
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+RMitemHierarchy(items)
 
-  # 95\% CI instead of 84\%
-  RMitemHierarchy(pcmdat2, sem_multiplier = 1.96)
+# 95\% CI instead of 84\%
+RMitemHierarchy(items, sem_multiplier = 1.96)
 
-  # Underlying data.frame
-  RMitemHierarchy(pcmdat2, output = "dataframe")
-}
+# Underlying data.frame
+RMitemHierarchy(items, output = "dataframe")
 }
 
 }

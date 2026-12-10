@@ -250,17 +250,15 @@ DIF.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
-  RMitemCatFitPlot(pcmdat2)
-  RMitemCatFitPlot(pcmdat2, type = "adjacent")
-  RMitemCatFitPlot(pcmdat2, type = "calibration", iterations = 100,
-                     parallel = FALSE, seed = 1)
-  # By group (here a random split, so no DIF is expected)
-  set.seed(1)
-  group <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)
-  RMitemCatFitPlot(pcmdat2, type = "adjacent", dif_var = group, seed = 1)
-}
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+RMitemCatFitPlot(items)
+RMitemCatFitPlot(items, type = "adjacent")
+RMitemCatFitPlot(items, type = "calibration", iterations = 100,
+                 parallel = FALSE, seed = 1)
+# By group
+RMitemCatFitPlot(items, type = "adjacent", dif_var = phq9$gender[1:300],
+                 seed = 1)
 }
 
 }

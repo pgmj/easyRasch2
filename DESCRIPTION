@@ -1,6 +1,6 @@
 Package: easyRasch2
 Title: Psychometric Analysis with Rasch Measurement Theory
-Version: 1.4.0.9015
+Version: 1.4.0.9016
 Authors@R: c(
     person("Magnus", "Johansson",
            role = c("aut", "cre"),

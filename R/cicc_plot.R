@@ -17,7 +17,10 @@
 #'   coercible to one) defining groups for DIF. The observed means are then
 #'   shown per group, and each panel shows the item's partial gamma from
 #'   `iarm::partgam_DIF()`, as in [RMdifGamma()], as an effect size without
-#'   an interval or p-value. Default `NULL`.
+#'   an interval or p-value. The observed means and the partial gamma are
+#'   both conditional on the total score, which has no anchor, so DIF in
+#'   other items can shift them (see Real and artificial DIF in
+#'   [RMdifGamma()]). Default `NULL`.
 #' @param grouping How the observed means are grouped along the total score
 #'   (see Class intervals in Details): `"quantile"` (default),
 #'   `class_intervals` groups with about equal numbers of respondents,

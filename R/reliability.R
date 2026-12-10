@@ -324,14 +324,15 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("ggdist", quietly = TRUE) &&
-#'     requireNamespace("eRm", quietly = TRUE)) {
+#' if (requireNamespace("ggdist", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 #'   set.seed(1)
-#'   RMreliability(eRm::raschdat1[, 1:20], draws = 1000)
+#'   RMreliability(items, draws = 1000)
 #'
 #'   # Bootstrap intervals for alpha, PSI and the marginal reliability
 #'   # (use 200 or more bootstrap samples in real analyses)
-#'   RMreliability(eRm::raschdat1[, 1:20], draws = 1000,
+#'   RMreliability(items, draws = 1000,
 #'                 boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
 #' }
 #' }

@@ -10,7 +10,7 @@ RMdifAnchor(
   anchor = c("forward", "gini"),
   level = c("item", "spacing", "threshold"),
   output = c("kable", "dataframe", "ggplot", "list"),
-  plot_type = c("differences", "criterion"),
+  plot_type = c("differences", "criterion", "groups"),
   correction = c("fwer", "holm", "fdr_bh", "none"),
   alpha = 0.05,
   conf = 0.95,
@@ -45,7 +45,11 @@ settings and sample sizes, see Value).}
 confidence intervals. \code{"criterion"} plots each item's location
 difference and the Gini criterion of Strobl et al. (2021) when the
 groups are aligned at that item. It is available with either anchor
-and at any level.}
+and at any level. \code{"groups"} (with \code{level = "spacing"}
+only) plots each group's distances between adjacent thresholds side by
+side, so a difference can be read as a category that is wider or
+narrower in one group, and a distance at or below 0 as disordered
+thresholds in that group.}
 
 \item{correction}{Multiplicity correction: \code{"fwer"} (default,
 single-step, controls the family-wise error rate), \code{"holm"},
@@ -109,9 +113,14 @@ missing \code{dif_var} or no responses), \code{N_incomplete}
 (respondents used who skipped some items) and one \code{n_<group>}
 column per group.}
 \item{\code{distances}}{at spacing level, one row per pair of
-adjacent thresholds with \code{Item}, \code{Distance},
-\code{Difference}, \code{SE}, \code{lower} and \code{upper};
-\code{NULL} at the other levels.}
+adjacent thresholds with \code{Item}, \code{Distance} (e.g.
+\code{"c2 - c1"}, the width of category 1 on the latent scale),
+\code{Difference} (the other group minus \code{reference}),
+\code{SE}, \code{lower} and \code{upper}, and each group's own
+distance with its SE: \code{Reference_distance},
+\code{Reference_SE}, \code{Other_distance} and \code{Other_SE}.
+A group's distances need no anchor. \code{NULL} at the other
+levels.}
 \item{\code{criterion}}{one row per item with \code{Item},
 \code{Location_diff} (the item's location difference after
 linking) and \code{Gini} (the Gini criterion when the groups are
@@ -175,6 +184,18 @@ equally, so the distances need no anchor and cannot show artificial DIF.
 A spacing difference is differential step functioning (DSF; Henninger
 et al., 2025). Uniform DIF does not change the spacing.
 
+\strong{Reading the spacing results.} The distance between thresholds
+\eqn{k} and \eqn{k + 1} is the width of the latent range in which
+category \eqn{k} is the most likely response. A negative difference
+means that category is narrower in the other group than in the
+reference group. The table gives one joint test per item; the distances
+behind it, signed and with each group's own values, are in the
+\code{distances} element of \code{output = "list"} and in the plots
+(\code{plot_type = "differences"} or \code{"groups"}). The plots show
+uncorrected intervals per distance and the item's flag in its panel
+label, since the flag comes from the joint test, not from the
+intervals.
+
 \strong{Correction.} \code{"fwer"} is the single-step adjustment
 (Hothorn et al., 2008), which takes the correlation between the tests
 into account: max-|z| for items and thresholds, min-p for spacing. It is
@@ -209,25 +230,23 @@ person scores.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) { # for the example data
-  set.seed(1)
-  data("pcmdat2", package = "eRm")
-  grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  # Item locations, forward anchor, single-step correction
-  RMdifAnchor(pcmdat2, dif_var = grp)
+# Item locations, forward anchor, single-step correction
+RMdifAnchor(items, dif_var = gender)
 
-  # Spacing of thresholds (no anchor needed)
-  RMdifAnchor(pcmdat2, dif_var = grp, level = "spacing")
+# Spacing of thresholds (no anchor needed)
+RMdifAnchor(items, dif_var = gender, level = "spacing")
 
-  # Thresholds, as a plot of differences
-  RMdifAnchor(pcmdat2, dif_var = grp, level = "threshold",
-              output = "ggplot")
+# Thresholds, as a plot of differences
+RMdifAnchor(items, dif_var = gender, level = "threshold",
+            output = "ggplot")
 
-  # Gini criterion plot (Strobl et al., 2021)
-  RMdifAnchor(pcmdat2, dif_var = grp, output = "ggplot",
-              plot_type = "criterion")
-}
+# Gini criterion plot (Strobl et al., 2021)
+RMdifAnchor(items, dif_var = gender, output = "ggplot",
+            plot_type = "criterion")
 }
 
 }

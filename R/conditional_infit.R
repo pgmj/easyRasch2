@@ -321,8 +321,9 @@ RMitemInfit <- function(
         call. = FALSE
       )
     }
-    # Below 400 decisions depend on the seed enough to say so on the
-    # console. Between 400 and 1000 the table caption reports it instead.
+    # Below 400 the range of p-values around alpha in which a flag can change
+    # with the seed is wide enough to say so on the console. Between 400 and
+    # 1000 the table caption reports it instead.
     if (!is.null(cutoff_n_iter) && cutoff_n_iter < 400L) {
       .notify_low_iterations(cutoff_n_iter, cutoff_req_iter,
                              correction = correction)
@@ -562,19 +563,14 @@ RMitemInfit <- function(
       if (is.null(cutoff_n_iter)) {
         ""
       } else if (cutoff_n_iter < 400L) {
-        paste0(
-          " This is below the recommended 400. ",
-          .error_rate_sentence(correction, "any"),
-          " Decisions depend on the seed, so use 1000 to 2000 for a final",
-          " analysis (Johansson, 2026)."
-        )
+        .iteration_note(cutoff_n_iter, correction)
       } else if (cutoff_n_iter < 1000L) {
         paste0(
-          " ", .error_rate_sentence(correction, "this"),
-          " Decisions are still somewhat seed-dependent. Two analysts using",
-          " different seeds disagree about at least one item roughly 10% of the time at",
-          " 400 iterations against 4% at 2000, so use 1000 to 2000 for a final",
-          " analysis (Johansson, 2026)."
+          " ", .error_rate_sentence(correction, "this"), " ",
+          .seed_flag_sentence(correction, still = TRUE),
+          ". Two analysts using different seeds disagree about at least one",
+          " item roughly 10% of the time at 400 iterations against 4% at 2000,",
+          " so use 1000 to 2000 for a final analysis (Johansson, 2026)."
         )
       } else {
         ""

@@ -76,6 +76,60 @@
 #' will not see the stream it would have seen without one. Use
 #' [withr::with_preserve_seed()] if that matters.
 #'
+#' @section Which results can change with the seed:
+#' A bootstrap p-value is the share of `B` simulated datasets with a
+#' statistic at least as extreme as the observed one, so it is subject to
+#' Monte Carlo error. Given the data, the number of such datasets is
+#' binomial (Dufour, 2006, Section 3), so the p-value has a standard error
+#' of about `sqrt(p * (1 - p) / B)`. A p-value from a single run typically
+#' differs by about that amount from the value an unlimited number of
+#' iterations would give. A flag can therefore change with the seed only
+#' when the observed p-value lies within about two of its own standard
+#' errors of the alpha level. A p-value at the floor `1 / (B + 1)`, or far
+#' above alpha, is very unlikely to give a different decision under
+#' another seed. More iterations narrow the range of p-values in which a
+#' decision can change. At alpha = .05:
+#'
+#' | Iterations | Standard error at p = .05 | Observed p-values whose flag can change |
+#' |---:|---:|:---|
+#' | 100 | .022 | about .021 to .113 |
+#' | 400 | .011 | about .032 to .077 |
+#' | 1000 | .007 | about .038 to .066 |
+#' | 2000 | .005 | about .041 to .061 |
+#'
+#' The ranges are not symmetric around .05 because the standard error grows
+#' with p.
+#'
+#' The flag is on the corrected p-value (the uncorrected one under
+#' `correction = "none"`). The table holds for uncorrected p-values and,
+#' approximately, for Westfall-Young adjusted p-values
+#' (`correction = "fwer"`), which are also shares of the simulated datasets
+#' (of the maximum statistic). It does not hold for the false discovery
+#' rate corrections (`"fdr_bh"`, `"fdr_by"`). Their adjusted p-values
+#' combine the Monte Carlo p-values of all comparisons, so a flag can change
+#' with the seed even when the p-value is not close to alpha, and they need
+#' far more iterations to flag anything at all.
+#'
+#' The equal-tailed p-values of [RMitemRestscoreBoot()] and
+#' [RMitemRestscoreCutoff()] are twice the smaller tail share. Their floor
+#' is `2 / (B + 1)` and their standard error about 1.4 times the one above,
+#' so the range is wider: about .027 to .092 at 400 iterations and .034 to
+#' .074 at 1000.
+#'
+#' The more items a scale has, the more likely it is that at least one of
+#' them has a p-value in this range.
+#' In the conditional infit simulations of Johansson (2026), flags on the
+#' Westfall-Young p-value changed with the seed for 0.2% of items at 400
+#' iterations when the data fitted the model. At the paper's anchored
+#' level of misfit, 3.3% of items had a flag that changed with the seed at
+#' 400 iterations and 1.0% at 2000, and two analysts using different seeds
+#' disagreed about at least one item in 23% of datasets at 100 iterations,
+#' 10% at 400, 6% at 1000 and 4% at 2000. These rates were estimated from
+#' 25 seeds per dataset, so they are lower bounds, and they depend on how
+#' many items have a p-value near the alpha level: a scale with several
+#' such items will see more disagreement. This is why 400 iterations is the
+#' recommended minimum and 1000 to 2000 is advised for a final analysis.
+#'
 #' @section Functions this applies to:
 #' [RMdifGammaCutoff()], [RMdimCFACutoff()], [RMdimMartinLof()],
 #' [RMdimResidualPCACutoff()], [RMitemCatFit()], [RMitemCatFitPlot()],
@@ -108,6 +162,16 @@
 #' advance their own internal state. Where a function needs to defend
 #' against that it re-seeds explicitly, as the plausible-value block in
 #' `RMreliability()` does.
+#'
+#' @references
+#' Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A
+#'   general approach to finite-sample inference and nonstandard
+#'   asymptotics. *Journal of Econometrics, 133*(2), 443--477.
+#'   \doi{10.1016/j.jeconom.2005.06.007}
+#'
+#' Johansson, M. (2026). Simulation-based cutoffs for conditional item fit in
+#'   Rasch models: Iterations, multiplicity correction, and decision
+#'   stability. *PsyArXiv*. \doi{10.31234/osf.io/7pqz4_v2}
 #'
 #' @seealso [set.seed()], [withr::with_preserve_seed()]
 #'

@@ -307,10 +307,13 @@ test_that("RMdimCFA p_value adds p/padj and redefines Flagged at alpha", {
 
   sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 20,
                         parallel = FALSE, seed = 1)
-  expect_warning(
+  for (cr in c("fwer", "fdr_bh", "fdr_by", "none")) {
+    rlang::reset_message_verbosity(paste0("easyRasch2_low_iterations_cfa_", cr))
+  }
+  expect_message(
     tabs <- RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE,
                      output = "dataframe"),
-    regexp = "only 20 simulation iterations"
+    regexp = "fit indices and loadings whose corrected p-value is close"
   )
 
   # p is rounded to 4 dp in the table, so compare against the rounded floor
@@ -329,12 +332,17 @@ test_that("RMdimCFA p_value adds p/padj and redefines Flagged at alpha", {
   expect_true(all(tabs$loadings$Flagged %in% c("below", "above", "")))
 
   # kable output renders with the extra columns and correction label
-  suppressWarnings(
+  suppressMessages(
     kbls <- RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE)
   )
   expect_s3_class(kbls$fit, "knitr_kable")
   expect_s3_class(kbls$loadings, "knitr_kable")
   expect_match(paste(kbls$fit, collapse = "\n"), "Westfall-Young")
+  # Caption note below 1000 iterations, in each table's own terms
+  expect_match(paste(kbls$fit, collapse = "\n"),
+               "Flags for fit indices whose corrected p-value")
+  expect_match(paste(kbls$loadings, collapse = "\n"),
+               "Flags for loadings whose corrected p-value")
 })
 
 test_that("RMdimCFA p_value correction variants run and 'none' is marginal", {
@@ -345,7 +353,7 @@ test_that("RMdimCFA p_value correction variants run and 'none' is marginal", {
 
   sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 20,
                         parallel = FALSE, seed = 1)
-  suppressWarnings({
+  suppressMessages({
     none <- RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE,
                      correction = "none", output = "dataframe")
     bh <- RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE,
@@ -505,14 +513,14 @@ test_that("RMdimCFA shows an observed index lavaan cannot compute as not tested 
     out[2] <- NA_real_ # observed RMSEA missing
     out
   })
-  expect_warning(
-    expect_message(
+  expect_message(
+    suppressMessages(
       tabs <- RMdimCFA(raschdat1[, 1:8], cutoff = sim, output = "dataframe",
                        p_value = TRUE),
-      "could not compute the observed RMSEA for `data`, so it is not tested",
-      fixed = TRUE
+      classes = "rlang_message"
     ),
-    "only 20 simulation iterations"
+    "could not compute the observed RMSEA for `data`, so it is not tested",
+    fixed = TRUE
   )
   expect_true(is.na(tabs$fit$Flagged[tabs$fit$Index == "RMSEA"]))
   expect_type(tabs$fit$Flagged, "logical")

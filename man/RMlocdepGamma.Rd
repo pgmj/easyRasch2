@@ -128,8 +128,10 @@ datasets, so it can be no smaller than \code{1 / (B + 1)}. The interval still
 shows both bounds. \code{correction = "fwer"} uses the Westfall-Young
 step-down over all pairs, which uses the dependence between them
 (Westfall & Young, 1993, Ferreira, 2024). It controls the family-wise
-error rate at any number of iterations in \code{\link[=RMlocdepGammaCutoff]{RMlocdepGammaCutoff()}}, but
-below 400 decisions depend on the seed and a message says so. Use 1000
+error rate at any number of iterations in \code{\link[=RMlocdepGammaCutoff]{RMlocdepGammaCutoff()}}. Below
+400 iterations a flag whose corrected p-value is close to the alpha level
+may change with the seed (see \link{easyRasch2-reproducibility}), and a
+message says so. Use 1000
 to 2000 for a final analysis. Unlike the asymptotic p-values, these are
 calibrated against simulations from the Rasch model. They depend on the
 model and the sample size, and are reported with the simulated

@@ -110,6 +110,11 @@ When a minority group differed from the majority by 1 SD, that was too
 narrow and flagged at least one item in about 14\% of datasets without
 DIF, against a nominal 5\%.
 
+The simulated datasets have no DIF in any item. The p-values therefore
+test whether the data are consistent with no DIF anywhere, and when
+some items have DIF, items without DIF can be flagged too (see Real and
+artificial DIF in \code{\link[=RMdifGamma]{RMdifGamma()}}).
+
 In each iteration one dataset is simulated (see \code{dgp}) and the partial
 gamma of every item computed. The computation reproduces
 \code{iarm::partgam_DIF()} exactly but is vectorised, so \pkg{iarm} is not

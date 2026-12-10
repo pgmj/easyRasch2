@@ -2,149 +2,76 @@
 
 ## New functions
 
-- `RMitemCatFit()` tests whether each item's categories work as the
-  partial credit model predicts given the total score, with p-values
-  corrected across items. `RMitemCatFitPlot()` shows category functioning
-  in four plots, optionally by group with `dif_var`.
-
-- `RMitemSX2()`: S-X2 item fit from CML estimates, with p-values from
-  datasets simulated given the total scores and corrected across items.
-
-- `RMdifAnchor()`: anchored Wald tests of DIF and DSF between two groups,
-  with corrected p-values. The anchor is the forward method or the Gini
-  anchor point (Strobl et al., 2021).
-
-- `RMdifImpact()`: the practical size of DIF in given items (bias in group
-  differences and person scores, classification at a cut-off, projection
-  to a target population), with delta-method intervals.
+- `RMitemCatFit()` and `RMitemCatFitPlot()`: category functioning given the
+  total score, with corrected p-values, optionally by group (`dif_var`).
+- `RMitemSX2()`: S-X2 item fit with simulation-based, corrected p-values.
+- `RMdifAnchor()`: anchored Wald tests of DIF and DSF between two groups
+  (forward or Gini anchor, Strobl et al., 2021).
+- `RMdifImpact()`: the practical size of DIF in group differences, person
+  scores, classification and a target population.
 
 ## Changes
 
 - **`RMpersonChange()` defaults to per-respondent critical values**
-  (`crit_scope = "respondent"`). Pooled values control the Type I error
-  rate only on average over the sample. `crit_scope = "pooled"` gives
-  the old results, and suits group summaries. **Flagged respondents
-  change.** The figure's no-change band is now exact under per-respondent
-  critical values. `conditional_crit` is renamed `crit_scope`. The old
-  name still works, with a deprecation warning. With
-  `critical = "simulate"`, a message says when fewer than 100 draws per
-  respondent fall in a tail.
-
-- `RMpersonChange(critical = "conditional")`: exact test conditional on the
-  respondent's total over both occasions (Fischer, 2003), with mid-P
-  p-values. Needs no estimate of the respondent's location. Measurement
-  null only.
-
-- **`RMpersonChange()` no longer flags respondents tied with the critical
-  value.** Mirror-image score pairs with the same RCI could be classified
-  differently because of rounding, and a flagged respondent could have
-  p > `alpha`. Affects only respondents whose RCI equals the critical value.
-
-- **`RMitemInfitMI()` flags on corrected p-values.**
-  `RMitemInfitCutoffMI()` re-imputes each simulated dataset with the mice
-  settings of the `mids` object, so the null includes the imputation.
-  `iterations` (default 400) counts simulated datasets, `hdci_width`
-  defaults to 0.95, and a run takes minutes. `RMitemInfitMI()` gains
-  `p_value`, `correction`, `alpha` and `statistic`. `RMitemInfit()` and
-  `RMitemInfitMI()` refuse each other's cutoff objects. **Flagged items
-  change.** Cutoff objects from earlier versions give interval flags only.
-
-- **The flag column is `Flagged` everywhere.** `RMdifGamma()`,
-  `RMlocdepGamma()`, `RMdimMartinLofResiduals()` and `RMpersonFit()`
-  called it `flagged`. `RMdimCFA()` gives it as logical (`NA` when not
-  tested).
-
-- **`RMdifLR()` reports Andersen's LR test only**, by CML with
-  psychotools. The location table, Wald tests and plots are removed in
-  favour of `RMdifAnchor()`. The LR test does not change.
-
+  (`crit_scope = "respondent"`, renamed from `conditional_crit`).
+  **Flagged respondents change.** `crit_scope = "pooled"` gives the old
+  results. New `critical = "conditional"`: exact test given the total over
+  both occasions (Fischer, 2003).
+- **`RMitemInfitMI()` flags on corrected p-values**, and
+  `RMitemInfitCutoffMI()` re-imputes each simulated dataset. **Flagged
+  items change.**
 - **`RMdifTree()` defaults to `purification = "iterative"` and, for
-  partial gamma, `p_adj = "fdr"`** (Henninger et al., 2025). Item classes
-  change. `purification = "none", p_adj = "none"` gives the old results.
-
-- **Bootstrap p-values studentize the observed and simulated values
-  together**, which keeps the Westfall-Young family-wise error rate nominal
+  partial gamma, `p_adj = "fdr"`.** **Item classes change.**
+  `output = "list"` gains `membership`.
+- **Bootstrap p-values studentize observed and simulated values together**
   (`RMitemInfit()`, `RMitemRestscore()`, `RMdifGamma()`, `RMlocdepQ3()`,
-  `RMlocdepGamma()`, `RMdimCFA()`). Corrected p-values change slightly,
-  mostly below 1000 iterations.
-
-- **`RMitemRestscore()` bootstrap p-values are equal-tailed**, giving fewer
-  false underfit flags when other items overfit. `p_restscore`,
-  `padj_restscore` and `Flagged` change. Without a `cutoff` it flags at
-  `alpha`, not a fixed .05.
-
-- **`RMdifGamma()` and `RMitemICCPlot()` with `dif_var` drop iarm's
-  asymptotic p-values and intervals**, which rejected too often without
-  DIF. Test DIF with `RMdifGamma()` and a `RMdifGammaCutoff()` result.
-
-- `RMitemInfitCutoff()` no longer rounds the simulated values. Intervals
-  and p-values in `RMitemInfit()` move slightly.
-
-- The simulation plots (`RMitemInfitPlot()`, `RMitemRestscorePlot()`,
-  `RMdimCFAPlot()`, `RMlocdepQ3Plot()`, `RMlocdepGammaPlot()`,
-  `RMdifGammaPlot()`) draw the interval the table uses instead of fixed
-  quantiles. Tables do not change.
-
-- `RMdimCFACutoff()` uses only the scaled CFI and RMSEA, refuses `"DWLS"`,
-  `"ULS"` and `"WLS"`, and needs at least 4 items. Results with `"WLSMV"`
-  do not change in practice.
-
-- `RMreliabilityCurve()` reports the median SEM instead of the average.
-
-- `RMitemRestscoreBoot()` warns that its flags come from the miscalibrated
-  asymptotic test.
-
-- `output = "list"` ends with `kable`, and results that were only
-  attributes are also list elements (`RMdifAnchor()`, `RMdifImpact()`,
-  `RMdimResidualPCA()`, `RMpersonChange()`, `RMpersonFit()`,
-  `RMreliabilityCurve()`, `RMdifTree()`).
-
-- `RMitemICCPlot()`: the grouping argument is now `grouping` (`method`
-  still works).
-
-- Plot accessibility and dependencies: `RMitemCatProb()` gains
-  `vary_linetype` and no longer needs `eRm`. `RMitemICCPlot()`,
-  `RMdimCFAPlot()` and `RMplotTile()` no longer rely on colour alone.
-
-- Help pages reviewed throughout, with links to the simulation studies in
-  the book *Rasch Measurement Explorations*.
+  `RMlocdepGamma()`, `RMdimCFA()`). **Corrected p-values change
+  slightly.**
+- **`RMitemRestscore()` bootstrap p-values are equal-tailed** and flag at
+  `alpha`. **p-values and flags change.**
+- **`RMdifLR()` reports only Andersen's LR test.** Use `RMdifAnchor()` for
+  item-level tests.
+- **`RMdifGamma()` and `RMitemICCPlot(dif_var = )` drop iarm's asymptotic
+  p-values and intervals.** Use a `RMdifGammaCutoff()` result.
+- **The flag column is `Flagged` everywhere** (`RMdifGamma()`,
+  `RMlocdepGamma()`, `RMdimMartinLofResiduals()`, `RMpersonFit()`).
+- `RMitemInfitCutoff()` no longer rounds simulated values. **Intervals and
+  p-values move slightly.**
+- `RMdimCFACutoff()` uses only scaled CFI and RMSEA, and needs a robust
+  estimator and at least 4 items.
+- `RMreliabilityCurve()` reports the median SEM, not the mean.
+- Simulation plots draw the interval their table uses.
+- `output = "list"` ends with `kable` and holds everything that was only an
+  attribute.
+- Smaller changes: `RMpersonFit()` runs in parallel by default,
+  `RMdimCFA()` notes few iterations as the other bootstrap functions do,
+  `RMitemRestscoreBoot()` warns that its test is miscalibrated,
+  `RMitemICCPlot()` takes `grouping` (was `method`), and plots no longer
+  rely on colour alone.
+- Help pages reviewed throughout. New `vignette("dif")`.
 
 ## Bug fixes
 
-- **Simulation cutoff functions and `RMitemRestscoreBoot()` could return
-  cutoffs from the few simulations that worked** when a category was used
-  only by respondents with a zero or perfect total score. They now stop.
-
+- **`RMitemParameters(estimator = "MML")` SEs and CIs are 2-19% smaller**,
+  now referring to the centred thresholds.
+- **`RMitemInfit()`, `RMitemRestscore()` and related functions stop when a
+  category occurs only in incomplete responses.** **Data that ran before
+  can now give an error.**
+- Simulation cutoff functions stop instead of returning cutoffs from the
+  few simulations that worked.
 - Bootstrap p-values with missing simulated values were too small
   (`RMdifGamma()`, `RMlocdepGamma()`, `RMdimCFA()`).
-
-- `RMitemInfit()`, `RMitemInfitPlot()`, `RMitemRestscore()` and
-  `RMitemRestscoreBoot()` stop when a category, or an item's highest
-  category, occurs only in incomplete responses. Infit returned 0, or the
-  item was analysed with fewer categories. **Data that ran before can now
-  give an error.**
-
-- Supplied `item_params` are matched to `data` by name
-  (`RMpersonParameters()`, `RMreliabilityCurve()`, `RMretestSD()`,
-  `RMpersonChange()`). Items could get another item's thresholds.
-
-- `RMitemParameters(estimator = "MML")` SEs and intervals refer to the
-  centred thresholds. **MML SEs and CIs usually get 2-19% smaller.**
-
-- `RMitemRestscoreBoot()` leaves an untestable item out of a resample
-  instead of dropping it, and reports `n_tested`.
-
-- Clearer errors and messages: a single item, duplicated item names,
-  non-numeric or infinite values, and a single or empty lowest or interior
-  category (which used to pair thresholds with the wrong items), unused
-  categories in `RMdifLR()`, label-valued imputed factors in the MI
-  functions, invalid cutoffs in `RMdimCFA()`, and left-out simulations or
-  resamples, which are now reported. `iterations` is validated everywhere.
-
-- Smaller fixes: `RMreliabilityCurve()` stops on an invalid `items`,
-  iteration messages are corrected, EAP gives `NA` with no answered items,
-  WLE beyond `theta_range` goes to the correct boundary, and prior weights
-  are normalised (results move by at most about 1e-4).
+- `RMpersonChange()` no longer flags respondents tied with the critical
+  value.
+- Supplied `item_params` are matched to `data` by name.
+- `RMdifTree()` runs with missing item responses and character
+  covariates, labels ordered and repeated factor splits correctly, and
+  summarises stability cutpoints per original cutpoint. **With
+  Mantel-Haenszel purification, splits where most items have large DIF are
+  now classified and not pruned. Results change for such splits.**
+- `RMdifGamma()` no longer silences console output after an error.
+- Clearer errors and messages, and smaller numerical fixes (at most about
+  1e-4).
 
 # easyRasch2 1.4.0
 

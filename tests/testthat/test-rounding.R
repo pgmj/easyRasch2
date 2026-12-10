@@ -86,7 +86,7 @@ test_that("every numeric column shown in a kable has a rounding rule", {
     q(RMdifAnchor(df, dif_var = grp, n_seeds = 5)),
     q(RMdifAnchor(df, dif_var = grp, level = "spacing")),
     q(RMdifAnchor(df, dif_var = grp, level = "threshold", n_seeds = 5)),
-    q(RMpersonFit(df, iterations = 10, seed = 1))
+    q(RMpersonFit(df, iterations = 10, seed = 1, parallel = FALSE))
   ))
 
   expect_setequal(setdiff(ls(seen), allowed_unrounded), character(0))

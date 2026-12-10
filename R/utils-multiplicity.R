@@ -482,7 +482,7 @@
 #' reproducibility. The error-rate sentence follows `correction`
 #' (`.error_rate_sentence()`): the false discovery rate is only controlled
 #' once the threshold is reachable, and `"none"` corrects nothing. Below 400 the
-#' p-values are coarse and two analysts using different seeds disagree often
+#' p-values are imprecise and two analysts using different seeds disagree often
 #' enough to interrupt over. Between 400 and 1000 the table caption covers
 #' the same point instead.
 #'
@@ -494,6 +494,7 @@
 #' @param fn Name of the cutoff function whose `iterations` should be raised.
 #' @param id Frequency id, one per family of functions.
 #' @param correction The correction in force.
+#' @param unit What is tested, in the plural, for `.seed_flag_sentence()`.
 #' @return Invisibly `NULL`, called for its side effect.
 #' @keywords internal
 #' @noRd
@@ -502,7 +503,8 @@
   requested = NULL,
   fn = "RMitemInfitCutoff()",
   id = "easyRasch2_low_iterations",
-  correction = "fwer"
+  correction = "fwer",
+  unit = "items"
 ) {
   lost <- !is.null(requested) && is.finite(requested) && n_iter < requested
   rlang::inform(
@@ -513,8 +515,9 @@
       ),
       i = paste0(
         .error_rate_sentence(correction, "any"),
-        " With few iterations the p-values are coarse, and which comparisons",
-        " get flagged depends on the seed."
+        " With few iterations the p-values are imprecise. ",
+        .seed_flag_sentence(correction, unit),
+        " (see ?`easyRasch2-reproducibility`)."
       ),
       if (lost) {
         c(i = sprintf(
@@ -535,6 +538,45 @@
     .frequency_id = paste0(id, "_", correction)
   )
   invisible(NULL)
+}
+
+#' Which flags can change with the seed, for the iteration notices
+#'
+#' A Monte Carlo p-value has a standard error of about
+#' `sqrt(p * (1 - p) / B)`, so only a comparison whose p-value lies close to
+#' the alpha level can be flagged under one seed and not under another.
+#' Results far from alpha do not change. Fewer iterations widen the range
+#' of p-values around alpha in which a decision can change, they do not
+#' make every decision uncertain. One sentence for the console notice and
+#' both caption tiers, so the wording is the same in all of them.
+#' ?`easyRasch2-reproducibility` gives the range by number of iterations.
+#' Under the false discovery rate corrections an adjusted p-value depends on
+#' every unit's Monte Carlo p-value, so the sentence does not limit the
+#' change to flags close to alpha.
+#'
+#' @param correction The correction in force. Under `"none"` the flag is on
+#'   the uncorrected p-value.
+#' @param unit What is tested, in the plural (`"items"`, `"item pairs"`, ...).
+#' @param still `FALSE` below 400 iterations ("may change"), `TRUE` from 400
+#'   to 999 ("can still change").
+#' @return One sentence without the final full stop, so callers can extend it.
+#' @keywords internal
+#' @noRd
+.seed_flag_sentence <- function(correction = "fwer", unit = "items",
+                                still = FALSE) {
+  change <- if (still) "can still change" else "may change"
+  if (correction %in% c("fdr_bh", "fdr_by")) {
+    return(paste0(
+      "Under a false discovery rate correction the flag for each of the ",
+      unit, " depends on all their p-values, so flags ", change,
+      " with the seed even when a p-value is not close to the alpha level"
+    ))
+  }
+  paste0(
+    "Flags for ", unit, " whose ",
+    if (identical(correction, "none")) "p-value" else "corrected p-value",
+    " is close to the alpha level ", change, " with the seed"
+  )
 }
 
 #' What a correction controls, for the iteration notices
@@ -578,10 +620,11 @@
 #' The second tier of the two-tier treatment. Under the family-wise
 #' correction the error rate is controlled at any number of iterations, so
 #' both tiers are about reproducibility. Below
-#' 400 decisions depend on the seed enough that the console also reports it
-#' through `.notify_low_iterations()`. Between 400 and 1000 they still depend
-#' on it somewhat, which is a caption matter rather than something to
-#' interrupt over. At 1000 and above the caption says nothing.
+#' 400 the range of p-values around alpha in which a flag can change with the seed is
+#' wide enough that the console also reports it through
+#' `.notify_low_iterations()`. Between 400 and 1000 it is narrower, which is
+#' a caption matter rather than something to interrupt over. At 1000 and
+#' above the caption says nothing.
 #'
 #' The measured seed-disagreement percentages in `RMitemInfit()`'s caption are
 #' for items and are not repeated here, since the equivalent quantity for item
@@ -589,26 +632,27 @@
 #'
 #' @param n_iter Completed iterations, or `NULL`.
 #' @param correction The correction in force.
+#' @param unit What is tested, in the plural, for `.seed_flag_sentence()`.
 #' @return A single string, empty when there is nothing to say.
 #' @keywords internal
 #' @noRd
-.iteration_note <- function(n_iter, correction = "fwer") {
+.iteration_note <- function(n_iter, correction = "fwer", unit = "items") {
   if (is.null(n_iter) || !is.finite(n_iter)) {
     return("")
   }
   if (n_iter < 400L) {
     return(paste0(
       " This is below the recommended 400. ",
-      .error_rate_sentence(correction, "any"),
-      " Decisions depend on the seed, so use 1000 to 2000 for a final",
-      " analysis (Johansson, 2026)."
+      .error_rate_sentence(correction, "any"), " ",
+      .seed_flag_sentence(correction, unit),
+      ", so use 1000 to 2000 for a final analysis (Johansson, 2026)."
     ))
   }
   if (n_iter < 1000L) {
     return(paste0(
-      " ", .error_rate_sentence(correction, "this"),
-      " Decisions are still somewhat seed-dependent, so use 1000 to 2000 for",
-      " a final analysis (Johansson, 2026)."
+      " ", .error_rate_sentence(correction, "this"), " ",
+      .seed_flag_sentence(correction, unit, still = TRUE),
+      ", so use 1000 to 2000 for a final analysis (Johansson, 2026)."
     ))
   }
   ""

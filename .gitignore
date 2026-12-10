@@ -28,6 +28,8 @@ dev/dif_impact_sim/*.rds
 dev/dif_impact_ext_sim/*.rds
 dev/dif_impact_ext_sim/*_cells/
 !dev/dif_impact_ext_sim/*_slim*.rds
+dev/dif_impact_crossed/*_cells/
+dev/dif_impact_crossed/*smoke*.rds
 dev/category_conditional_null/results/cells/
 dev/category_conditional_null/results/cells_rngbug/
 dev/category_conditional_null/results/smoke_cells/

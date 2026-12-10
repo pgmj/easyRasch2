@@ -94,8 +94,10 @@
 #' shows both bounds. `correction = "fwer"` uses the Westfall-Young
 #' step-down over all pairs, which uses the dependence between them
 #' (Westfall & Young, 1993, Ferreira, 2024). It controls the family-wise
-#' error rate at any number of iterations in [RMlocdepGammaCutoff()], but
-#' below 400 decisions depend on the seed and a message says so. Use 1000
+#' error rate at any number of iterations in [RMlocdepGammaCutoff()]. Below
+#' 400 iterations a flag whose corrected p-value is close to the alpha level
+#' may change with the seed (see [easyRasch2-reproducibility]), and a
+#' message says so. Use 1000
 #' to 2000 for a final analysis. Unlike the asymptotic p-values, these are
 #' calibrated against simulations from the Rasch model. They depend on the
 #' model and the sample size, and are reported with the simulated
@@ -260,15 +262,17 @@ RMlocdepGamma <- function(
         call. = FALSE
       )
     }
-    # Below 400 decisions depend on the seed enough to say so on the
-    # console. Between 400 and 1000 the table caption reports it instead.
+    # Below 400 the range of p-values around alpha in which a flag can change
+    # with the seed is wide enough to say so on the console. Between 400 and
+    # 1000 the table caption reports it instead.
     if (!is.null(cutoff_n_iter) && cutoff_n_iter < 400L) {
       .notify_low_iterations(
         cutoff_n_iter,
         cutoff_full$requested_iterations,
         fn = "RMlocdepGammaCutoff()",
-        id = "easyRasch2_low_iterations_locdep",
-        correction = correction
+        id = "easyRasch2_low_iterations_locdep_gamma",
+        correction = correction,
+        unit = "item pairs"
       )
     }
     if (!is.null(n_pairs_total)) {
@@ -297,9 +301,12 @@ RMlocdepGamma <- function(
   on.exit(options(rgl.useNULL = old_rgl), add = TRUE)
 
   # --- Compute partial gamma LD via iarm --------------------------------------
-  sink(nullfile())
-  pgam_raw <- iarm::partgam_LD(as.data.frame(data))
-  sink()
+  # iarm prints its table; capture.output() discards it and, unlike a bare
+  # sink(), restores the console if partgam_LD() errors.
+  utils::capture.output(
+    pgam_raw <- iarm::partgam_LD(as.data.frame(data)),
+    file = nullfile()
+  )
 
   # pgam_raw is a list of two data.frames (one per rest-score direction).
   # Columns from iarm::partgam_LD():
@@ -564,7 +571,7 @@ RMlocdepGamma <- function(
       .fmt_small(1 / (cutoff_n_iter + 1)),
       ". The interval is shown as description and is not the decision rule, ",
       "so a pair below the lower bound is not flagged.",
-      .iteration_note(cutoff_n_iter, correction),
+      .iteration_note(cutoff_n_iter, correction, unit = "item pairs"),
       .attrition_clause(cutoff_n_iter, cutoff_full$requested_iterations),
       filter_suffix
     )

@@ -13,7 +13,7 @@ RMpersonFit(
   flag_alpha = 0.05,
   flag = c("both", "underfit"),
   zstd = FALSE,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("kable", "dataframe", "ggplot", "list")
@@ -53,8 +53,10 @@ patterns.}
 They are not used for inference (Müller, 2020). Default \code{FALSE}.}
 
 \item{parallel, n_cores}{Logical / integer. Run the simulations in
-parallel over persons via \pkg{mirai} when available. Default
-sequential. When \code{n_cores} is \code{NULL}, \code{getOption("mc.cores")} is used.
+parallel over persons via \pkg{mirai} when available. Default \code{TRUE},
+as in the other simulation functions. Results do not depend on it or
+on the number of workers. When \code{n_cores} is \code{NULL},
+\code{getOption("mc.cores")} is used.
 If that is unset too, a warning is given and the simulations run
 sequentially.}
 
@@ -163,16 +165,18 @@ dat <- as.data.frame(
 colnames(dat) <- paste0("Item", 1:8)
 
 # Conditional infit and outfit MSQ and lz, with simulated p-values
-RMpersonFit(dat, iterations = 200, output = "dataframe") |> head()
+RMpersonFit(dat, iterations = 200, parallel = FALSE,
+            output = "dataframe") |> head()
 
 # Person-fit maps: a named list with one plot per statistic
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plots <- RMpersonFit(dat, iterations = 200, output = "ggplot")
+  plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
+                       output = "ggplot")
   plots$infit    # infit map (each plot's caption reports the \% flagged)
 }
 
 # Flag only underfit (noisy responding), the validity-relevant direction
-RMpersonFit(dat, iterations = 200, flag = "underfit",
+RMpersonFit(dat, iterations = 200, parallel = FALSE, flag = "underfit",
             output = "dataframe") |> head()
 }
 }

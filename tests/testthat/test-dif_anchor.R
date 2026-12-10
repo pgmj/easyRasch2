@@ -9,6 +9,9 @@
 #   - Gini anchor: one untested item
 #   - Detection of a planted DIF item
 #   - Output types and plots
+#   - Spacing (2026-12-09): each group's distances in `distances` add up to
+#     the difference and are anchor-free, the flag is in the panel label,
+#     plot_type = "groups" needs level = "spacing"
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -237,7 +240,8 @@ test_that("list output holds the table, settings, distances and criterion", {
   sp <- rda(dd$data, dd$group, level = "spacing", output = "list")
   expect_equal(nrow(sp$distances), 8L)
   expect_named(sp$distances, c("Item", "Distance", "Difference", "SE",
-                               "lower", "upper"))
+                               "lower", "upper", "Reference_distance",
+                               "Reference_SE", "Other_distance", "Other_SE"))
   # nothing in attributes
   expect_setequal(names(attributes(out$table)), c("names", "row.names", "class"))
 })
@@ -298,4 +302,40 @@ test_that("ggplot outputs build for every level and the criterion plot", {
                    plot_type = "criterion", anchor = "gini")
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
+})
+
+test_that("each group's distances add up to the difference", {
+  sp <- rda(dd$data, dd$group, level = "spacing", output = "list")$distances
+  expect_equal(sp$Other_distance - sp$Reference_distance, sp$Difference,
+               tolerance = 1e-10)
+  # Independent groups: the variances add.
+  expect_equal(sp$Reference_SE^2 + sp$Other_SE^2, sp$SE^2, tolerance = 1e-8)
+  # Swapping the reference swaps the group columns.
+  sw <- rda(dd$data, dd$group, level = "spacing", reference = "B",
+            output = "list")$distances
+  expect_equal(sw$Reference_distance, sp$Other_distance)
+  expect_equal(sw$Difference, -sp$Difference)
+  # A group's distances are its own fit's: a fit of that group alone.
+  fa <- psychotools::pcmodel(as.matrix(dd$data[dd$group == "A", ]))
+  thr <- psychotools::threshpar(fa, type = "mode", ref = 1)
+  d1 <- vapply(thr, function(t) diff(t)[1L], numeric(1L))
+  expect_equal(unname(sp$Reference_distance[sp$Distance == "c2 - c1"]),
+               unname(d1), tolerance = 1e-4)
+})
+
+test_that("spacing plots put the flag in the panel label", {
+  skip_if_not_installed("ggplot2")
+  tab <- rda(dd$data, dd$group, level = "spacing", output = "dataframe")
+  for (pt in c("differences", "groups")) {
+    p <- rda(dd$data, dd$group, level = "spacing", output = "ggplot",
+             plot_type = pt)
+    expect_s3_class(p, "ggplot")
+    expect_no_error(ggplot2::ggplot_build(p))
+    labs <- levels(p$data$Item)
+    expect_equal(grepl("(flagged)", labs, fixed = TRUE), tab$Flagged)
+    expect_match(p$labels$caption, "not corrected for multiple testing",
+                 fixed = TRUE)
+  }
+  expect_error(rda(dd$data, dd$group, output = "ggplot", plot_type = "groups"),
+               "needs level = \"spacing\"")
 })

@@ -183,10 +183,9 @@ a half in .955 to 1 of the same datasets.
 }
 \examples{
 \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
-  RMitemSX2(pcmdat2, iterations = 200, parallel = FALSE, seed = 1)
-}
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+RMitemSX2(items, iterations = 200, parallel = FALSE, seed = 1)
 }
 
 }

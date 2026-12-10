@@ -108,19 +108,19 @@
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("lavaan", quietly = TRUE) &&
-#'     requireNamespace("eRm", quietly = TRUE)) {
-#'   data("raschdat1", package = "eRm")
+#' if (requireNamespace("lavaan", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 #'
 #'   # Few iterations for a fast example. Use 250 or more in real analyses.
-#'   sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+#'   sim <- RMdimCFACutoff(items, iterations = 50,
 #'                         parallel = FALSE, seed = 1)
 #'
 #'   # Observed-vs-expected tables
-#'   RMdimCFA(raschdat1[, 1:8], cutoff = sim)
+#'   RMdimCFA(items, cutoff = sim)
 #'
 #'   if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'     plots <- RMdimCFAPlot(sim, data = raschdat1[, 1:8])
+#'     plots <- RMdimCFAPlot(sim, data = items)
 #'     plots$loadings
 #'     plots$fit
 #'   }
@@ -579,11 +579,14 @@ compute_cfa_loading_flagged <- function(observed_loadings, loading_cutoffs) {
 #' `correction = "fwer"` uses the Westfall-Young step-down on the
 #' studentised maximum, which uses the dependence between the statistics
 #' (Westfall & Young, 1993; Ferreira, 2024). It controls the family-wise
-#' error rate at any number of iterations, but small p-values are imprecise
-#' and decisions depend on the seed when there are few simulations. Use at
-#' least 1000 `iterations` in [RMdimCFACutoff()]. A warning says so below
-#' that. The p-values depend on the model and the sample size, and are
-#' reported with the simulated ranges, not instead of them.
+#' error rate at any number of iterations, but with few simulations a flag
+#' whose corrected p-value is close to the alpha level may change with the
+#' seed (see [easyRasch2-reproducibility]). Use 1000 to 2000 `iterations` in
+#' [RMdimCFACutoff()] for a final analysis. Below 400 a message says so once
+#' per session for each correction, and below 1000 the table captions note
+#' it. The p-values
+#' depend on the model and the sample size, and are reported with the
+#' simulated ranges, not instead of them.
 #'
 #' @inheritSection RMitemInfit Multiple comparisons
 #'
@@ -600,18 +603,18 @@ compute_cfa_loading_flagged <- function(observed_loadings, loading_cutoffs) {
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("lavaan", quietly = TRUE) &&
-#'     requireNamespace("eRm", quietly = TRUE)) {
-#'   data("raschdat1", package = "eRm")
-#'   sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+#' if (requireNamespace("lavaan", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#'   sim <- RMdimCFACutoff(items, iterations = 50,
 #'                         parallel = FALSE, seed = 1)
-#'   tabs <- RMdimCFA(raschdat1[, 1:8], cutoff = sim)
+#'   tabs <- RMdimCFA(items, cutoff = sim)
 #'   tabs$fit
 #'   tabs$loadings
 #'
 #'   # Bootstrap p-values with family-wise (Westfall-Young) correction
 #'   # (use iterations >= 1000 in real analyses for stable p-values)
-#'   RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE)
+#'   RMdimCFA(items, cutoff = sim, p_value = TRUE)
 #' }
 #' }
 #'
@@ -657,19 +660,21 @@ RMdimCFA <- function(
 
   # --- p-value prerequisites --------------------------------------------------
   # The full cutoff object always carries $simulated / $simulated_loadings
-  # (checked above), so only the iteration count needs a warning.
+  # (checked above), so only the iteration count needs a notice. Same tiers
+  # as the other bootstrap functions: a console message below 400, a caption
+  # note below 1000.
   if (
     p_value &&
       !is.null(cutoff$actual_iterations) &&
-      cutoff$actual_iterations < 1000L
+      cutoff$actual_iterations < 400L
   ) {
-    warning(
-      "Bootstrap p-values are based on only ",
+    .notify_low_iterations(
       cutoff$actual_iterations,
-      " simulation iterations. With few iterations small p-values are ",
-      "imprecise and decisions depend on the seed; ",
-      "use iterations >= 1000 in RMdimCFACutoff() for reliable p-values.",
-      call. = FALSE
+      cutoff$requested_iterations,
+      fn = "RMdimCFACutoff()",
+      id = "easyRasch2_low_iterations_cfa",
+      correction = correction,
+      unit = "fit indices and loadings"
     )
   }
 
@@ -948,7 +953,9 @@ render_cfa_fit_kable <- function(
         cutoff$actual_iterations,
         "+1) = ",
         .fmt_small(1 / (cutoff$actual_iterations + 1)),
-        "."
+        ".",
+        .iteration_note(cutoff$actual_iterations, correction,
+                        unit = "fit indices")
       )
     } else {
       paste0(
@@ -1005,7 +1012,9 @@ render_cfa_loadings_kable <- function(
         .correction_label(correction),
         "; flagged at padj < ",
         alpha,
-        " (below / above = direction of the deviation)."
+        " (below / above = direction of the deviation).",
+        .iteration_note(cutoff$actual_iterations, correction,
+                        unit = "loadings")
       )
     } else {
       paste0(
@@ -1085,12 +1094,12 @@ render_cfa_loadings_kable <- function(
 #' @examples
 #' \donttest{
 #' if (requireNamespace("lavaan", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE) &&
-#'     requireNamespace("eRm", quietly = TRUE)) {
-#'   data("raschdat1", package = "eRm")
-#'   sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+#'     requireNamespace("ggplot2", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#'   sim <- RMdimCFACutoff(items, iterations = 50,
 #'                         parallel = FALSE, seed = 1)
-#'   plots <- RMdimCFAPlot(sim, data = raschdat1[, 1:8])
+#'   plots <- RMdimCFAPlot(sim, data = items)
 #'   plots$loadings
 #'   plots$fit
 #' }

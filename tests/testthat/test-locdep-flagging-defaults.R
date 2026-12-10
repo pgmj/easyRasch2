@@ -28,7 +28,11 @@ gamma_cutoff <- function(df, ...) {
 
 reset_notices <- function() {
   rlang::reset_message_verbosity("easyRasch2_band_flagging_locdep")
-  for (cr in c("fwer", "fdr_bh", "fdr_by", "none")) rlang::reset_message_verbosity(paste0("easyRasch2_low_iterations_locdep_", cr))
+  for (cr in c("fwer", "fdr_bh", "fdr_by", "none")) {
+    for (fn_id in c("locdep_q3", "locdep_gamma")) {
+      rlang::reset_message_verbosity(paste0("easyRasch2_low_iterations_", fn_id, "_", cr))
+    }
+  }
 }
 
 # ---------------------------------------------------------------------

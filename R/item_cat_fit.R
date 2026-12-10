@@ -147,13 +147,12 @@
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("eRm", quietly = TRUE)) {
-#'   data(pcmdat2, package = "eRm")
-#'   fit <- RMitemCatFit(pcmdat2, iterations = 200, parallel = FALSE,
-#'                       seed = 1, output = "list")
-#'   fit$table
-#'   RMitemCatFitPlot(pcmdat2, fit = fit)  # calibration plot
-#' }
+#' data(phq9)
+#' items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+#' fit <- RMitemCatFit(items, iterations = 200, parallel = FALSE,
+#'                     seed = 1, output = "list")
+#' fit$table
+#' RMitemCatFitPlot(items, fit = fit)  # calibration plot
 #' }
 #'
 #' @export

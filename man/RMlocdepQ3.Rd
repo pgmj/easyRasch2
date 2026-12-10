@@ -122,9 +122,11 @@ and simulated values together, divided by their SD. The uncorrected p is
 \verb{(1 + #\{Q3* >= Q3\}) / (B + 1)} for B simulated datasets, and
 \code{correction} adjusts across the \eqn{k(k-1)/2} pairs (Westfall-Young
 step-down, Ferreira, 2024, or FDR). As for item fit, the family-wise
-error rate is controlled at any number of iterations, but decisions
-depend on the seed. Below 400 iterations a message says so once per
-session, and between 400 and 1000 the caption notes it. A false
+error rate is controlled at any number of iterations, but a flag whose
+corrected p-value is close to the alpha level can change with the seed
+(see \link{easyRasch2-reproducibility}). Below 400 iterations a message says
+so once per session for each correction, and between 400 and 1000 the
+caption notes it. A false
 discovery rate correction needs far more iterations than the
 family-wise one, since a bootstrap p-value cannot fall below
 \code{1/(B + 1)} and Benjamini-Hochberg compares the smallest with

@@ -321,6 +321,7 @@ RMitemInfitMI <- function(
       # mice(). The caption gives the breakdown.
       .notify_low_iterations(cutoff_n_iter, NULL,
                              fn = "RMitemInfitCutoffMI()",
+                             id = "easyRasch2_low_iterations_infit_mi",
                              correction = correction)
     }
   } else if (!is.null(cutoff)) {
@@ -632,15 +633,7 @@ RMitemInfitMI <- function(
       "+1) = ",
       .fmt_small(1 / (cutoff_n_iter + 1)),
       ".",
-      if (cutoff_n_iter < 400L) {
-        paste0(
-          " This is below the recommended 400. ",
-          .error_rate_sentence(correction, "any"),
-          " Decisions depend on the seed."
-        )
-      } else {
-        ""
-      },
+      .iteration_note(cutoff_n_iter, correction),
       .mi_attrition_clause(cutoff_n_iter, cutoff_req_iter, cutoff_failures),
       " Flagged: underfit (",
       statistic,

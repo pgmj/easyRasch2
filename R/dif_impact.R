@@ -6,7 +6,9 @@
 #' size. The items are given a focal-group shift in a split model, and the
 #' estimates when the items are kept (scored with pooled parameters) are
 #' compared with the split model's. Everything is reported on several
-#' scales, without a threshold or a verdict.
+#' scales, without a threshold or a verdict. The groups compared are the
+#' DIF groups, or with \code{compare_var} two other groups (for example
+#' DIF by gender in a comparison of two clinics).
 #'
 #' @param data A data.frame or matrix of item responses (non-negative
 #'   integers, 0-based). One column per item, one row per person. Pass the
@@ -20,6 +22,23 @@
 #' @param reference The reference group, one of the two levels of
 #'   \code{dif_var}. Default \code{NULL}, the first level. The other group
 #'   is the focal group, and differences are focal minus reference.
+#' @param compare_var Optional vector of length \code{nrow(data)} with
+#'   exactly two groups to compare instead of the DIF groups, for example
+#'   two clinics when the DIF is by gender. Each person is still scored with
+#'   their DIF group's parameters. Rows where it is \code{NA} are dropped
+#'   with a message. Default \code{NULL}: the DIF groups are compared. See
+#'   Details.
+#' @param compare_reference The reference group of \code{compare_var}.
+#'   Default \code{NULL}, the first level. Differences between the compared
+#'   groups are focal minus reference.
+#' @param estimators The estimators of the group difference to report in
+#'   the impact, per-item and projection tables: one or more of
+#'   \code{"sum"} (raw sum score), \code{"wle"} (mean WLE) and
+#'   \code{"latent"} (latent mean). Default \code{c("sum", "wle")}. Rows
+#'   are always in that order. The latent distributions are estimated in
+#'   any case, since the local-bias range, the rates, the projection and
+#'   the SEs of the impact rest on them; the function stops if one cannot
+#'   be estimated.
 #' @param cut Optional cut-off for the classification rates and the local
 #'   bias at the cut. On the logit scale (\code{cut_scale = "theta"}) or a
 #'   raw sum score (\code{cut_scale = "sum"}, a whole number from 1 to the
@@ -29,7 +48,13 @@
 #' @param target Optional target population for a projection: a list with
 #'   \code{n} (group sizes, reference then focal) and optionally
 #'   \code{mean} and \code{sd} (the latent mean and SD of each group, on the
-#'   scale described in Details; default the estimates from the data).
+#'   scale described in Details; default the estimates from the data; an SD
+#'   of at least 0.1, and the mean plus or minus 4 SD within -10 to 10).
+#'   With \code{compare_var}, \code{n} gives the sizes of the compared
+#'   groups and the optional \code{share} the share of the DIF focal group
+#'   in each (default the shares in the data). \code{mean} and \code{sd}
+#'   are then not used: the latent distribution of each combination of a
+#'   DIF group and a compared group is the one estimated from the data.
 #'   Elements may also be named by the group labels. Default \code{NULL},
 #'   no projection.
 #' @param conf Confidence level of the intervals. Default \code{0.95}.
@@ -52,10 +77,11 @@
 #'
 #'   With \code{output = "list"}: a list with
 #'   \describe{
-#'     \item{\code{impact}}{one row per estimator (\code{Estimator}:
-#'       latent mean, WLE mean, sum score; \code{Units}) with
-#'       \code{Delta_keep} and \code{Delta_split} (the group difference,
-#'       focal minus reference, when the items are kept and when they are
+#'     \item{\code{impact}}{one row per estimator in \code{estimators}
+#'       (\code{Estimator}: sum score, WLE mean, latent mean;
+#'       \code{Units}) with \code{Delta_keep} and \code{Delta_split} (the
+#'       group difference, focal minus reference, of the DIF groups or of
+#'       \code{compare_var}, when the items are kept and when they are
 #'       split), \code{SE_Delta} (the sampling SE of \code{Delta_split} in
 #'       these data), \code{Impact} (\code{Delta_keep - Delta_split}, the
 #'       bias in the group difference from keeping the items), \code{SE},
@@ -83,20 +109,22 @@
 #'       logits and in SEM units. All four are signed.}
 #'     \item{\code{rates}}{with a \code{cut}: one row per population
 #'       (\code{"sample"}, and \code{"target"} with a \code{target}),
-#'       group, strategy (\code{"keep"}, \code{"split"},
+#'       grouping (\code{By}: \code{"dif_var"}, and with
+#'       \code{compare_var} also \code{"compare_var"}), group, strategy (\code{"keep"}, \code{"split"},
 #'       \code{"keep - split"}) and rate, with \code{Estimate}, \code{SE},
 #'       \code{lower} and \code{upper}. The rates are shares of the group:
 #'       \code{"at or above"} (classified at or above the cut),
 #'       \code{"false negative"} (latent value at or above the cut,
-#'       classified below) and \code{"false positive"}. \code{NULL}
-#'       without a cut.}
+#'       classified below) and \code{"false positive"}. With
+#'       \code{compare_var} and a \code{target}, the target rates are given
+#'       for the compared groups only. \code{NULL} without a cut.}
 #'     \item{\code{rule}}{with a \code{cut}: the classification rule, one
-#'       row per group and strategy with \code{Lowest_raw_score} (the
+#'       row per DIF group and strategy with \code{Lowest_raw_score} (the
 #'       lowest raw score classified at or above the cut; the maximum
 #'       score plus 1 when none is) and, for a cut on the logit scale,
 #'       \code{WLE} (that score's WLE).}
 #'     \item{\code{projection}}{with a \code{target}: one row per
-#'       estimator with \code{Impact}, \code{SE}, \code{lower},
+#'       estimator in \code{estimators} with \code{Impact}, \code{SE}, \code{lower},
 #'       \code{upper}, \code{SE_Delta} (the SE of the group difference in
 #'       a study of the target's size) and \code{Impact_in_SE}.}
 #'     \item{\code{curve}}{the local bias over the central 95% of the
@@ -104,7 +132,12 @@
 #'       \code{lower}, \code{upper} and \code{SEM} (the reference group's
 #'       standard error of measurement at \code{Theta}).}
 #'     \item{\code{settings}}{a one-row data.frame with \code{Reference},
-#'       \code{Focal}, \code{Comparison}, \code{Items_split},
+#'       \code{Focal} (the DIF groups), \code{Comparison} (the groups whose
+#'       difference the impact refers to), \code{Compare_reference},
+#'       \code{Compare_focal}, \code{Share_focal_in_compare_ref} and
+#'       \code{Share_focal_in_compare_focal} (the share of the DIF focal
+#'       group in each compared group; all four \code{NA} without
+#'       \code{compare_var}), \code{Estimators}, \code{Items_split},
 #'       \code{Common_items}, \code{Cut}, \code{Cut_scale}, \code{Conf},
 #'       the latent means and SDs (\code{Mean_ref}, \code{SD_ref},
 #'       \code{Mean_focal}, \code{SD_focal}), \code{Range_lo} and
@@ -112,11 +145,16 @@
 #'       \code{Theta_to_pooled} (see Details), the target (\code{Target_n_ref},
 #'       \code{Target_n_focal}, \code{Target_mean_ref},
 #'       \code{Target_sd_ref}, \code{Target_mean_focal},
-#'       \code{Target_sd_focal}, \code{NA} without one), \code{Items},
-#'       \code{N} (respondents used), \code{N_excluded} (rows dropped for a
-#'       missing \code{dif_var}, no responses or incomplete responses),
+#'       \code{Target_sd_focal}, \code{Target_share_ref},
+#'       \code{Target_share_focal}, \code{NA} without one or when not
+#'       used; with \code{compare_var} the sizes are those of the compared
+#'       groups), \code{Items}, \code{N} (respondents used),
+#'       \code{N_excluded} (rows dropped for a missing \code{dif_var} or
+#'       \code{compare_var}, no responses or incomplete responses),
 #'       \code{N_incomplete} (of these, rows dropped for incomplete
-#'       responses) and one \code{n_<group>} column per group.}
+#'       responses), one \code{n_<group>} column per DIF group and, with
+#'       \code{compare_var}, one \code{n_compare_<group>} column per
+#'       compared group.}
 #'     \item{\code{kable}}{the table chosen by \code{table}, as
 #'       \code{output = "kable"} gives it.}
 #'   }
@@ -127,12 +165,37 @@
 #' Under \emph{split}, each item in \code{items} has its thresholds shifted
 #' by the same amount in the focal group (uniform DIF), the other items are
 #' common to both groups and link them, and the model is fitted by CML.
-#' Three estimators of the group difference are compared: the latent mean
+#' Three estimators of the group difference are available: the raw sum
+#' score (under split, the focal group's sum score is equated to the
+#' reference group's items by true-score equating), the mean WLE (Warm,
+#' 1989), which is what a WLE lookup table gives, and the latent mean
 #' (normal latent distribution per group, fitted by marginal ML with the
-#' item parameters fixed), the mean WLE (Warm, 1989), and the raw sum score
-#' (under split, the focal group's sum score is equated to the reference
-#' group's items by true-score equating). Removing the items gives about
+#' item parameters fixed). The first two are reported by default, since
+#' they are what is usually compared. The latent mean is for analyses in a
+#' latent-variable model. Removing the items gives about
 #' the same group difference as splitting them, so it is not reported.
+#'
+#' \strong{Comparing other groups.} With \code{compare_var}, the DIF is
+#' still estimated between the groups of \code{dif_var}, and every person
+#' is scored with their DIF group's parameters, but the group difference is
+#' between the groups of \code{compare_var}. Each compared group is then a
+#' mixture of the DIF groups: its latent mean is fitted with one normal
+#' distribution, each person's likelihood from their DIF group's parameters.
+#' Keeping the items biases this difference in proportion to how much the
+#' two compared groups differ in their share of the DIF focal group. With
+#' equal shares the bias in the group difference nearly cancels, but the
+#' local bias and the classification rates do not change: a person in one
+#' DIF group is still shifted relative to a person with the same latent
+#' value in the other, whatever group they are compared in. The local bias
+#' and the rule are therefore reported between the DIF groups. The rates
+#' are reported for the DIF groups and for the compared groups, the latter
+#' from the latent distribution of each combination of a DIF group and a
+#' compared group (fitted by marginal ML under the split model), weighted by
+#' the shares. Every combination needs at least 2 respondents, or none.
+#' With a \code{cut}, and with a \code{target} for the combinations it
+#' gives weight, each combination's latent distribution is fitted on its
+#' own, so its respondents must also differ in raw score; otherwise the
+#' function stops and names the combination.
 #'
 #' \strong{Size of the impact.} A DIF test that is significant says that
 #' DIF exists, not that it matters (Meade, 2010). The impact is the bias in
@@ -198,19 +261,35 @@
 #' function's scale plus \code{Theta_to_pooled} (in the settings) is the
 #' same latent value on that scale.
 #'
-#' \strong{Intervals.} The impact, the local bias and the projected impact
-#' have delta-method intervals on the estimated shifts. The impact of each
-#' item has the SE \eqn{|\mathrm{impact}_j / \mathrm{DIF}_j| \times
-#' SE(\mathrm{DIF}_j)}. The per-item impacts need not add up to the joint
-#' impact (in the simulations their sum was somewhat larger). The rates
-#' have delta-method intervals on all parameters of the split model and
-#' the latent means and SDs. In
+#' \strong{Intervals.} The SE of the impact comes from each person's
+#' contribution to its error: through the pooled (keep) parameters, the
+#' split parameters, and the raw-score distributions of the groups. Keep
+#' and split are estimated from the same persons, so much of their error
+#' cancels in the impact. The impact of each item has its SE from the same
+#' influence values, with the model that keeps that item common in place
+#' of the pooled one. The per-item impacts need not add up to the joint
+#' impact (in the simulations their sum was somewhat larger). The local
+#' bias has delta-method intervals on the estimated shifts. The rates and
+#' the projected impact have delta-method intervals on all parameters of
+#' the split model and on the latent means and SDs that come from the data
+#' (those \code{target} leaves at their defaults, or with
+#' \code{compare_var} those of each combination of groups). In
 #' simulations with 5 and 10 four-category items, one or two DIF items of
 #' 0.5 or 0.8 logits and 250 to 800 persons per group, these intervals
 #' covered close to 95% when the true DIF items were split (most cells
 #' .92 to .97). The interval for keep - split rates was the least
 #' accurate, down to .84 in a few cells with a theta cut when the two
-#' rules differed. The results hold for the items given: an item with DIF
+#' rules differed. With \code{compare_var} (dichotomous and four-category
+#' items, 5 and 20 items, 100 to 500 persons per compared group), the
+#' rate intervals covered .92 to .97. An impact interval from the shifts
+#' alone was far too narrow when the compared groups had equal shares of
+#' the focal group (coverage down to .31), since the impact is then small
+#' and comes mostly from the sampling of persons. In a check with 5 items
+#' and 500 persons per compared group, the present intervals covered .92
+#' to .97 for all three estimators, with equal and unequal shares. Those
+#' simulations used earlier forms of the per-item and projected-impact
+#' SEs (from the shifts alone); the present forms have not yet been checked
+#' by simulation. The results hold for the items given: an item with DIF
 #' that is not in \code{items} biases every estimate, and with few items a
 #' falsely flagged item can cancel part of a real impact. The studies are
 #' reported in full at
@@ -254,6 +333,12 @@
 #' RMdifImpact(items, dif_var = phq9$gender, items = c("q2", "q9"),
 #'             table = "items")
 #'
+#' # DIF by gender, comparing respondents with and without a university
+#' # degree, all three estimators
+#' uni <- ifelse(phq9$edu == "University", "university", "other")
+#' RMdifImpact(items, dif_var = phq9$gender, items = "q9", compare_var = uni,
+#'             estimators = c("sum", "wle", "latent"))
+#'
 #' # Projection to a survey of 2 000 women and 2 000 men
 #' RMdifImpact(items, dif_var = phq9$gender, items = "q9",
 #'             target = list(n = c(2000, 2000)), table = "projection")
@@ -272,6 +357,9 @@ RMdifImpact <- function(
   dif_var,
   items,
   reference = NULL,
+  compare_var = NULL,
+  compare_reference = NULL,
+  estimators = c("sum", "wle"),
   cut = NULL,
   cut_scale = c("theta", "sum"),
   target = NULL,
@@ -294,12 +382,31 @@ RMdifImpact <- function(
     stop("Package 'knitr' is required for output = \"kable\".", call. = FALSE)
   }
 
+  estimators <- .dimp_check_estimators(estimators)
+
   # --- Data ----------------------------------------------------------------
   validate_response_data(data)
+  data <- as.data.frame(data)
+  rownames(data) <- NULL  # row names track the rows that compare_var keeps
+  if (!is.null(compare_var) && length(compare_var) != nrow(data)) {
+    stop("`compare_var` must have the same length as nrow(data) (",
+         nrow(data), "). Got ", length(compare_var), ".", call. = FALSE)
+  }
   prep <- .prepare_dif_data(data, dif_var)
   data <- prep$data
   dif_factor <- prep$dif_factor
   n_total <- prep$n_total
+  cmp_factor <- NULL
+  if (!is.null(compare_var)) {
+    cmp_factor <- droplevels(as.factor(compare_var)[as.integer(rownames(data))])
+    na_c <- is.na(cmp_factor)
+    if (any(na_c)) {
+      message(sum(na_c), " row(s) with NA in `compare_var` dropped.")
+      data <- data[!na_c, , drop = FALSE]
+      dif_factor <- droplevels(dif_factor[!na_c])
+      cmp_factor <- droplevels(cmp_factor[!na_c])
+    }
+  }
   groups <- levels(dif_factor)
   if (length(groups) != 2L) {
     stop(
@@ -322,6 +429,26 @@ RMdifImpact <- function(
   }
   reference <- as.character(reference)
   focal_lab <- setdiff(groups, reference)
+  cmp_ref <- cmp_foc <- NULL
+  if (!is.null(cmp_factor)) {
+    cgroups <- levels(cmp_factor)
+    if (length(cgroups) != 2L) {
+      stop("`compare_var` must have exactly 2 non-missing groups; it has ",
+           length(cgroups), ".", call. = FALSE)
+    }
+    if (is.null(compare_reference)) {
+      cmp_ref <- cgroups[1L]
+    } else if (length(compare_reference) != 1L || is.na(compare_reference) ||
+                 !as.character(compare_reference) %in% cgroups) {
+      stop("`compare_reference` must be one of the groups in `compare_var`: ",
+           paste0("'", cgroups, "'", collapse = ", "), ".", call. = FALSE)
+    } else {
+      cmp_ref <- as.character(compare_reference)
+    }
+    cmp_foc <- setdiff(cgroups, cmp_ref)
+  } else if (!is.null(compare_reference)) {
+    stop("`compare_reference` needs `compare_var`.", call. = FALSE)
+  }
 
   # Categories in the full data, then in the complete cases used here.
   .check_complete_case_categories(data, who = "RMdifImpact()")
@@ -332,6 +459,7 @@ RMdifImpact <- function(
             "(RMdifImpact() uses complete cases).")
     data <- data[complete, , drop = FALSE]
     dif_factor <- dif_factor[complete]
+    if (!is.null(cmp_factor)) cmp_factor <- cmp_factor[complete]
   }
   item_names <- names(data)
   items <- .dimp_resolve_items(items, item_names)
@@ -364,6 +492,25 @@ RMdifImpact <- function(
   }
   .dimp_check_shifts(X, focal, items, c(reference, focal_lab))
   R <- sum(apply(X, 2L, max))
+  cmp <- NULL
+  if (!is.null(cmp_factor)) {
+    cfocal <- cmp_factor == cmp_foc
+    # Rows: compared groups (reference, focal); columns: DIF groups.
+    cell_n <- rbind(c(sum(!cfocal & !focal), sum(!cfocal & focal)),
+                    c(sum(cfocal & !focal), sum(cfocal & focal)))
+    if (any(rowSums(cell_n) < 2L)) {
+      stop("Each group in `compare_var` needs at least 2 respondents with ",
+           "complete responses.", call. = FALSE)
+    }
+    if (any(cell_n == 1L)) {
+      stop("Each combination of a `dif_var` group and a `compare_var` group ",
+           "needs at least 2 respondents with complete responses, or none.",
+           call. = FALSE)
+    }
+    cmp <- list(cfocal = cfocal, cell_n = cell_n,
+                labels = list(cmp = c(cmp_ref, cmp_foc),
+                              dif = c(reference, focal_lab)))
+  }
 
   # --- Cut and target --------------------------------------------------------
   if (!is.null(cut)) {
@@ -375,7 +522,9 @@ RMdifImpact <- function(
            "to the maximum score (", R, ").", call. = FALSE)
     }
   }
-  target <- .dimp_check_target(target, reference, focal_lab)
+  target <- .dimp_check_target(target, reference, focal_lab, cmp_ref, cmp_foc,
+                               cmp)
+  if (!is.null(cmp)) .dimp_check_cells(rowSums(X), focal, cmp, cut, target)
   shows_table <- output %in% c("kable", "dataframe", "list")
   if (shows_table && table == "rates" && is.null(cut)) {
     stop("table = \"rates\" needs a `cut`.", call. = FALSE)
@@ -389,15 +538,24 @@ RMdifImpact <- function(
   }
 
   # --- Estimation ------------------------------------------------------------
-  est <- .dimp_estimate(X, focal, items, cut, cut_scale, target)
+  est <- .dimp_estimate(X, focal, items, cut, cut_scale, target, cmp = cmp)
   z <- stats::qnorm(1 - (1 - conf) / 2)
   res <- .dimp_tables(est, z, item_names, reference, focal_lab, cut,
-                      cut_scale)
+                      cut_scale, estimators, cmp_ref, cmp_foc)
+  na_n <- function(v, i) if (is.null(v)) NA_real_ else v[i]
 
   settings <- data.frame(
     Reference = reference,
     Focal = focal_lab,
-    Comparison = paste0(focal_lab, " minus ", reference),
+    Comparison = if (is.null(cmp)) paste0(focal_lab, " minus ", reference) else
+      paste0(cmp_foc, " minus ", cmp_ref),
+    Compare_reference = if (is.null(cmp)) NA_character_ else cmp_ref,
+    Compare_focal = if (is.null(cmp)) NA_character_ else cmp_foc,
+    Share_focal_in_compare_ref = if (is.null(cmp)) NA_real_ else
+      cmp$cell_n[1L, 2L] / sum(cmp$cell_n[1L, ]),
+    Share_focal_in_compare_focal = if (is.null(cmp)) NA_real_ else
+      cmp$cell_n[2L, 2L] / sum(cmp$cell_n[2L, ]),
+    Estimators = paste(estimators, collapse = ", "),
     Items_split = paste(item_names[est$items], collapse = ", "),
     Common_items = length(item_names) - length(est$items),
     Cut = if (is.null(cut)) NA_real_ else cut,
@@ -409,10 +567,12 @@ RMdifImpact <- function(
     Theta_to_pooled = est$theta_to_pooled,
     Target_n_ref = if (is.null(est$target)) NA_real_ else est$target$n[1L],
     Target_n_focal = if (is.null(est$target)) NA_real_ else est$target$n[2L],
-    Target_mean_ref = if (is.null(est$target)) NA_real_ else est$target$mean[1L],
-    Target_sd_ref = if (is.null(est$target)) NA_real_ else est$target$sd[1L],
-    Target_mean_focal = if (is.null(est$target)) NA_real_ else est$target$mean[2L],
-    Target_sd_focal = if (is.null(est$target)) NA_real_ else est$target$sd[2L],
+    Target_mean_ref = na_n(est$target$mean, 1L),
+    Target_sd_ref = na_n(est$target$sd, 1L),
+    Target_mean_focal = na_n(est$target$mean, 2L),
+    Target_sd_focal = na_n(est$target$sd, 2L),
+    Target_share_ref = na_n(est$target$share, 1L),
+    Target_share_focal = na_n(est$target$share, 2L),
     Items = length(item_names),
     N = nrow(X),
     N_excluded = n_total - nrow(X),
@@ -421,6 +581,10 @@ RMdifImpact <- function(
   )
   settings[[paste0("n_", reference)]] <- n[1L]
   settings[[paste0("n_", focal_lab)]] <- n[2L]
+  if (!is.null(cmp)) {
+    settings[[paste0("n_compare_", cmp_ref)]] <- sum(cmp$cell_n[1L, ])
+    settings[[paste0("n_compare_", cmp_foc)]] <- sum(cmp$cell_n[2L, ])
+  }
 
   if (output == "list") {
     kbl <- render_dif_impact_kable(res[[table]], table, settings, conf, cut,
@@ -469,25 +633,58 @@ RMdifImpact <- function(
   sort(idx)
 }
 
-#' Check and order the target population (reference first)
+#' Check the estimators to report, in the fixed order sum, wle, latent
 #' @keywords internal
 #' @noRd
-.dimp_check_target <- function(target, reference, focal_lab) {
+.dimp_check_estimators <- function(estimators) {
+  ok <- c("sum", "wle", "latent")
+  if (!is.character(estimators) || !length(estimators) ||
+        anyNA(estimators) || !all(estimators %in% ok)) {
+    stop("`estimators` must be one or more of \"sum\", \"wle\" and ",
+         "\"latent\".", call. = FALSE)
+  }
+  intersect(ok, estimators)
+}
+
+#' Check and order the target population (reference first)
+#'
+#' Without `compare_var`, the groups are the DIF groups and `target` takes
+#' `n`, `mean` and `sd`. With it, the groups are the compared groups and
+#' `target` takes `n` and `share` (the share of the DIF focal group in each,
+#' default the shares in the data). The latent distributions are then those
+#' estimated per cell.
+#' @keywords internal
+#' @noRd
+.dimp_check_target <- function(target, reference, focal_lab, cmp_ref = NULL,
+                               cmp_foc = NULL, cmp = NULL) {
   if (is.null(target)) return(NULL)
   if (!is.list(target) || is.null(target$n)) {
     stop("`target` must be a list with at least `n` (group sizes).",
          call. = FALSE)
   }
-  bad <- setdiff(names(target), c("n", "mean", "sd"))
+  allowed <- if (is.null(cmp)) c("n", "mean", "sd") else c("n", "share")
+  bad <- setdiff(names(target), allowed)
   if (length(bad)) {
     stop("Unknown element(s) in `target`: ", paste(bad, collapse = ", "),
-         ". Use `n`, `mean` and `sd`.", call. = FALSE)
+         ". Use ", paste0("`", allowed, "`", collapse = ", "),
+         if (!is.null(cmp)) paste0(" (with `compare_var`, the latent ",
+                                   "distributions are those estimated per ",
+                                   "group combination)"), ".", call. = FALSE)
+  }
+  if (!is.null(cmp)) {
+    reference <- cmp_ref
+    focal_lab <- cmp_foc
   }
   ord <- function(v, what) {
     if (is.null(v)) return(NULL)
     if (!is.numeric(v) || length(v) != 2L || any(!is.finite(v))) {
       stop("`target$", what, "` must be two finite numbers (reference, ",
            "focal).", call. = FALSE)
+    }
+    if (!is.null(names(v)) && any(nzchar(names(v))) &&
+          !all(nzchar(names(v)))) {
+      stop("`target$", what, "` must name both groups or neither.",
+           call. = FALSE)
     }
     if (!is.null(names(v)) && all(nzchar(names(v)))) {
       if (!setequal(names(v), c(reference, focal_lab))) {
@@ -503,10 +700,89 @@ RMdifImpact <- function(
   if (any(out$n < 2)) {
     stop("`target$n` must be at least 2 in each group.", call. = FALSE)
   }
-  if (!is.null(out$sd) && any(out$sd <= 0)) {
-    stop("`target$sd` must be positive.", call. = FALSE)
+  if (!is.null(cmp)) {
+    sh <- ord(target$share, "share")
+    if (is.null(sh)) sh <- cmp$cell_n[, 2L] / rowSums(cmp$cell_n)
+    if (any(sh < 0 | sh > 1)) {
+      stop("`target$share` must be between 0 and 1.", call. = FALSE)
+    }
+    # A cell the target uses must have respondents in the data, for its
+    # latent distribution.
+    need <- cbind(sh < 1, sh > 0) & cmp$cell_n == 0L
+    if (any(need)) {
+      stop("`target$share` uses a combination of `dif_var` and ",
+           "`compare_var` groups that has no respondents in the data, so its ",
+           "latent distribution cannot be estimated.", call. = FALSE)
+    }
+    out$share <- sh
+  }
+  # The rates integrate over a latent grid of at least -10 to 10 logits in
+  # steps of 0.02.
+  if (!is.null(out$sd) && any(out$sd < 0.1)) {
+    stop("`target$sd` must be at least 0.1.", call. = FALSE)
+  }
+  if (!is.null(out$mean) &&
+        any(abs(out$mean) + 4 * (if (is.null(out$sd)) 0 else out$sd) > 10)) {
+    stop("`target$mean` plus or minus 4 `target$sd` must lie within -10 ",
+         "and 10 logits.", call. = FALSE)
   }
   out
+}
+
+#' Check the cells whose latent distributions are fitted on their own
+#'
+#' With `cut` every non-empty cell (compared group by DIF group) gets its own
+#' latent N(mu, sd); with `target` the cells the target uses do. A cell whose
+#' respondents all have the same raw score has no information on the SD, so
+#' its fit runs to SD 0. Stop before estimation and name the cell.
+#' @param r Raw scores of the complete respondents.
+#' @keywords internal
+#' @noRd
+.dimp_check_cells <- function(r, focal, cmp, cut, target) {
+  if (is.null(cut) && is.null(target)) return(invisible(NULL))
+  used <- cmp$cell_n > 0L
+  if (is.null(cut)) used <- used & cbind(target$share < 1, target$share > 0)
+  bad <- character()
+  for (ci in 1:2) for (g in 1:2) {
+    if (!used[ci, g]) next
+    rows <- (cmp$cfocal == (ci == 2L)) & (focal == (g == 2L))
+    if (length(unique(r[rows])) < 2L) {
+      bad <- c(bad, paste0(.dimp_cell_label(cmp, ci, g), " (",
+                           sum(rows), " respondents, all with raw score ",
+                           r[rows][1L], ")"))
+    }
+  }
+  if (length(bad)) {
+    stop("With ", if (!is.null(cut)) "a `cut`" else "a `target`", ", ",
+         "the latent distribution of each combination of `dif_var` and ",
+         "`compare_var` groups it uses is estimated on its own, which needs ",
+         "respondents with different raw scores. These have one raw score: ",
+         paste(bad, collapse = "; "), ". Merge groups or remove these ",
+         "respondents.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Label of a cell: compared group ci, DIF group g
+#' @keywords internal
+#' @noRd
+.dimp_cell_label <- function(cmp, ci, g) {
+  paste0("`dif_var` = ", cmp$labels$dif[g], " with `compare_var` = ",
+         cmp$labels$cmp[ci])
+}
+
+#' Stop when a cell fit has no usable estimate
+#' @param fit A `.dimp_mml_fit()` result fitted with `hessian = TRUE`.
+#' @keywords internal
+#' @noRd
+.dimp_stop_cell_fit <- function(fit, cmp, ci, g) {
+  if (fit$convergence == 0L && !is.null(fit$vcov1)) return(invisible(NULL))
+  stop("The latent distribution of ", .dimp_cell_label(cmp, ci, g), " (",
+       cmp$cell_n[ci, g], " respondents) could not be estimated: its fit ",
+       "did not converge or its information matrix is not positive ",
+       "definite. Too few respondents, or raw scores that vary too little, ",
+       "are the usual cause. Merge groups or remove these respondents.",
+       call. = FALSE)
 }
 
 # =====================================================================
@@ -519,11 +795,14 @@ RMdifImpact <- function(
 #' @param focal Logical, focal group membership.
 #' @param items Sorted column indices of the split items.
 #' @param target Checked target list or `NULL`.
+#' @param cmp `NULL`, or a list with `cfocal` (logical, focal group of
+#'   `compare_var`) and `cell_n` (2 x 2 counts, compared groups by DIF
+#'   groups). The group difference is then between the compared groups.
 #' @return A list of raw results for `.dimp_tables()`.
 #' @keywords internal
 #' @noRd
 .dimp_estimate <- function(X, focal, items, cut, cut_scale, target,
-                           h = 1e-3) {
+                           cmp = NULL, h = 1e-3) {
   nm <- colnames(X)
   n <- c(sum(!focal), sum(focal))
   m <- apply(X, 2L, max)
@@ -533,13 +812,32 @@ RMdifImpact <- function(
              tabulate(r[focal] + 1L, R + 1L) / n[2L])
   common <- setdiff(seq_along(nm), items)
 
+  # The group comparison: the DIF groups, or the groups of compare_var.
+  if (is.null(cmp)) {
+    cfun <- function(th, equate, lat_start = NULL, hessian = TRUE) {
+      .dimp_compare(th, pr, n, equate, lat_start, hessian = hessian)
+    }
+  } else {
+    prc <- lapply(list(!cmp$cfocal, cmp$cfocal), function(cr) {
+      lapply(list(!focal, focal), function(gr) {
+        rows <- cr & gr
+        if (any(rows)) tabulate(r[rows] + 1L, R + 1L) / sum(rows) else
+          numeric(R + 1L)
+      })
+    })
+    nc <- rowSums(cmp$cell_n)
+    wc <- cmp$cell_n[, 2L] / nc
+    cfun <- function(th, equate, lat_start = NULL, hessian = TRUE) {
+      .dimp_compare_mix(th, prc, wc, nc, equate, lat_start, hessian = hessian)
+    }
+  }
+
   # Keep: pooled CML (the data were checked by the caller).
   pooled <- .cml_fit(X, model = "pcm", hessian = FALSE, check = FALSE)
   thr_keep <- .center_thresholds(
     .cml_threshold_summary(pooled, X, se = FALSE)$thr_list
   )
-  keep <- .dimp_compare(list(ref = thr_keep, focal = thr_keep), pr, n,
-                        equate = FALSE)
+  keep <- cfun(list(ref = thr_keep, focal = thr_keep), equate = FALSE)
 
   # Split: shift CML, started from the pooled fit with zero shifts.
   stats <- .dimp_data_stats(X, focal, m)
@@ -563,50 +861,151 @@ RMdifImpact <- function(
   par_hat <- fit$par
   np <- length(par_hat)
   d_hat <- par_hat[idx]
+  # A shift that runs off has no finite estimate. .dimp_check_shifts()
+  # catches the known causes before the fit; this catches the rest.
+  se_d <- sqrt(diag(Vd))
+  runaway <- abs(d_hat) > 10 | se_d > 5
+  if (any(runaway)) {
+    stop(.category_error(paste0(
+      "The DIF of ", paste0(nm[items[runaway]], " (shift ",
+                            round(d_hat[runaway], 1), ", SE ",
+                            round(se_d[runaway], 1), ")", collapse = ", "),
+      if (sum(runaway) == 1L) " has" else " have",
+      " no usable estimate: a shift beyond 10 logits or an SE above 5 ",
+      "means the estimate diverges. Most often the respondents of a group ",
+      "are at the edge of what their raw scores allow on these items. ",
+      "Combine groups, merge categories, or leave the item out of `items`."
+    ), nm[items[runaway]]))
+  }
   thr <- .dimp_par_to_thr(par_hat, prep, nm)
   sp <- .dimp_compare(thr, pr, n, equate = TRUE)
-  if (anyNA(c(keep$group[, "se"], sp$group[, "se"]))) {
+  spc <- if (is.null(cmp)) sp else cfun(thr, equate = TRUE)
+  # Needed whatever `estimators` says: the latent fits set the local-bias
+  # range, enter the rates and the projection, and their covariance enters
+  # the impact SE of every estimator.
+  if (anyNA(c(keep$group[, "se"], sp$group[, "se"], spc$group[, "se"]))) {
     stop("The latent distribution of a group could not be estimated ",
-         "(its information matrix is not positive definite).",
-         call. = FALSE)
+         "(its information matrix is not positive definite). It is needed ",
+         "even when \"latent\" is not in `estimators`: it sets the range of ",
+         "the local bias, enters the rates and the projection, and enters ",
+         "the SE of the impact for every estimator. Raw scores that vary ",
+         "too little within a group are the usual cause. Merge groups or ",
+         "remove these respondents.", call. = FALSE)
   }
   not_conv <- character()
-  if (any(vapply(c(keep$lat, sp$lat), `[[`, integer(1L), "convergence") != 0L)) {
+  if (any(vapply(c(keep$lat, sp$lat, spc$lat), `[[`, integer(1L),
+                 "convergence") != 0L)) {
     not_conv <- c(not_conv, "the latent mean fits")
   }
   lat_par <- lapply(sp$lat, `[[`, "par")
+  lat_par_c <- lapply(spc$lat, `[[`, "par")
   lat_mu <- unname(vapply(sp$lat, `[[`, numeric(1L), "mu"))
   lat_sd <- unname(vapply(sp$lat, `[[`, numeric(1L), "sd"))
   unit <- function(q) h * (seq_len(nd) == q)
   shifted <- function(q, sgn) .dimp_with_shifts(thr, items, d_hat + sgn * unit(q))
 
-  # Group comparison and the impact (delta method on the shifts).
-  impact <- keep$group[, "delta"] - sp$group[, "delta"]
-  Gi <- matrix(0, 3L, nd)
-  for (q in seq_len(nd)) {
-    dp <- .dimp_compare(shifted(q, 1), pr, n, TRUE, lat_par,
-                        hessian = FALSE)$group[, "delta"]
-    dm <- .dimp_compare(shifted(q, -1), pr, n, TRUE, lat_par,
-                        hessian = FALSE)$group[, "delta"]
-    Gi[, q] <- -(dp - dm) / (2 * h)
+  # Group comparison and the impact. SE from per-person influence values
+  # (keep and split parameters and the cells' raw-score distributions; see
+  # .dimp_impact_se_if()).
+  impact <- keep$group[, "delta"] - spc$group[, "delta"]
+  if (is.null(cmp)) {
+    W <- diag(2L)
+    ncell <- diag(n)
+    ci_of <- focal + 1L
+  } else {
+    W <- cbind(1 - wc, wc)
+    ncell <- cmp$cell_n
+    ci_of <- cmp$cfocal + 1L
   }
-  se_impact <- sqrt(pmax(rowSums((Gi %*% Vd) * Gi), 0))
+  cell_of <- ci_of + 2L * focal
+  prep_k <- .dimp_prep(m, integer(0), stats)
+  par_k <- unname(stats::coef(pooled))
+  if (length(par_k) != prep_k$P - 1L) {
+    par_k <- .dimp_fit(prep_k, hessian = FALSE)$par
+  }
+  thk <- function(p) {
+    tk <- .dimp_par_to_thr(p, prep_k, nm)$ref
+    list(ref = tk, focal = tk)
+  }
+  Vk <- tryCatch(solve(stats::optimHess(par_k, .dimp_negll, .dimp_grad,
+                                        prep = prep_k)),
+                 error = function(e) NULL)
+  if (is.null(Vk)) {
+    stop("The covariance matrix of the pooled model could not be computed.",
+         call. = FALSE)
+  }
+  zero <- numeric(R + 1L)
+  pc <- if (is.null(cmp)) list(list(pr[[1L]], zero), list(zero, pr[[2L]])) else
+    prc
+  lin_k <- .dimp_delta_lin_setup(thk(par_k), FALSE, keep$lat, pc, W)
+  lin_s <- .dimp_delta_lin_setup(thr, TRUE, spc$lat, pc, W)
+  dkeep <- function(p) .dimp_delta_lin(lin_k, thk(p))[rownames(keep$group)]
+  dsplit <- function(p) {
+    .dimp_delta_lin(lin_s, .dimp_par_to_thr(p, prep, nm))[rownames(keep$group)]
+  }
+  Jk <- vapply(seq_along(par_k), function(q) {
+    e <- h * (seq_along(par_k) == q)
+    (dkeep(par_k + e) - dkeep(par_k - e)) / (2 * h)
+  }, numeric(3L))
+  Js <- vapply(seq_len(np), function(q) {
+    e <- h * (seq_len(np) == q)
+    -(dsplit(par_hat + e) - dsplit(par_hat - e)) / (2 * h)
+  }, numeric(3L))
+  rownames(Jk) <- rownames(Js) <- rownames(keep$group)
+  IFs <- -.dimp_cml_scores(par_hat, prep, X, focal) %*% V
+  ds <- .dimp_ddelta_dp(thr, TRUE, spc$lat, W, R)
+  se_impact <- .dimp_impact_se_if(
+    r, cell_of, ncell,
+    IFk = -.dimp_cml_scores(par_k, prep_k, X, focal) %*% Vk,
+    IFs = IFs, Jk = Jk, Js = Js,
+    dk = .dimp_ddelta_dp(thk(par_k), FALSE, keep$lat, W, R),
+    ds = ds
+  )[rownames(keep$group)]
 
-  # Per-item impacts: keep item q common, the other DIF items split.
+  # Per-item impacts: keep item q common, the other DIF items split. The SE
+  # from influence values as for the joint impact, with the keep-q refit in
+  # place of the pooled fit (the split side is the same).
   item_rows <- NULL
+  item_se_na <- character()
   if (nd >= 2L) {
     item_rows <- lapply(seq_len(nd), function(q) {
       prep_q <- .dimp_prep(m, items[-q], stats)
       fq <- .dimp_fit(prep_q, start = c(par_hat[seq_len(P - 1L)], d_hat[-q]),
-                      hessian = FALSE)
+                      hessian = TRUE)
       if (fq$convergence != 0L) {
         not_conv <<- union(not_conv, "the per-item refits")
       }
-      cq <- .dimp_compare(.dimp_par_to_thr(fq$par, prep_q, nm), pr, n, TRUE,
-                          lat_par, hessian = FALSE)$group[, "delta"]
-      imp_q <- cq - sp$group[, "delta"]
-      list(impact = imp_q, se = abs(imp_q / d_hat[q]) * sqrt(Vd[q, q]))
+      thq <- function(p) .dimp_par_to_thr(p, prep_q, nm)
+      cq <- cfun(thq(fq$par), TRUE, lat_par_c)
+      imp_q <- cq$group[, "delta"] - spc$group[, "delta"]
+      se_q <- stats::setNames(rep(NA_real_, 3L), rownames(keep$group))
+      if (is.null(fq$vcov) ||
+            any(vapply(cq$lat, function(f) is.null(f$vcov1), logical(1L)))) {
+        item_se_na <<- c(item_se_na, nm[items[q]])
+      } else {
+        lin_q <- .dimp_delta_lin_setup(thq(fq$par), TRUE, cq$lat, pc, W)
+        dq <- function(p) .dimp_delta_lin(lin_q, thq(p))[rownames(keep$group)]
+        Jq <- vapply(seq_along(fq$par), function(k) {
+          e <- h * (seq_along(fq$par) == k)
+          (dq(fq$par + e) - dq(fq$par - e)) / (2 * h)
+        }, numeric(3L))
+        rownames(Jq) <- rownames(keep$group)
+        se_q <- .dimp_impact_se_if(
+          r, cell_of, ncell,
+          IFk = -.dimp_cml_scores(fq$par, prep_q, X, focal) %*% fq$vcov,
+          IFs = IFs, Jk = Jq, Js = Js,
+          dk = .dimp_ddelta_dp(thq(fq$par), TRUE, cq$lat, W, R),
+          ds = ds
+        )[rownames(keep$group)]
+      }
+      list(impact = imp_q, se = se_q)
     })
+  }
+  if (length(item_se_na)) {
+    warning("The SE of the per-item impact of ",
+            paste(item_se_na, collapse = ", "), " could not be computed ",
+            "(information matrix not positive definite), so it is NA.",
+            call. = FALSE)
   }
 
   # Classification parts (needed for b at a sum-score cut too).
@@ -643,22 +1042,40 @@ RMdifImpact <- function(
 
   # Target population: means and SDs default to the estimates.
   target_default <- c(mean = FALSE, sd = FALSE)
-  if (!is.null(target)) {
+  if (!is.null(target) && is.null(cmp)) {
     target_default <- c(mean = is.null(target$mean), sd = is.null(target$sd))
     if (is.null(target$mean)) target$mean <- lat_mu
     if (is.null(target$sd)) target$sd <- lat_sd
   }
 
   # Rates of the fitted rule, delta method on all split-model parameters.
+  # Latent (mu, log sd) of the DIF groups under the split model, their
+  # sampling covariance, and how they follow the item parameters (forward
+  # differences). For the rates, and for the projection when its target
+  # moments default to the estimates.
+  ms_hat <- c(lat_par[[1L]], lat_par[[2L]])  # mu, log sd per group
+  Vms <- Jms <- NULL
+  if (!is.null(cut) ||
+        (!is.null(target) && is.null(cmp) && any(target_default))) {
+    Vms <- matrix(0, 4L, 4L)
+    Vms[1:2, 1:2] <- sp$lat[[1L]]$vcov1 / n[1L]
+    Vms[3:4, 3:4] <- sp$lat[[2L]]$vcov1 / n[2L]
+    Jms <- matrix(0, 4L, np)
+    for (p in seq_len(np)) {
+      tp <- .dimp_par_to_thr(par_hat + h * (seq_len(np) == p), prep, nm)
+      Jms[, p] <- (c(.dimp_mml_fit(tp$ref, pr[[1L]], lat_par[[1L]],
+                                   hessian = FALSE)$par,
+                     .dimp_mml_fit(tp$focal, pr[[2L]], lat_par[[2L]],
+                                   hessian = FALSE)$par) - ms_hat) / h
+    }
+  }
+  vq <- function(G, Vx) rowSums((G %*% Vx) * G)
+
   rates <- NULL
   if (!is.null(cut)) {
     wk <- .dimp_wle_by_score(thr_keep) + link
     rule <- .dimp_rule(pt_hat, wk, cut_scale, cut)
     th_c <- function(pt) if (cut_scale == "theta") cut else pt$theta_c_sum
-    ms_hat <- c(lat_par[[1L]], lat_par[[2L]])  # mu, log sd per group
-    Vms <- matrix(0, 4L, 4L)
-    Vms[1:2, 1:2] <- sp$lat[[1L]]$vcov1 / n[1L]
-    Vms[3:4, 3:4] <- sp$lat[[2L]]$vcov1 / n[2L]
     rs <- function(pt, ms) {
       .dimp_fixed_rates(pt, rule, ms[c(1L, 3L)], exp(ms[c(2L, 4L)]), th_c(pt))
     }
@@ -669,20 +1086,17 @@ RMdifImpact <- function(
       sd <- if (target_default[["sd"]]) exp(ms[c(2L, 4L)]) else target$sd
       .dimp_fixed_rates(pt, rule, mu, sd, th_c(pt))
     }
+    tgt_dif <- !is.null(target) && is.null(cmp)
     est_s <- rs(pt_hat, ms_hat)
-    est_p <- if (!is.null(target)) rp(pt_hat, ms_hat)
+    est_p <- if (tgt_dif) rp(pt_hat, ms_hat)
     cut_raw <- if (cut_scale == "sum") cut else NULL
-    # (mu, log sd) follow the item parameters (forward differences).
-    Jms <- matrix(0, 4L, np)
-    for (p in seq_len(np)) {
-      tp <- .dimp_par_to_thr(par_hat + h * (seq_len(np) == p), prep, nm)
-      Jms[, p] <- (c(.dimp_mml_fit(tp$ref, pr[[1L]], lat_par[[1L]],
-                                   hessian = FALSE)$par,
-                     .dimp_mml_fit(tp$focal, pr[[2L]], lat_par[[2L]],
-                                   hessian = FALSE)$par) - ms_hat) / h
+    # The compared groups' rates share the rate parts of this loop.
+    rc <- if (!is.null(cmp)) {
+      .dimp_rates_compare_setup(thr, prep, par_hat, nm, prc, cmp, rule,
+                                pt_hat, th_c, target, h)
     }
     Gs <- matrix(0, length(est_s), np)
-    Gp <- if (!is.null(target)) matrix(0, length(est_p), np)
+    Gp <- if (tgt_dif) matrix(0, length(est_p), np)
     for (p in seq_len(np)) {
       e <- h * (seq_len(np) == p)
       pt_u <- .dimp_rate_parts(.dimp_par_to_thr(par_hat + e, prep, nm), items,
@@ -691,36 +1105,95 @@ RMdifImpact <- function(
                                cut_raw, rule = FALSE, grid = pt_hat$grid)
       Gs[, p] <- (rs(pt_u, ms_hat + h * Jms[, p]) -
                     rs(pt_l, ms_hat - h * Jms[, p])) / (2 * h)
-      if (!is.null(target)) {
+      if (tgt_dif) {
         Gp[, p] <- (rp(pt_u, ms_hat + h * Jms[, p]) -
                       rp(pt_l, ms_hat - h * Jms[, p])) / (2 * h)
       }
+      if (!is.null(rc)) rc <- .dimp_rates_compare_grad(rc, p, pt_u, pt_l, h)
     }
     Gm <- matrix(0, length(est_s), 4L)
-    Gmp <- if (!is.null(target)) matrix(0, length(est_p), 4L)
+    Gmp <- if (tgt_dif) matrix(0, length(est_p), 4L)
     for (k in 1:4) {
       e <- h * (1:4 == k)
       Gm[, k] <- (rs(pt_hat, ms_hat + e) - rs(pt_hat, ms_hat - e)) / (2 * h)
-      if (!is.null(target)) {
+      if (tgt_dif) {
         Gmp[, k] <- (rp(pt_hat, ms_hat + e) - rp(pt_hat, ms_hat - e)) / (2 * h)
       }
     }
-    vq <- function(G, Vx) rowSums((G %*% Vx) * G)
     se_s <- sqrt(pmax(vq(Gs, V) + vq(Gm, Vms), 0))
     rates <- list(sample = list(est = est_s, se = se_s))
-    if (!is.null(target)) {
+    if (tgt_dif) {
       rates$target <- list(est = est_p,
                            se = sqrt(pmax(vq(Gp, V) + vq(Gmp, Vms), 0)))
     }
     rates$rule <- .dimp_rule_cuts(rule)
+    if (!is.null(cmp)) {
+      rcs <- .dimp_rates_compare_se(rc, V, pt_hat, h)
+      rates$sample_cmp <- rcs$sample
+      rates$target_cmp <- rcs$target
+    }
     rates$wle <- list(keep = wk, ref = pt_hat$wle_ref,
                       focal = pt_hat$wle_focal)
   }
 
-  # Projection of the impact (delta method on the shifts).
+  # Projection of the impact. Delta method on all split-model parameters
+  # and on the latent moments the target takes from the data: the DIF
+  # groups' (mu, log sd) left at their defaults, or with compare_var the
+  # cells' (mu, log sd). The moments also follow the item parameters (Jm).
   projection <- NULL
   if (!is.null(target)) {
-    pj <- .dimp_project(thr, target)
+    if (is.null(cmp)) {
+      mm_hat <- if (any(target_default)) ms_hat else numeric(0)
+      Vm <- if (any(target_default)) Vms
+      Jm <- if (any(target_default)) Jms
+      pimp_at <- function(th, mm, start = NULL, se = FALSE) {
+        tg <- target
+        if (target_default[["mean"]]) tg$mean <- mm[c(1L, 3L)]
+        if (target_default[["sd"]]) tg$sd <- exp(mm[c(2L, 4L)])
+        .dimp_project(th, tg, start = start, se = se)
+      }
+    } else {
+      # A cell the target uses must have a usable fit; one it does not use
+      # only gets the convergence warning.
+      used <- cbind(target$share < 1, target$share > 0)
+      cell_fit <- lapply(1:2, function(ci) lapply(1:2, function(g) {
+        if (cmp$cell_n[ci, g] == 0L) return(NULL)
+        f <- .dimp_mml_fit(thr[[g]], prc[[ci]][[g]], hessian = used[ci, g])
+        if (used[ci, g]) {
+          .dimp_stop_cell_fit(f, cmp, ci, g)
+        } else if (f$convergence != 0L) {
+          not_conv <<- union(not_conv, "the cell fits")
+        }
+        f
+      }))
+      uc <- which(used & cmp$cell_n > 0L, arr.ind = TRUE)  # compared, DIF
+      ucell <- function(k) cell_fit[[uc[k, 1L]]][[uc[k, 2L]]]
+      mm_hat <- unlist(lapply(seq_len(nrow(uc)), function(k) ucell(k)$par))
+      Vm <- matrix(0, length(mm_hat), length(mm_hat))
+      for (k in seq_len(nrow(uc))) {
+        ix <- 2L * k - 1L:0L
+        Vm[ix, ix] <- ucell(k)$vcov1 / cmp$cell_n[uc[k, 1L], uc[k, 2L]]
+      }
+      Jm <- matrix(0, length(mm_hat), np)
+      for (p in seq_len(np)) {
+        tp <- .dimp_par_to_thr(par_hat + h * (seq_len(np) == p), prep, nm)
+        Jm[, p] <- (unlist(lapply(seq_len(nrow(uc)), function(k) {
+          .dimp_mml_fit(tp[[uc[k, 2L]]], prc[[uc[k, 1L]]][[uc[k, 2L]]],
+                        ucell(k)$par, hessian = FALSE)$par
+        })) - mm_hat) / h
+      }
+      pimp_at <- function(th, mm, start = NULL, se = FALSE) {
+        cm <- lapply(1:2, function(ci) lapply(1:2, function(g) {
+          f <- cell_fit[[ci]][[g]]
+          if (!is.null(f)) c(f$mu, f$sd)
+        }))
+        for (k in seq_len(nrow(uc))) {
+          cm[[uc[k, 1L]]][[uc[k, 2L]]] <- c(mm[2L * k - 1L], exp(mm[2L * k]))
+        }
+        .dimp_project_mix(th, target, cm, start = start, se = se)
+      }
+    }
+    pj <- pimp_at(thr, mm_hat, se = TRUE)
     if (!pj$convergence) not_conv <- c(not_conv, "the projection")
     if (anyNA(pj$se_target)) {
       warning("The SE of the latent mean difference in the target ",
@@ -728,16 +1201,31 @@ RMdifImpact <- function(
               "positive definite), so its SE_Delta and Impact_in_SE are NA.",
               call. = FALSE)
     }
-    proj_impact <- function(tq) {
-      .dimp_project(tq, target, start = pj$start, se = FALSE)$impact
+    pimp <- function(p, mm) {
+      pimp_at(.dimp_par_to_thr(p, prep, nm), mm, start = pj$start)$impact
     }
-    Gpj <- matrix(0, 3L, nd)
-    for (q in seq_len(nd)) {
-      Gpj[, q] <- (proj_impact(shifted(q, 1)) -
-                     proj_impact(shifted(q, -1))) / (2 * h)
+    nm_m <- length(mm_hat)
+    Gpj <- matrix(0, 3L, np)
+    for (p in seq_len(np)) {
+      e <- h * (seq_len(np) == p)
+      dm <- if (nm_m) h * Jm[, p] else numeric(0)
+      Gpj[, p] <- (pimp(par_hat + e, mm_hat + dm) -
+                     pimp(par_hat - e, mm_hat - dm)) / (2 * h)
     }
+    v_pj <- vq(Gpj, V)
+    if (nm_m) {
+      Gm <- matrix(0, 3L, nm_m)
+      for (k in seq_len(nm_m)) {
+        e <- h * (seq_len(nm_m) == k)
+        Gm[, k] <- (pimp(par_hat, mm_hat + e) -
+                      pimp(par_hat, mm_hat - e)) / (2 * h)
+      }
+      v_pj <- v_pj + vq(Gm, Vm)
+    }
+    se_pj <- sqrt(pmax(v_pj, 0))
+    names(se_pj) <- names(pj$impact)
     projection <- list(impact = pj$impact, se_target = pj$se_target,
-                       se = sqrt(pmax(rowSums((Gpj %*% Vd) * Gpj), 0)))
+                       se = se_pj)
   }
 
   if (length(not_conv)) {
@@ -745,8 +1233,8 @@ RMdifImpact <- function(
             "). Results may be unreliable.", call. = FALSE)
   }
 
-  list(items = items, d_hat = d_hat, se_d = sqrt(diag(Vd)),
-       keep = keep$group, split = sp$group, impact = impact,
+  list(items = items, d_hat = d_hat, se_d = se_d,
+       keep = keep$group, split = spc$group, impact = impact,
        se_impact = se_impact, item_rows = item_rows,
        local = lb, se_local = se_lb, where = where, theta_cut = theta_cut,
        curve = data.frame(Theta = grid, b = bc$b, SE = se_curve,
@@ -768,11 +1256,12 @@ RMdifImpact <- function(
 #' @keywords internal
 #' @noRd
 .dimp_tables <- function(est, z, item_names, reference, focal_lab, cut,
-                         cut_scale) {
-  e3 <- c("latent", "wle", "sum")
+                         cut_scale, estimators = c("sum", "wle", "latent"),
+                         cmp_ref = NULL, cmp_foc = NULL) {
+  e3 <- estimators
   ci <- function(x, se) list(lower = x - z * se, upper = x + z * se)
 
-  ci_i <- ci(est$impact[e3], est$se_impact)
+  ci_i <- ci(est$impact[e3], est$se_impact[e3])
   impact <- data.frame(
     Estimator = unname(.dimp_est_labels[e3]),
     Units = unname(.dimp_units[e3]),
@@ -780,7 +1269,7 @@ RMdifImpact <- function(
     Delta_split = unname(est$split[e3, "delta"]),
     SE_Delta = unname(est$split[e3, "se"]),
     Impact = unname(est$impact[e3]),
-    SE = est$se_impact,
+    SE = unname(est$se_impact[e3]),
     lower = unname(ci_i$lower),
     upper = unname(ci_i$upper),
     Pct_of_Delta = unname(100 * est$impact[e3] / abs(est$split[e3, "delta"])),
@@ -828,26 +1317,37 @@ RMdifImpact <- function(
   rule <- NULL
   if (!is.null(est$rates)) {
     grp_lab <- c(ref = reference, focal = focal_lab)
+    cmp_lab <- c(ref = cmp_ref, focal = cmp_foc)
     st_lab <- c(keep = "keep", split = "split", diff = "keep - split")
     rate_lab <- c(prev = "at or above", fn = "false negative",
                   fp = "false positive")
-    pops <- intersect(c("sample", "target"), names(est$rates))
-    rates <- do.call(rbind, lapply(pops, function(pp) {
-      x <- est$rates[[pp]]
+    # Element of est$rates, population, grouping variable, group labels.
+    parts <- list(list("sample", "sample", "dif_var", grp_lab),
+                  list("target", "target", "dif_var", grp_lab),
+                  list("sample_cmp", "sample", "compare_var", cmp_lab),
+                  list("target_cmp", "target", "compare_var", cmp_lab))
+    parts <- Filter(function(pp) !is.null(est$rates[[pp[[1L]]]]), parts)
+    rates <- do.call(rbind, lapply(parts, function(pp) {
+      x <- est$rates[[pp[[1L]]]]
       key <- do.call(rbind, strsplit(names(x$est), ".", fixed = TRUE))
       cr <- ci(x$est, x$se)
-      data.frame(Population = pp, Group = unname(grp_lab[key[, 2L]]),
+      data.frame(Population = pp[[2L]], By = pp[[3L]],
+                 Group = unname(pp[[4L]][key[, 2L]]),
+                 .side = match(key[, 2L], c("ref", "focal")),
                  Strategy = unname(st_lab[key[, 1L]]),
                  Rate = unname(rate_lab[key[, 3L]]),
                  Estimate = unname(x$est), SE = unname(x$se),
                  lower = unname(cr$lower), upper = unname(cr$upper),
                  stringsAsFactors = FALSE)
     }))
-    o <- order(match(rates$Population, pops),
-               match(rates$Group, grp_lab),
+    o <- order(match(rates$Population, c("sample", "target")),
+               match(rates$By, c("dif_var", "compare_var")),
+               # Reference first within each grouping variable; matching the
+               # labels would fail when the two variables share labels.
+               rates$.side,
                match(rates$Strategy, st_lab),
                match(rates$Rate, rate_lab))
-    rates <- rates[o, , drop = FALSE]
+    rates <- rates[o, names(rates) != ".side", drop = FALSE]
     rownames(rates) <- NULL
     key <- do.call(rbind, strsplit(names(est$rates$rule), ".", fixed = TRUE))
     rule <- data.frame(Group = unname(grp_lab[key[, 2L]]),
@@ -870,11 +1370,11 @@ RMdifImpact <- function(
   projection <- NULL
   if (!is.null(est$projection)) {
     pj <- est$projection
-    cp <- ci(pj$impact[e3], pj$se)
+    cp <- ci(pj$impact[e3], pj$se[e3])
     projection <- data.frame(
       Estimator = unname(.dimp_est_labels[e3]),
       Units = unname(.dimp_units[e3]),
-      Impact = unname(pj$impact[e3]), SE = pj$se,
+      Impact = unname(pj$impact[e3]), SE = unname(pj$se[e3]),
       lower = unname(cp$lower), upper = unname(cp$upper),
       SE_Delta = unname(pj$se_target[e3]),
       Impact_in_SE = unname(pj$impact[e3] / pj$se_target[e3]),
@@ -904,7 +1404,13 @@ RMdifImpact <- function(
     c(if (settings$N_incomplete > 0L) "complete cases",
       paste0(settings$Reference, ": ", settings[[paste0("n_", settings$Reference)]],
              ", ", settings$Focal, ": ",
-             settings[[paste0("n_", settings$Focal)]]))
+             settings[[paste0("n_", settings$Focal)]],
+             if (!is.na(settings$Compare_reference)) {
+               paste0("; ", settings$Compare_reference, ": ",
+                      settings[[paste0("n_compare_", settings$Compare_reference)]],
+                      ", ", settings$Compare_focal, ": ",
+                      settings[[paste0("n_compare_", settings$Compare_focal)]])
+             }))
   )
 }
 
@@ -920,7 +1426,26 @@ render_dif_impact_kable <- function(df, table, settings, conf, cut, cut_scale,
   ))
   pct <- paste0(round(conf * 100), "%")
   f2 <- function(x) formatC(x, format = "f", digits = 2)
-  comp <- paste0("'", settings$Focal, "' minus '", settings$Reference, "'")
+  dif_comp <- paste0("'", settings$Focal, "' minus '", settings$Reference,
+                     "'")
+  has_cmp <- !is.na(settings$Compare_reference)
+  comp <- if (has_cmp) {
+    paste0("'", settings$Compare_focal, "' minus '",
+           settings$Compare_reference, "', the groups of compare_var")
+  } else {
+    dif_comp
+  }
+  f2s <- function(x) sub("^0\\.", ".", formatC(x, format = "f", digits = 2))
+  cmp_clause <- if (has_cmp) {
+    paste0("DIF is between '", settings$Focal, "' and '", settings$Reference,
+           "' (dif_var), and the share of '", settings$Focal, "' is ",
+           f2s(settings$Share_focal_in_compare_ref), " in '",
+           settings$Compare_reference, "' and ",
+           f2s(settings$Share_focal_in_compare_focal), " in '",
+           settings$Compare_focal, "'. ")
+  } else {
+    ""
+  }
   n_clause <- .dimp_n_clause(settings, n_total)
   items_clause <- paste0("Split: ", settings$Items_split, " (",
                          settings$Common_items, " common items). ")
@@ -936,18 +1461,22 @@ render_dif_impact_kable <- function(df, table, settings, conf, cut, cut_scale,
       "method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: ",
       "impact / SD (square root of the average of the two group ",
       "variances). Impact_in_SE: impact / SE of ",
-      "Delta_split in these data. No threshold is implied. ", items_clause,
-      n_clause, "."
+      "Delta_split in these data. No threshold is implied. ", cmp_clause,
+      if (has_cmp) paste0(
+        "The impact grows with the difference between these shares. With ",
+        "equal shares it nearly cancels, but persons in the two DIF groups ",
+        "are still shifted relative to each other (table = \"local\"). "),
+      items_clause, n_clause, "."
     ),
     dif = paste0(
-      "Estimated DIF (uniform focal shift in logits, ", comp, "), with ", pct,
+      "Estimated DIF (uniform focal shift in logits, ", dif_comp, "), with ", pct,
       " CI. Positive: the item is harder for '", settings$Focal, "'. ",
       items_clause, n_clause, "."
     ),
     items = paste0(
       "Impact of each item: change in the group difference (", comp,
       ") when this item is kept and the other DIF items stay split, ", pct,
-      " CI. ", items_clause, n_clause, "."
+      " CI. ", cmp_clause, items_clause, n_clause, "."
     ),
     local = paste0(
       "Local bias b(theta): the shift of a focal person relative to a ",
@@ -965,19 +1494,38 @@ render_dif_impact_kable <- function(df, table, settings, conf, cut, cut_scale,
       "rule these data give (lowest raw score classified at or above the ",
       "cut, per group and strategy, in the list output). ", pct, " CI by ",
       "the delta method.",
+      if (has_cmp) paste0(
+        " By: the groups of dif_var, or of compare_var (each a mixture of ",
+        "the DIF groups, classified by their DIF group's rule)."),
       if (any(df$Population == "target")) {
         paste0(" Target: n = ", settings$Target_n_ref, " + ",
-               settings$Target_n_focal, ".")
+               settings$Target_n_focal,
+               if (has_cmp) paste0(" (", settings$Compare_reference, " + ",
+                                   settings$Compare_focal, ", share of '",
+                                   settings$Focal, "' ",
+                                   f2s(settings$Target_share_ref), " and ",
+                                   f2s(settings$Target_share_focal), ")"),
+               ".")
       }, " ", items_clause, n_clause, "."
     ),
     projection = paste0(
       "Projected impact on the group difference (", comp, ") in a target ",
-      "population of n = ", settings$Target_n_ref, " ('", settings$Reference,
-      "', latent mean ", f2(settings$Target_mean_ref), ", SD ",
-      f2(settings$Target_sd_ref), ") and ", settings$Target_n_focal,
-      " ('", settings$Focal, "', latent mean ",
-      f2(settings$Target_mean_focal), ", SD ", f2(settings$Target_sd_focal),
-      "). SE_Delta: SE of the ",
+      "population of n = ", settings$Target_n_ref,
+      if (has_cmp) {
+        paste0(" ('", settings$Compare_reference, "', share of '",
+               settings$Focal, "' ", f2s(settings$Target_share_ref), ") and ",
+               settings$Target_n_focal, " ('", settings$Compare_focal,
+               "', share ", f2s(settings$Target_share_focal), "), with the ",
+               "latent distributions estimated per group combination")
+      } else {
+        paste0(" ('", settings$Reference, "', latent mean ",
+               f2(settings$Target_mean_ref), ", SD ",
+               f2(settings$Target_sd_ref), ") and ", settings$Target_n_focal,
+               " ('", settings$Focal, "', latent mean ",
+               f2(settings$Target_mean_focal), ", SD ",
+               f2(settings$Target_sd_focal), ")")
+      },
+      ". SE_Delta: SE of the ",
       "group difference at that size. ", pct, " CI from the present data. ",
       items_clause, n_clause, "."
     )
@@ -1027,6 +1575,8 @@ render_dif_impact_ggplot <- function(curve, est, settings, conf, n_total) {
       title = "Local bias from keeping the DIF items",
       x = "Latent value (logits)", y = "b (logits)", caption = caption
     ) +
+    # The bias is often a small fraction of the SEM band, so finer breaks.
+    ggplot2::scale_y_continuous(n.breaks = 10) +
     ggplot2::theme_bw() +
     er2_axis_margins() +
     er2_plot_caption()

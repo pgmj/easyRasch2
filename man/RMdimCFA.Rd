@@ -75,11 +75,14 @@ simulated datasets, so it can be no smaller than \code{1 / (B + 1)}.
 \code{correction = "fwer"} uses the Westfall-Young step-down on the
 studentised maximum, which uses the dependence between the statistics
 (Westfall & Young, 1993; Ferreira, 2024). It controls the family-wise
-error rate at any number of iterations, but small p-values are imprecise
-and decisions depend on the seed when there are few simulations. Use at
-least 1000 \code{iterations} in \code{\link[=RMdimCFACutoff]{RMdimCFACutoff()}}. A warning says so below
-that. The p-values depend on the model and the sample size, and are
-reported with the simulated ranges, not instead of them.
+error rate at any number of iterations, but with few simulations a flag
+whose corrected p-value is close to the alpha level may change with the
+seed (see \link{easyRasch2-reproducibility}). Use 1000 to 2000 \code{iterations} in
+\code{\link[=RMdimCFACutoff]{RMdimCFACutoff()}} for a final analysis. Below 400 a message says so once
+per session for each correction, and below 1000 the table captions note
+it. The p-values
+depend on the model and the sample size, and are reported with the
+simulated ranges, not instead of them.
 }
 \section{Multiple comparisons}{
 
@@ -99,18 +102,18 @@ case.
 
 \examples{
 \donttest{
-if (requireNamespace("lavaan", quietly = TRUE) &&
-    requireNamespace("eRm", quietly = TRUE)) {
-  data("raschdat1", package = "eRm")
-  sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+if (requireNamespace("lavaan", quietly = TRUE)) {
+  data(phq9)
+  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+  sim <- RMdimCFACutoff(items, iterations = 50,
                         parallel = FALSE, seed = 1)
-  tabs <- RMdimCFA(raschdat1[, 1:8], cutoff = sim)
+  tabs <- RMdimCFA(items, cutoff = sim)
   tabs$fit
   tabs$loadings
 
   # Bootstrap p-values with family-wise (Westfall-Young) correction
   # (use iterations >= 1000 in real analyses for stable p-values)
-  RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE)
+  RMdimCFA(items, cutoff = sim, p_value = TRUE)
 }
 }
 

@@ -30,8 +30,10 @@ RMdifTree(
 
 \item{covariates}{A data.frame with \code{nrow(data)} rows and at least one
 column of DIF covariates. Columns can be numeric (continuous), factor,
-ordered factor or logical. Rows with a missing covariate are dropped
-with a message, and at least 30 rows must remain.}
+ordered factor or logical. Character columns are used as factors.
+Rows with a missing covariate or a missing item response are dropped
+with a message (psychotree fits the tree to complete responses), and
+at least 30 rows must remain.}
 
 \item{model}{One of \code{"auto"} (default), \code{"PCM"} or \code{"RM"}. \code{"auto"}
 picks the Rasch model when every item is dichotomous and the partial
@@ -114,14 +116,22 @@ or C), \code{Flagged} (\code{TRUE} for B or C), \code{n_left} and \code{n_right}
 \code{c("RMdifTree", ...)} and the effect sizes in
 \code{tree$info$effectsize}.}
 \item{\code{"plot"}}{The partykit tree plotted, with item names on the
-x-axis of the terminal nodes (\code{tp_args = list(names = TRUE)}).}
+x-axis of the terminal nodes.}
 \item{\code{"list"}}{Both views from one fit and the analysis details:
 \code{table} (the \code{"dataframe"} result), \code{tree} (the \code{"tree"} result),
 \code{model} (\code{"RM"} or \code{"PCM"}), \code{effect_size} (\code{"MH"} or \code{"pgamma"}),
 \code{stability} (the stability summary as a data.frame, \code{NULL} unless
 \code{stability = TRUE}) and \code{rescaled_terminal_items} (a data.frame of
 \code{NodeID} and \code{Item} for items that psychotree rescaled within a
-terminal node, see \code{on_rescale}, \code{NULL} if none).}
+terminal node, see \code{on_rescale}, \code{NULL} if none) and \code{membership}
+(a data.frame with one row per row of \code{data}: \code{Row}, \code{Node}, the
+terminal node the respondent ends in, and \code{Rule}, the splits that
+lead to it, e.g. \code{"age > 49 & age <= 62"} or, after splits on two
+covariates, \code{"age <= 30 & site = A"}; both \code{NA} for rows dropped for
+a missing covariate or item response). \code{membership$Node} or
+\code{membership$Rule} can be passed as \code{dif_var} to \code{\link[=RMdifAnchor]{RMdifAnchor()}} or
+\code{\link[=RMdifImpact]{RMdifImpact()}} to follow up a split, after setting the nodes not
+compared to \code{NA} when the tree has more than two terminal nodes.}
 }
 
 The \code{"dataframe"}, \code{"kable"} and \code{"tree"} results also carry these
@@ -185,7 +195,9 @@ covariates and cutpoints depend on the sample, set \code{stability = TRUE}.
 \strong{Stability.} With \code{stability = TRUE}, the same tree is fitted to
 \code{stability_B} resamples of the data. For each covariate, the result
 gives the share of resamples in which it was selected for a split, and
-for continuous covariates the distribution of the cutpoints. Stability
+for continuous covariates the mean and SD of the resample cutpoints,
+one row per cutpoint of the original tree (each resample cutpoint is
+assigned to the nearest original cutpoint). Stability
 is separate from the effect sizes. A stable split with a negligible
 effect is still negligible, and a large effect on an unstable split
 needs care. It takes about \code{stability_B} times as long as one fit.

@@ -24,6 +24,16 @@ knitr::opts_chunk$set(
 )
 set.seed(20260521)
 
+# Helpers for results quoted in the text.
+f2 <- function(x) formatC(x, digits = 2, format = "f")
+f3 <- function(x) formatC(x, digits = 3, format = "f")
+and_list <- function(x) {
+  if (length(x) <= 1L) return(paste(x))
+  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+}
+# "q3" -> "3", for "items 3, 8 and 9"
+inum <- function(x) and_list(sub("^q", "", x))
+
 # Auto-numbered, journal-style figure captions: every chunk with a
 # fig.cap = "..." gets transformed at knit time to
 # **Figure N.** *original caption text*
@@ -84,9 +94,13 @@ We then move on to complementary descriptors that are commonly reported alongsid
 For a more extensive treatment of Rasch analysis in R, see
 <https://pgmj.github.io/raschrvignette/RaschRvign.html>. For a Bayesian sibling package, see <https://pgmj.github.io/easyRaschBayes/>.
 
-> **NOTE:** all simulation-based functions use a low number of iterations to make this vignette render faster. You should use more iterations for actual analysis work. 400 is the recommended floor for reproducible multiplicity-corrected *p*-values and is the package default, while 1000 to 2000 is advisable for a final analysis, since decisions about items near the decision boundary can change with the seed: at 400 iterations, two analyses with different seeds disagree about at least one item roughly 10 percent of the time [@johansson_simulationbased_2026]. An earlier recommendation, that fewer iterations could improve detection for conditional infit at small samples, is withdrawn: that advantage came from an expected range that had not converged, and it was paid for with an inflated family-wise error rate. A false discovery rate correction (`correction = "fdr_bh"` or `"fdr_by"`) needs far more iterations than the default family-wise one, because a bootstrap *p*-value can be no smaller than $1/(B+1)$.
+> **NOTE:** use at least 1000 iterations in the simulation-based functions, and more when you can. More iterations make the bootstrap *p*-values more precise, so decisions about items near the decision boundary depend less on the seed: at 400 iterations, two analyses with different seeds disagree about at least one item roughly 10 percent of the time [@johansson_simulationbased_2026]. Several functions default to fewer than 1000 iterations, so set `iterations` in each call, as this vignette does. A false discovery rate correction (`correction = "fdr_bh"` or `"fdr_by"`) needs far more iterations than the default family-wise one, because a bootstrap *p*-value can be no smaller than $1/(B+1)$.
 
-To get faster simulations, please make use of `options(mc.cores = 4)`, where `4` should be replaced with the number of high performance CPU cores your computer has available. This setting is automatically applied by all functions that can use parallel processing.
+The simulation functions run in parallel when the `mirai` package is installed and `options(mc.cores)` is set. Replace `4` with the number of high-performance CPU cores your computer has available. The results do not depend on the number of cores, so a `seed` gives the same result in parallel and sequentially.
+
+```{r cores}
+options(mc.cores = 4)
+```
 
 ## Data
 
@@ -170,14 +184,20 @@ highest-density intervals serve as the reference instead of rule-of-thumb cutoff
 > **NOTE:** `RMitemInfit()`, `RMitemRestscore()`, `RMlocdepQ3()`, `RMlocdepGamma()`, `RMdifGamma()` and `RMitemInfitMI()` use the corrected *p*-value whenever the full cutoff object is supplied. `RMdimCFA()` and `RMdimResidualPCA()` take `p_value = TRUE` as an opt-in.
 
 ```{r infit}
-infit_cut <- RMitemInfitCutoff(items, iterations = 100, parallel = FALSE,
+infit_cut <- RMitemInfitCutoff(items, iterations = 1000,
                            seed = 3)
 RMitemInfit(items, cutoff = infit_cut)
 ```
 
+```{r infit-values, include = FALSE}
+inf <- RMitemInfit(items, cutoff = infit_cut, output = "dataframe")
+inf_under <- inf$Item[inf$Flagged == "underfit"]
+inf_over <- inf$Item[inf$Flagged == "overfit"]
+```
+
 You can also get a plot summarizing simulated and observed item infit, using `RMitemInfitPlot()`. Since conditional infit needs complete data, sibling functions that combine multiple imputation with conditional infit are useful when you have partial missingness: `RMitemInfitMI()` and `RMitemInfitCutoffMI()`.
 
-Based on the table, items 3, 8, and 9 underfit the Rasch model, while items 2 and 4 are overfit. Item 2 is "Feeling down, depressed, or hopeless", which is a very general item in terms of measuring depression, so this is expected.
+Based on the table, items `r inum(inf_under)` underfit the Rasch model, while items `r inum(inf_over)` are overfit. Item 2 is "Feeling down, depressed, or hopeless", which is a very general item in terms of measuring depression, so this is expected.
 
 A low item fit value, often referred to as an item being "overfit" to the Rasch model, indicates that responses may be too predictable. This is often the case for items that are very general/broad in scope in relation to the latent
 variable. You will often find overfitting items to also have local dependence (residual correlations) issues with other items. Overfit may be likened to
@@ -208,14 +228,38 @@ bootstrap *p*-value, and in simulation this test was more sensitive than infit
 to overfit and about equally sensitive to underfit.
 
 ```{r itemrestscore}
-rs_cut <- RMitemRestscoreCutoff(items, iterations = 100, parallel = FALSE,
+rs_cut <- RMitemRestscoreCutoff(items, iterations = 1000,
                                 seed = 8)
 RMitemRestscore(items, cutoff = rs_cut)
 ```
 
+```{r itemrestscore-values, include = FALSE}
+rs <- RMitemRestscore(items, cutoff = rs_cut, output = "dataframe")
+rs_over <- rs$Item[rs$Flagged == "overfit"]
+rs_under <- rs$Item[rs$Flagged == "underfit"]
+# Agreement with infit, item by item
+inf_flag <- setNames(inf$Flagged, inf$Item)
+rs_flag <- setNames(rs$Flagged, rs$Item)
+agree <- rs$Item[nzchar(rs_flag) & rs_flag == inf_flag[rs$Item]]
+rs_only <- rs$Item[nzchar(rs_flag) & !nzchar(inf_flag[rs$Item])]
+inf_only <- inf$Item[nzchar(inf_flag) & !nzchar(rs_flag[inf$Item])]
+rs_txt <- paste0(
+  "It agrees with infit on items ", inum(agree),
+  if (length(rs_only)) paste0(", adds item", if (length(rs_only) > 1) "s",
+                              " ", inum(rs_only), " as ",
+                              and_list(unique(rs_flag[rs_only]))),
+  if (length(inf_only)) paste0(", and does not flag item",
+                               if (length(inf_only) > 1) "s", " ",
+                               inum(inf_only), " (adjusted *p* = ",
+                               and_list(f2(rs$padj_restscore[rs$Item %in% inf_only])),
+                               "), which infit flags"),
+  "."
+)
+```
+
 `RMitemRestscorePlot()` shows the simulated and observed differences in a plot.
 
-Item-restscore found items 2, 4 and 6 to be overfit and items 3 and 8 to be underfit. It agrees with infit on items 2, 3, 4 and 8, adds item 6 as overfit, and leaves item 9, which infit found underfitting, just short of the threshold. The asymptotic test, `RMitemRestscore(items)` without a cutoff, misses the underfit of item 3. The two methods are best used together.
+Item-restscore found items `r inum(rs_over)` to be overfit and items `r inum(rs_under)` to be underfit. `r rs_txt` The asymptotic test, `RMitemRestscore(items)` without a cutoff, misses the underfit of item 3. The two methods are best used together.
 
 ### CFA-based cutoffs for CFI / RMSEA and item loadings
 
@@ -228,18 +272,26 @@ tabulates the observed fit indices and loadings against the simulated reference.
 Observed values beyond the simulated cutoffs are implausible under a unidimensional data-generating process.
 
 ```{r cfa-cutoff}
-cfa_cut <- RMdimCFACutoff(items, iterations = 100, parallel = FALSE,
+cfa_cut <- RMdimCFACutoff(items, iterations = 1000,
                        seed = 2)
 cfa_tbl <- RMdimCFA(items, cutoff = cfa_cut)
 cfa_tbl$fit
 cfa_tbl$loadings
 ```
 
+```{r cfa-values, include = FALSE}
+cfa_df <- RMdimCFA(items, cutoff = cfa_cut, output = "dataframe")
+cfa_bad <- cfa_df$fit$Index[cfa_df$fit$Flagged]
+cfa_above <- cfa_df$loadings$Item[cfa_df$loadings$Flagged == "above"]
+cfa_below <- cfa_df$loadings$Item[cfa_df$loadings$Flagged == "below"]
+same_as_infit <- setequal(cfa_above, inf_over) && setequal(cfa_below, inf_under)
+```
+
 `RMdimCFAPlot(cfa_cut, data = items)` returns a list of two figures: `$loadings`
 (observed loadings against their simulated expected ranges) and `$fit` (the
 simulated fit-index distributions with the observed values overlaid).
 
-The table above agrees mostly with earlier findings. The overall model fit is clearly worse than expected under unidimensionality and item 2 is overfit (higher standardized factor loading than expected), with items 3 and 8 underfit (lower loadings). Additionally, the CFA flags item 1 as overfit. We should however take the simulation-based results with a grain of salt since we are using too few iterations to get reliable results.
+The model fit is worse than expected under unidimensionality on `r and_list(cfa_bad)`. Items `r inum(cfa_above)` have higher standardized loadings than expected (overfit), and items `r inum(cfa_below)` lower loadings (underfit)`r if (same_as_infit) ", the same items as infit" else paste0(", where infit flags items ", inum(inf_over), " as overfit and ", inum(inf_under), " as underfit")`.
 
 ### Residual PCA
 
@@ -249,7 +301,7 @@ matrix can be considered the headline diagnostic; a value clearly above the
 simulation-based cutoff suggests a secondary dimension. However, an eigenvalue below the cutoff does not by itself support unidimensionality.
 
 ```{r pca-cutoff}
-pca_cut <- RMdimResidualPCACutoff(items, iterations = 100, parallel = FALSE,
+pca_cut <- RMdimResidualPCACutoff(items, iterations = 1000,
                        seed = 1)
 RMdimResidualPCA(items, cutoff = pca_cut)
 ```
@@ -269,7 +321,7 @@ This is a likelihood-ratio test of unidimensionality against an a priori specifi
 In the use case demonstrated below, we have hypothesized that the five psychosomatic symptoms are a separate subscale from the other items. Looking at the PCA plot above, we can see tendencies of this clustering based on the loadings on the first residual contrast factor, with items 3-5 most clearly deviating from 1, 2, 6, and 9. Using the PCA plot to determine item partitioning for the M-L test is not recommended; see `?RMdimMartinLof` for details and references.
 
 ```{r mlof}
-mlof <- RMdimMartinLof(items, iterations = 100,
+mlof <- RMdimMartinLof(items, iterations = 1000,
                        partition = list(
                          c("q1","q2","q6","q9"),
                          c("q3","q4","q5","q7","q8")
@@ -281,7 +333,7 @@ mlof$p_value
 mlof$wle_correlation
 ```
 
-The *p*-value rejects unidimensionality across the partition, while the subscale WLE correlation indicates the dimensions are strongly related. Note that the Monte Carlo *p*-value's resolution is limited by the number of iterations: the attainable values are $k/(B+1)$, so with $B = 100$ iterations the smallest possible *p*-value is $1/101 \approx 0.0099$ (returned as `mlof$p_value_floor`). A *p*-value *equal to* that floor means that no simulated statistic reached the observed one and should be read as $p < 0.01$ — the true *p*-value may be much smaller. Use more iterations (e.g. 1000, floor $\approx 0.001$) when reporting results. The M-L test results can be further investigated using the diagnostic function `RMdimMartinLofResiduals()`.
+The *p*-value (`r f3(mlof$p_value)`)`r if (isTRUE(all.equal(mlof$p_value, mlof$p_value_floor))) ", the smallest attainable with 1000 iterations,"` rejects unidimensionality across the partition, while the subscale WLE correlation indicates the dimensions are strongly related. Note that the Monte Carlo *p*-value's resolution is limited by the number of iterations: the attainable values are $k/(B+1)$, so with $B = 1000$ iterations the smallest possible *p*-value is $1/1001 \approx `r signif(mlof$p_value_floor, 2)`$ (returned as `mlof$p_value_floor`). A *p*-value *equal to* that floor means that no simulated statistic reached the observed one, and the true *p*-value may be much smaller. The M-L test results can be further investigated using the diagnostic function `RMdimMartinLofResiduals()`.
 
 ## 2. Local independence
 
@@ -290,7 +342,7 @@ statistic [@yen_scaling_1984] is the correlation between
 person-item standardized residuals for every item pair. There are two ways to evaluate LD with $Q_3$, both generated with a run of `RMlocdepQ3Cutoff()`. One is to determine a global simulation-based cutoff, where $Q_3$ values in the residual correlation matrix above the cutoff flag LD [@christensen2017].
 
 ```{r q3}
-q3_cut <- RMlocdepQ3Cutoff(items, iterations = 100, parallel = FALSE,
+q3_cut <- RMlocdepQ3Cutoff(items, iterations = 1000,
                            seed = 4)
 q3_results <- RMlocdepQ3(items, cutoff = q3_cut)
 q3_results$matrix
@@ -310,7 +362,15 @@ q3_plots <- RMlocdepQ3Plot(simfit = q3_cut, data = items, n_pairs = 6)
 q3_plots$pairs
 ```
 
-Here we can see that the overfit item 2 does indeed have the strongest LD issues, primarily with item 1, but also with item 9. For analysis of multidimensionality, it can also be interesting to see which items have lower than expected residual correlations.
+```{r q3-values, include = FALSE}
+q3_pairs <- RMlocdepQ3(items, cutoff = q3_cut, output = "dataframe")$pairs
+q3_above <- q3_pairs[q3_pairs$Flagged == "above", ]
+q3_above <- q3_above[order(-(q3_above$Observed - q3_above$High)), ]
+q3_top <- q3_above[1, ]
+q3_list <- and_list(paste0(q3_above$Item1, "-", q3_above$Item2))
+```
+
+The pair with the strongest LD is `r q3_top$Item1`-`r q3_top$Item2` ($Q_3$ = `r f2(q3_top$Observed)`, against an expected range up to `r f2(q3_top$High)`), which includes the overfit item 2. In all, the test flags `r nrow(q3_above)` pairs with higher residual correlations than expected: `r q3_list`. The plot shows only the six pairs furthest from their expected values, so some flagged pairs are not in it. For analysis of multidimensionality, it can also be interesting to see which items have lower than expected residual correlations.
 
 ### Partial gamma LD
 
@@ -361,8 +421,8 @@ narrow in most items. A category that is never the most likely response at
 any location collapses to a red tick labelled with its category number, and
 red arrows below the bar give the size of each threshold disorder in logits,
 so ordered thresholds leave no red marks at all. Item 9 has such a tick. For
-the dot-and-whisker display of item thresholds used before version 1.3.0,
-pass `panel = "thresholds"`. `RMitemHierarchy()` gives a similar display,
+a dot-and-whisker display of the item thresholds, pass
+`panel = "thresholds"`. `RMitemHierarchy()` gives a similar display,
 with items ordered by their overall location.
 
 ### Category fit given the total score
@@ -389,15 +449,20 @@ With `output = "list"`, the simulations can be passed to
 `RMitemCatFitPlot()` as `fit`, and the plot shows each item's adjusted *p*.
 
 ```{r catfit-calibration, fig.cap = "Calibration of the cumulative events given the total score", fig.height = 11}
-catfit <- RMitemCatFit(items, iterations = 200, parallel = FALSE, seed = 9,
+catfit <- RMitemCatFit(items, iterations = 1000, seed = 9,
                        output = "list")
 RMitemCatFitPlot(items, type = "calibration", fit = catfit)
+```
+
+```{r catfit-values, include = FALSE}
+cft <- catfit$table
+cf_padj <- setNames(cft$padj, cft$item)
 ```
 
 Each panel plots the observed probability of an event, adjusted to be
 non-decreasing, against the probability the model predicts given the total
 score. A fitting item follows the dotted diagonal within the grey band.
-Items 3 and 9 have adjusted *p*-values below .01. For item 3, on sleep, the
+Items 3 and 9 have adjusted *p*-values of `r f3(cf_padj["q3"])` and `r f3(cf_padj["q9"])`. For item 3, on sleep, the
 first step rises less steeply than the diagonal, so reporting any sleep
 trouble is less related to the total score than the scoring assumes. Item
 9, the item with disordered thresholds, departs at all three steps.
@@ -445,149 +510,74 @@ are in the
 
 ## 4. Invariance / no DIF
 
-We use complementary DIF assessments. The Andersen likelihood-ratio
-test [LRT, @andersen_goodness_1973] partitions the sample by an external
-variable, refits the model in each subgroup, and tests whether any item
-parameters differ. Anchored Wald tests then compare single items and
-thresholds between two groups. The partial gamma approach
-[@kreiner_validity_2007;@christensen_psychometric_2021] looks for an
-association between item responses and the external variable
-*conditional on the rest-score*, and the Rasch tree (below) searches for DIF across covariates without pre-specified groups. All are run on the *gender* variable, which has some missing values that are automatically dropped by the functions (noted in a console message and/or table/figure caption output).
+An item shows differential item functioning (DIF) when respondents in
+different groups with the same level of the latent variable have different
+probabilities of responding in its categories. This section shows three of
+the DIF functions, with gender and age. The [DIF vignette](dif.html)
+(`vignette("dif", package = "easyRasch2")`) covers all of them, including
+differences in the spacing of thresholds, the practical size of DIF with
+`RMdifImpact()`, bootstrap *p*-values for partial gamma, and category
+curves by group. Gender is missing for 31 respondents, and the functions
+drop these rows with a message.
 
-First, it is important to review the response distribution when dividing the sample. If there are zero or low (below 8 or so) responses in a category, there may be issues with estimating the model parameters.
+### Anchored tests
 
-```{r tile-plot, fig.cap = "DIF grouped response distribution tile plot"}
-RMplotTile(items, category_labels = item_resp, group = phq9$gender)
-```
-
-### Andersen LR-test
-
-```{r dif-lr}
-RMdifLR(items, dif_var = phq9$gender)
-```
-
-A statistically significant test indicates that some item parameters differ between the groups. It does not say which items, and like all global tests it is sensitive to sample size and number of items, so it should be interpreted with care.
-
-### Anchored tests of items and thresholds
-
-To compare single items, the two groups' scales must first be linked. `RMdifAnchor()` links them through anchor items chosen from the data, tests each item location with a Wald test, and corrects the *p*-values for multiple testing. The method and its defaults come from a [simulation study](https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html) of anchors and corrections.
+To compare items between two groups, their scales must first be linked.
+`RMdifAnchor()` links them through anchor items chosen from the data, tests
+each item location with a Wald test, and corrects the *p*-values for
+multiple testing. The method and its defaults come from a
+[simulation study](https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html)
+of anchors and corrections.
 
 ```{r dif-anchor, fig.cap = "Anchored item location differences by gender", fig.height = 6}
 RMdifAnchor(items, dif_var = phq9$gender, output = "ggplot")
 ```
 
-The spacing between an item's thresholds can be compared without an anchor. A difference in spacing is differential step functioning (DSF).
+Item q9 is flagged. It is easier to endorse for men than for women with the
+same level of depression. Whether the DIF matters for how the scale is used
+is a separate question, which `RMdifImpact()` answers (see the DIF
+vignette).
 
-```{r dif-spacing}
-RMdifAnchor(items, dif_var = phq9$gender, level = "spacing")
-```
+### Conditional item characteristic curves
 
-### Size of the DIF
-
-A flagged item does not say whether the DIF matters for how the scale is used. `RMdifImpact()` compares the pooled model, where the item has the same parameters in both groups (keep), with a model where the item gets its own location in the focal group (split). The difference is the bias that keeping the item adds to a comparison of the groups and to person scores. It is reported in several units and without a cutoff. The method and its intervals come from a [simulation study](https://pgmj.github.io/rasch_book/chapters/dif-impact.html).
-
-```{r dif-impact}
-RMdifImpact(data = items, dif_var = phq9$gender, items = "q9")
-```
-
-The anchored test flagged q9. Keeping it makes the latent mean difference between men and women 0.05 logits larger (95% CI 0.01 to 0.09). That is 0.04 standard deviations and about a third of the standard error of the difference. The percentage of the difference is large only because the difference itself is close to zero, which is one reason the impact is reported in several units.
-
-A cut-off adds classification rates. At a sum score of 10, proposed for moderate depression by @kroenke_phq9_2001:
-
-```{r dif-impact-rates}
-RMdifImpact(data = items, dif_var = phq9$gender, items = "q9", cut = 10,
-            cut_scale = "sum", table = "rates")
-```
-
-Keep and split classify the same raw scores in both groups, so keeping q9 changes no one's classification at this cut-off in these data. Whether a bias of this size matters depends on how the scale is used, and the function leaves that judgement to the user. `table = "local"` shows the bias in individual scores along the scale, and `target` projects the results to another population or to other group sizes.
-
-### Partial-gamma DIF
-
-This plot annotates each item with its partial-$\gamma$ DIF coefficient and shows group differences within class intervals (respondents grouped by their total/latent score).
+This plot shows each group's observed item mean within class intervals
+of the total score, together with the expected curve, and annotates each
+item with its partial gamma coefficient
+[@kreiner_validity_2007;@christensen_psychometric_2021], the association
+between the item and the group given the total score. A positive value
+means higher item scores for men.
 
 ```{r dif-cicc, fig.cap = "Partial Gamma DIF Conditional Item Characteristic Curves", fig.height = 7}
 RMitemICCPlot(items, dif_var = phq9$gender, error_band = TRUE)
 ```
 
-To demonstrate the FWER-adjusted *p*-values, we'll run the partial-$\gamma$ DIF analysis with parametric bootstrap (only 100 here for rendering speed, which limits the reliability of the *p*-values).
+Partial gamma is largest for q2, where men have higher item scores than
+women with the same total score. The total score includes the items with
+DIF and has no anchor, so DIF in one item shifts the partial gamma of the
+others, and an item can appear to have DIF only because another item has
+it. Use the plot to screen for DIF and the anchored test to decide which
+items have it. The DIF vignette shows how to read them together.
 
-```{r dif-partgam}
-difpg <- RMdifGammaCutoff(items, dif_var = phq9$gender, iterations = 100,
-                          parallel = FALSE, seed = 5)
-RMdifGamma(items, cutoff = difpg, dif_var = phq9$gender, p_value = TRUE)
-```
+### Rasch tree with a continuous covariate
 
-### Category functioning by group
-
-`RMitemCatFitPlot()` also takes `dif_var`. Each group's curves are then drawn against the same pooled model predictions, so groups that follow the model stay together and DIF shows as groups moving apart, at the categories and total scores where it occurs. Each curve gets a simultaneous 95% consistency band from permuting group labels within total scores, and points or bars outside their band are marked. Under the Rasch model an item is independent of group given the total score [@kreiner_item_2011], which is what the permutations keep. The plot is a diagnostic and gives no *p*-values. Use the tests above to decide which items show DIF, and the plot to see how their categories differ between groups.
-
-### Rasch tree (model-based recursive partitioning)
-
-The DIF methods above compare groups that we specify in advance. The
-Rasch tree approach [@strobl_rasch_2015] instead searches for DIF: the
-model is fitted to the full sample, covariates are tested for parameter
-instability, and whenever instability is detected the sample is split at
-the covariate value that maximizes it. The procedure then repeats within
-each subgroup, so several useful things come for free. Continuous
-covariates such as age need no arbitrary pre-categorization --- the
-optimal cutpoint is estimated from the data. Interactions are handled
-naturally, since later splits are conditional on earlier ones (e.g. a
-gender split appearing only among older respondents). And if no
-instability is found, the tree simply does not split.
-
-Statistically significant splits are not necessarily important splits, particularly in large samples. `RMdifTree()` therefore pairs
-the tree with an effect-size classification for every item at every
-split [@henninger_partial_2025]: the Mantel-Haenszel odds ratio on the
-Delta scale developed at the Educational Testing Service (ETS) for
-dichotomous data, or the partial gamma coefficient for polytomous data,
-classified into the ETS categories A (negligible), B (slight to
-moderate), and C (moderate to large)
-[@holland_differential_1986;@zwick_review_2012]. For partial gamma the
-B/C boundaries are the familiar 0.21 / 0.31 used by `RMdifGamma()`, so
-the two functions read on the same scale. Note that these boundaries
-are conventions carried over from large-scale educational testing, not
-values calibrated to your sample and items --- in contrast to the
-simulation-based cutoffs used elsewhere in this package --- so the
-A/B/C labels are best read as a rough magnitude guide rather than a
-calibrated test.
+A Rasch tree [@strobl_rasch_2015] searches for DIF instead of testing
+groups chosen in advance. Each covariate is tested for parameter
+instability, and the sample is split where the instability is largest. A
+continuous covariate such as age needs no age groups, since the tree
+estimates the cutpoint.
 
 ```{r dif-tree}
-RMdifTree(items, covariates = phq9$gender)
+RMdifTree(items, covariates = phq9[, "age", drop = FALSE])
 ```
 
-
-The tree splits on gender, and the effect sizes match what the partial
-gamma analysis showed above for q1 and q2, which are classified as B,
-while the remaining items are negligible (A). Partial gamma without
-purification also flagged q5. With a single binary
-covariate the tree reduces to the familiar two-group comparison --- its
-advantages appear when you supply several covariates at once
-(`covariates = phq9[, c("gender", "age")]`), where it tests all of them,
-picks split points for continuous ones, and uncovers interactions.
-
-Three options are worth knowing about: `purification = "iterative"`
-(the default) recomputes effect sizes while excluding already-flagged items from the
-matching score; `stability = TRUE` refits the tree on resamples to
-report how often each covariate is selected and where the cutpoints
-land --- a guard against overinterpreting a single sample's tree
-structure; and `output = "plot"` draws the tree with per-node item
-parameters.
-
-### When the methods disagree
-
-The anchored test flags q9. Partial gamma flags q1, q2 and q5, and the tree, which purifies and corrects for multiple testing by default, flags q1 and q2. The anchored test and the bootstrap partial gamma both control the family-wise error rate, so the difference is not one of multiplicity. The methods measure DIF against different references. The anchored test compares each item's location with the anchor items (here q3, q6, q7 and q8), while partial gamma conditions on the rest score, which contains the other items with DIF. Partial gamma can also respond to differences in threshold spacing [@henninger_partial_2025]: q1, which the spacing test flags, has a location difference close to zero.
-
-`RMdifImpact()` shows whether the disagreement matters. With q2 and q9 both split:
-
-```{r dif-impact-q2q9}
-RMdifImpact(data = items, dif_var = phq9$gender, items = c("q2", "q9"))
-```
-
-Keeping both items makes the latent mean difference 0.11 logits larger (95% CI 0.06 to 0.16), which is 0.08 standard deviations and 0.8 of the standard error of the difference. Both items shift scores in the same direction, so their impacts add up. 
+The tree finds no instability by age, so it does not split. `RMdifTree()`
+takes several covariates at once and reports an effect size for each item
+at each split [@henninger_partial_2025]. The DIF vignette shows a tree
+with gender, age and education.
 
 ## Next step
 
-Since we found issues with item misfit, local dependence, and gender DIF, these need to be addressed before the scale is used for measurement. Notably, item 2 recurs across all three criteria — overfit, the strongest local dependence (with item 1), and the largest partial-gamma gender DIF — making it the natural first candidate for closer inspection. The recommended approach is iterative: remove a single item (for instance, an underfit item, or one item from an LD pair after reviewing item content), then re-run the full set of analyses, since fit indications for the remaining items change with every removal. Some of the flags above may be consequences of others: overfitting items can push fitting items into the underfit range, and underfitting items, especially from a second dimension, can make fitting items look overfit. When the sample is large enough, it is good practice to set aside a random holdout subsample before the analysis, so that the final item set can be confirmed in data that played no part in the item-reduction decisions.
+Since we found issues with item misfit, local dependence, and gender DIF, these need to be addressed before the scale is used for measurement. Item 2 recurs across all three criteria: it is overfit, has the strongest local dependence (with item 1), and has the largest partial gamma for gender, although the anchored test of item locations flags item 9 and not item 2. That makes it the first candidate for closer inspection. The recommended approach is iterative: remove a single item (for instance, an underfit item, or one item from an LD pair after reviewing item content), then re-run the full set of analyses, since fit indications for the remaining items change with every removal. Some of the flags above may be consequences of others: overfitting items can push fitting items into the underfit range, and underfitting items, especially from a second dimension, can make fitting items look overfit. When the sample is large enough, it is good practice to set aside a random holdout subsample before the analysis, so that the final item set can be confirmed in data that played no part in the item-reduction decisions.
 
 The following sections are primarily of interest once an acceptable item set has been established; here we continue with all nine items for demonstration purposes.
 
@@ -617,8 +607,7 @@ range from 0 to 1, with higher values indicating better separation and
 precision.
 
 ```{r reliability}
-RMreliability(items, draws = 200, rmu_iter = 20, parallel = FALSE,
-              seed = 6)
+RMreliability(items, seed = 6)
 ```
 
 ### Conditional reliability
@@ -674,7 +663,7 @@ RMscoreSE(items)
 Conditional person infit/outfit MSQ and the $\ell_z$ statistic are implemented, with Monte-Carlo resampling for *p*-values.
 
 ```{r personfit, fig.cap = "Person fit with the lz statistic", fig.height = 5}
-pfit <- RMpersonFit(items, iterations = 100, output = "ggplot", seed = 7)
+pfit <- RMpersonFit(items, iterations = 1000, output = "ggplot", seed = 7)
 pfit$lz
 ```
 
@@ -683,6 +672,8 @@ pfit$lz
 
 * Each `RM*()` function is documented with its own `?function`
   reference page including a worked example.
+* The [DIF vignette](dif.html) (`vignette("dif", package = "easyRasch2")`)
+  goes through all DIF functions.
 * The simulation-based cutoffs used above (`RM*Cutoff()`) can be
   parallelised on multiple CPU cores via the `mirai` package; see the relevant help pages.
   * For a progress bar on time-consuming simulations, add `verbose = TRUE` to the function call. This should not be used when rendering Quarto/Rmd files.

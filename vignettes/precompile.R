@@ -1,4 +1,4 @@
-# Pre-compile the vignette locally.
+# Pre-compile the vignettes locally.
 # Run from the package root directory:
 #   Rscript vignettes/precompile.R
 #
@@ -18,11 +18,17 @@ if (interactive() ||
   devtools::install(".", upgrade = FALSE, quiet = TRUE)
 }
 
-# Knit from within vignettes/ so fig.path = "figures/rasch-" resolves
+# Knit from within vignettes/ so fig.path = "figures/..." resolves
 # relative to the directory the .Rmd lives in.
+# Pass vignette names to knit only those, e.g.
+#   Rscript vignettes/precompile.R dif
+args <- commandArgs(trailingOnly = TRUE)
+vignettes <- if (length(args)) args else c("easyRasch2", "dif")
 withr::with_dir("vignettes", {
-  knit(
-    input  = "easyRasch2.Rmd.orig",
-    output = "easyRasch2.Rmd"
-  )
+  for (v in vignettes) {
+    knit(
+      input  = paste0(v, ".Rmd.orig"),
+      output = paste0(v, ".Rmd")
+    )
+  }
 })

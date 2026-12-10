@@ -159,7 +159,7 @@ test_that("captions name the basis of the flag in both branches", {
   )), collapse = " ")
   expect_match(pv, "Flagged on the corrected p-value at alpha")
   # 400 is below 1000, so the reproducibility note appears
-  expect_match(pv, "seed-dependent")
+  expect_match(pv, "close to the alpha level can still change with the seed")
 
   reset_notices()
   band <- paste(as.character(suppressMessages(
@@ -178,7 +178,7 @@ test_that("the reproducibility note drops out at 1000 iterations", {
   cap <- paste(as.character(suppressMessages(
     RMitemInfit(df, cutoff = co)
   )), collapse = " ")
-  expect_no_match(cap, "seed-dependent")
+  expect_no_match(cap, "change with the seed")
 })
 
 # ---------------------------------------------------------------------

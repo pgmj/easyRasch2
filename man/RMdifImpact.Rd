@@ -9,6 +9,9 @@ RMdifImpact(
   dif_var,
   items,
   reference = NULL,
+  compare_var = NULL,
+  compare_reference = NULL,
+  estimators = c("sum", "wle"),
   cut = NULL,
   cut_scale = c("theta", "sum"),
   target = NULL,
@@ -34,6 +37,26 @@ common to both groups, to link them.}
 \code{dif_var}. Default \code{NULL}, the first level. The other group
 is the focal group, and differences are focal minus reference.}
 
+\item{compare_var}{Optional vector of length \code{nrow(data)} with
+exactly two groups to compare instead of the DIF groups, for example
+two clinics when the DIF is by gender. Each person is still scored with
+their DIF group's parameters. Rows where it is \code{NA} are dropped
+with a message. Default \code{NULL}: the DIF groups are compared. See
+Details.}
+
+\item{compare_reference}{The reference group of \code{compare_var}.
+Default \code{NULL}, the first level. Differences between the compared
+groups are focal minus reference.}
+
+\item{estimators}{The estimators of the group difference to report in
+the impact, per-item and projection tables: one or more of
+\code{"sum"} (raw sum score), \code{"wle"} (mean WLE) and
+\code{"latent"} (latent mean). Default \code{c("sum", "wle")}. Rows
+are always in that order. The latent distributions are estimated in
+any case, since the local-bias range, the rates, the projection and
+the SEs of the impact rest on them; the function stops if one cannot
+be estimated.}
+
 \item{cut}{Optional cut-off for the classification rates and the local
 bias at the cut. On the logit scale (\code{cut_scale = "theta"}) or a
 raw sum score (\code{cut_scale = "sum"}, a whole number from 1 to the
@@ -45,7 +68,13 @@ WLE (or raw score) is at or above it. Default \code{NULL}, no rates.}
 \item{target}{Optional target population for a projection: a list with
 \code{n} (group sizes, reference then focal) and optionally
 \code{mean} and \code{sd} (the latent mean and SD of each group, on the
-scale described in Details; default the estimates from the data).
+scale described in Details; default the estimates from the data; an SD
+of at least 0.1, and the mean plus or minus 4 SD within -10 to 10).
+With \code{compare_var}, \code{n} gives the sizes of the compared
+groups and the optional \code{share} the share of the DIF focal group
+in each (default the shares in the data). \code{mean} and \code{sd}
+are then not used: the latent distribution of each combination of a
+DIF group and a compared group is the one estimated from the data.
 Elements may also be named by the group labels. Default \code{NULL},
 no projection.}
 
@@ -72,10 +101,11 @@ below (formatted for display in the kable). With
 
 With \code{output = "list"}: a list with
 \describe{
-\item{\code{impact}}{one row per estimator (\code{Estimator}:
-latent mean, WLE mean, sum score; \code{Units}) with
-\code{Delta_keep} and \code{Delta_split} (the group difference,
-focal minus reference, when the items are kept and when they are
+\item{\code{impact}}{one row per estimator in \code{estimators}
+(\code{Estimator}: sum score, WLE mean, latent mean;
+\code{Units}) with \code{Delta_keep} and \code{Delta_split} (the
+group difference, focal minus reference, of the DIF groups or of
+\code{compare_var}, when the items are kept and when they are
 split), \code{SE_Delta} (the sampling SE of \code{Delta_split} in
 these data), \code{Impact} (\code{Delta_keep - Delta_split}, the
 bias in the group difference from keeping the items), \code{SE},
@@ -103,20 +133,22 @@ SEM units, and, with a \code{cut}, the local bias at the cut in
 logits and in SEM units. All four are signed.}
 \item{\code{rates}}{with a \code{cut}: one row per population
 (\code{"sample"}, and \code{"target"} with a \code{target}),
-group, strategy (\code{"keep"}, \code{"split"},
+grouping (\code{By}: \code{"dif_var"}, and with
+\code{compare_var} also \code{"compare_var"}), group, strategy (\code{"keep"}, \code{"split"},
 \code{"keep - split"}) and rate, with \code{Estimate}, \code{SE},
 \code{lower} and \code{upper}. The rates are shares of the group:
 \code{"at or above"} (classified at or above the cut),
 \code{"false negative"} (latent value at or above the cut,
-classified below) and \code{"false positive"}. \code{NULL}
-without a cut.}
+classified below) and \code{"false positive"}. With
+\code{compare_var} and a \code{target}, the target rates are given
+for the compared groups only. \code{NULL} without a cut.}
 \item{\code{rule}}{with a \code{cut}: the classification rule, one
-row per group and strategy with \code{Lowest_raw_score} (the
+row per DIF group and strategy with \code{Lowest_raw_score} (the
 lowest raw score classified at or above the cut; the maximum
 score plus 1 when none is) and, for a cut on the logit scale,
 \code{WLE} (that score's WLE).}
 \item{\code{projection}}{with a \code{target}: one row per
-estimator with \code{Impact}, \code{SE}, \code{lower},
+estimator in \code{estimators} with \code{Impact}, \code{SE}, \code{lower},
 \code{upper}, \code{SE_Delta} (the SE of the group difference in
 a study of the target's size) and \code{Impact_in_SE}.}
 \item{\code{curve}}{the local bias over the central 95\% of the
@@ -124,7 +156,12 @@ latent distribution: \code{Theta}, \code{b}, \code{SE},
 \code{lower}, \code{upper} and \code{SEM} (the reference group's
 standard error of measurement at \code{Theta}).}
 \item{\code{settings}}{a one-row data.frame with \code{Reference},
-\code{Focal}, \code{Comparison}, \code{Items_split},
+\code{Focal} (the DIF groups), \code{Comparison} (the groups whose
+difference the impact refers to), \code{Compare_reference},
+\code{Compare_focal}, \code{Share_focal_in_compare_ref} and
+\code{Share_focal_in_compare_focal} (the share of the DIF focal
+group in each compared group; all four \code{NA} without
+\code{compare_var}), \code{Estimators}, \code{Items_split},
 \code{Common_items}, \code{Cut}, \code{Cut_scale}, \code{Conf},
 the latent means and SDs (\code{Mean_ref}, \code{SD_ref},
 \code{Mean_focal}, \code{SD_focal}), \code{Range_lo} and
@@ -132,11 +169,16 @@ the latent means and SDs (\code{Mean_ref}, \code{SD_ref},
 \code{Theta_to_pooled} (see Details), the target (\code{Target_n_ref},
 \code{Target_n_focal}, \code{Target_mean_ref},
 \code{Target_sd_ref}, \code{Target_mean_focal},
-\code{Target_sd_focal}, \code{NA} without one), \code{Items},
-\code{N} (respondents used), \code{N_excluded} (rows dropped for a
-missing \code{dif_var}, no responses or incomplete responses),
+\code{Target_sd_focal}, \code{Target_share_ref},
+\code{Target_share_focal}, \code{NA} without one or when not
+used; with \code{compare_var} the sizes are those of the compared
+groups), \code{Items}, \code{N} (respondents used),
+\code{N_excluded} (rows dropped for a missing \code{dif_var} or
+\code{compare_var}, no responses or incomplete responses),
 \code{N_incomplete} (of these, rows dropped for incomplete
-responses) and one \code{n_<group>} column per group.}
+responses), one \code{n_<group>} column per DIF group and, with
+\code{compare_var}, one \code{n_compare_<group>} column per
+compared group.}
 \item{\code{kable}}{the table chosen by \code{table}, as
 \code{output = "kable"} gives it.}
 }
@@ -148,7 +190,9 @@ two groups and the scores of persons, so that DIF flagged by
 size. The items are given a focal-group shift in a split model, and the
 estimates when the items are kept (scored with pooled parameters) are
 compared with the split model's. Everything is reported on several
-scales, without a threshold or a verdict.
+scales, without a threshold or a verdict. The groups compared are the
+DIF groups, or with \code{compare_var} two other groups (for example
+DIF by gender in a comparison of two clinics).
 }
 \details{
 \strong{Models.} Under \emph{keep}, everyone is scored with one set of
@@ -156,12 +200,37 @@ item parameters, a CML partial credit (or Rasch) fit to both groups.
 Under \emph{split}, each item in \code{items} has its thresholds shifted
 by the same amount in the focal group (uniform DIF), the other items are
 common to both groups and link them, and the model is fitted by CML.
-Three estimators of the group difference are compared: the latent mean
+Three estimators of the group difference are available: the raw sum
+score (under split, the focal group's sum score is equated to the
+reference group's items by true-score equating), the mean WLE (Warm,
+1989), which is what a WLE lookup table gives, and the latent mean
 (normal latent distribution per group, fitted by marginal ML with the
-item parameters fixed), the mean WLE (Warm, 1989), and the raw sum score
-(under split, the focal group's sum score is equated to the reference
-group's items by true-score equating). Removing the items gives about
+item parameters fixed). The first two are reported by default, since
+they are what is usually compared. The latent mean is for analyses in a
+latent-variable model. Removing the items gives about
 the same group difference as splitting them, so it is not reported.
+
+\strong{Comparing other groups.} With \code{compare_var}, the DIF is
+still estimated between the groups of \code{dif_var}, and every person
+is scored with their DIF group's parameters, but the group difference is
+between the groups of \code{compare_var}. Each compared group is then a
+mixture of the DIF groups: its latent mean is fitted with one normal
+distribution, each person's likelihood from their DIF group's parameters.
+Keeping the items biases this difference in proportion to how much the
+two compared groups differ in their share of the DIF focal group. With
+equal shares the bias in the group difference nearly cancels, but the
+local bias and the classification rates do not change: a person in one
+DIF group is still shifted relative to a person with the same latent
+value in the other, whatever group they are compared in. The local bias
+and the rule are therefore reported between the DIF groups. The rates
+are reported for the DIF groups and for the compared groups, the latter
+from the latent distribution of each combination of a DIF group and a
+compared group (fitted by marginal ML under the split model), weighted by
+the shares. Every combination needs at least 2 respondents, or none.
+With a \code{cut}, and with a \code{target} for the combinations it
+gives weight, each combination's latent distribution is fitted on its
+own, so its respondents must also differ in raw score; otherwise the
+function stops and names the combination.
 
 \strong{Size of the impact.} A DIF test that is significant says that
 DIF exists, not that it matters (Meade, 2010). The impact is the bias in
@@ -227,19 +296,35 @@ model instead. Linked through the common items, a value on this
 function's scale plus \code{Theta_to_pooled} (in the settings) is the
 same latent value on that scale.
 
-\strong{Intervals.} The impact, the local bias and the projected impact
-have delta-method intervals on the estimated shifts. The impact of each
-item has the SE \eqn{|\mathrm{impact}_j / \mathrm{DIF}_j| \times
-SE(\mathrm{DIF}_j)}. The per-item impacts need not add up to the joint
-impact (in the simulations their sum was somewhat larger). The rates
-have delta-method intervals on all parameters of the split model and
-the latent means and SDs. In
+\strong{Intervals.} The SE of the impact comes from each person's
+contribution to its error: through the pooled (keep) parameters, the
+split parameters, and the raw-score distributions of the groups. Keep
+and split are estimated from the same persons, so much of their error
+cancels in the impact. The impact of each item has its SE from the same
+influence values, with the model that keeps that item common in place
+of the pooled one. The per-item impacts need not add up to the joint
+impact (in the simulations their sum was somewhat larger). The local
+bias has delta-method intervals on the estimated shifts. The rates and
+the projected impact have delta-method intervals on all parameters of
+the split model and on the latent means and SDs that come from the data
+(those \code{target} leaves at their defaults, or with
+\code{compare_var} those of each combination of groups). In
 simulations with 5 and 10 four-category items, one or two DIF items of
 0.5 or 0.8 logits and 250 to 800 persons per group, these intervals
 covered close to 95\% when the true DIF items were split (most cells
 .92 to .97). The interval for keep - split rates was the least
 accurate, down to .84 in a few cells with a theta cut when the two
-rules differed. The results hold for the items given: an item with DIF
+rules differed. With \code{compare_var} (dichotomous and four-category
+items, 5 and 20 items, 100 to 500 persons per compared group), the
+rate intervals covered .92 to .97. An impact interval from the shifts
+alone was far too narrow when the compared groups had equal shares of
+the focal group (coverage down to .31), since the impact is then small
+and comes mostly from the sampling of persons. In a check with 5 items
+and 500 persons per compared group, the present intervals covered .92
+to .97 for all three estimators, with equal and unequal shares. Those
+simulations used earlier forms of the per-item and projected-impact
+SEs (from the shifts alone); the present forms have not yet been checked
+by simulation. The results hold for the items given: an item with DIF
 that is not in \code{items} biases every estimate, and with few items a
 falsely flagged item can cancel part of a real impact. The studies are
 reported in full at
@@ -270,6 +355,12 @@ RMdifImpact(items, dif_var = phq9$gender, items = "q9", cut = 10,
 # Two items, with the impact of each
 RMdifImpact(items, dif_var = phq9$gender, items = c("q2", "q9"),
             table = "items")
+
+# DIF by gender, comparing respondents with and without a university
+# degree, all three estimators
+uni <- ifelse(phq9$edu == "University", "university", "other")
+RMdifImpact(items, dif_var = phq9$gender, items = "q9", compare_var = uni,
+            estimators = c("sum", "wle", "latent"))
 
 # Projection to a survey of 2 000 women and 2 000 men
 RMdifImpact(items, dif_var = phq9$gender, items = "q9",

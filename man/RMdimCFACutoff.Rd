@@ -126,19 +126,19 @@ it simulates, since CML cannot estimate its threshold.
 }
 \examples{
 \donttest{
-if (requireNamespace("lavaan", quietly = TRUE) &&
-    requireNamespace("eRm", quietly = TRUE)) {
-  data("raschdat1", package = "eRm")
+if (requireNamespace("lavaan", quietly = TRUE)) {
+  data(phq9)
+  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 
   # Few iterations for a fast example. Use 250 or more in real analyses.
-  sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+  sim <- RMdimCFACutoff(items, iterations = 50,
                         parallel = FALSE, seed = 1)
 
   # Observed-vs-expected tables
-  RMdimCFA(raschdat1[, 1:8], cutoff = sim)
+  RMdimCFA(items, cutoff = sim)
 
   if (requireNamespace("ggplot2", quietly = TRUE)) {
-    plots <- RMdimCFAPlot(sim, data = raschdat1[, 1:8])
+    plots <- RMdimCFAPlot(sim, data = items)
     plots$loadings
     plots$fit
   }

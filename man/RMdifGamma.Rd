@@ -73,9 +73,16 @@ assess differential item functioning (DIF). With the result of
 DIF, by default with a bootstrap p-value corrected across items.
 }
 \details{
+The total score has no anchor, so DIF in some items shifts the
+coefficients of the others, and a flagged item need not have DIF of its
+own (see Real and artificial DIF). Use it to screen for DIF, and
+\code{\link[=RMdifAnchor]{RMdifAnchor()}} to test which items differ and by how much.
+
 \strong{Statistic.} The partial gamma (Bjorner et al., 1998) measures the
 association between the item response and an external grouping variable
-given the total score. Values near 0 indicate no DIF. Bjorner et al.
+given the total score. Values near 0 indicate no association with the
+group at a given total score, which is not the same as no DIF (see Real
+and artificial DIF). Bjorner et al.
 (1998) also proposed classes of DIF size, which \code{\link[=RMdifTree]{RMdifTree()}} uses.
 They are conventions, not values calibrated to the sample and items at
 hand, and this function does not use them. The \pkg{iarm} package must
@@ -101,8 +108,9 @@ one-sided for excess positive local dependence. \code{correction = "fwer"}
 uses the Westfall-Young step-down, which uses the dependence between
 the items (Westfall & Young, 1993, Ferreira, 2024). It controls the
 family-wise error rate at any number of iterations in
-\code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}}, but below 400 decisions depend on the seed and a
-message says so. Unlike the asymptotic p-values, these are calibrated
+\code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}}. Below 400 iterations a flag whose corrected
+p-value is close to the alpha level may change with the seed (see
+\link{easyRasch2-reproducibility}), and a message says so. Unlike the asymptotic p-values, these are calibrated
 against simulations from the Rasch model. They depend on the model and
 the sample size, and are reported with the simulated interval, not
 instead of it. The observed partial gamma they test is computed by the
@@ -110,15 +118,34 @@ same internal routine as the simulations, which reproduces
 \code{iarm::partgam_DIF()} exactly.
 
 \strong{Real and artificial DIF.} Partial gamma conditions on the total
-score, which includes every item. Real DIF in one item then induces
-artificial DIF in the other items, in the opposite direction, since at a
-given total score the item scores must add up to that score (Hagquist &
-Andrich, 2017). An item can therefore be flagged only because another
-item has DIF. The simulations in \code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}} do not guard
-against this, since they have no DIF in any item. Resolve DIF items one
-at a time, starting with the largest, and repeat the analysis before
-deciding on the next (Hagquist & Andrich, 2017). \code{\link[=RMdifAnchor]{RMdifAnchor()}} avoids
-the problem by linking the groups through anchor items.
+score, which includes every item, the items with DIF among them. Real
+DIF in one item then induces artificial DIF in the other items, in the
+opposite direction, since at a given total score the item scores must
+add up to that score (Hagquist & Andrich, 2017). Three consequences
+follow:
+\itemize{
+\item An item without DIF can be flagged only because another item has
+DIF.
+\item An item with DIF can have its size understated, or be missed, when
+other items have DIF in the same direction. If every item had the
+same DIF, the coefficients would all be near 0, since the difference
+would be absorbed by the total score.
+\item The correction across items does not prevent the first. For each
+item the test's null hypothesis is that the item is independent of
+the group given the total score, and when other items have DIF that
+hypothesis is false for items without DIF too. The simulations in
+\code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}} have no DIF in any item, so a flag shows that the
+data differ from no DIF anywhere, not that the flagged item has DIF of
+its own.
+}
+
+Test the flagged items with \code{\link[=RMdifAnchor]{RMdifAnchor()}}, which links the groups
+through anchor items and gives each item's DIF in logits. With partial
+gamma alone, resolve DIF items one at a time, starting with the
+largest, and repeat the analysis before deciding on the next (Hagquist
+& Andrich, 2017). \code{\link[=RMdifTree]{RMdifTree()}} reduces the problem with iterative
+purification, which leaves items classified as DIF out of the total
+score.
 }
 \section{Multiple comparisons}{
 

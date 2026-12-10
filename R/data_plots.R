@@ -50,35 +50,36 @@
 #' @seealso [RMplotStackedbar()], [RMplotTile()]
 #'
 #' @examples
-#' if (requireNamespace("eRm", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE)) {
-#'   data(pcmdat2, package = "eRm")
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 #'
 #'   # Basic response distribution plot
-#'   RMplotBar(pcmdat2)
+#'   RMplotBar(items)
 #'
 #'   # With custom item labels
 #'   RMplotBar(
-#'     pcmdat2,
-#'     item_labels = c("Mood", "Sleep", "Appetite", "Energy")
+#'     items,
+#'     item_labels = c("Mood", "Sleep", "Energy", "Appetite")
 #'   )
 #'
 #'   # Two-column layout with wrapped labels
 #'   RMplotBar(
-#'     pcmdat2,
+#'     items,
 #'     item_labels = c(
-#'       "General mood and emotional wellbeing",
-#'       "Quality of sleep at night",
-#'       "Appetite and eating habits",
-#'       "Overall energy level during the day"
+#'       "Feeling down, depressed, or hopeless",
+#'       "Trouble falling or staying asleep, or sleeping too much",
+#'       "Feeling tired or having little energy",
+#'       "Poor appetite or overeating"
 #'     ),
 #'     ncol = 2, label_wrap = 20
 #'   )
 #'
 #'   # With custom category labels
 #'   RMplotBar(
-#'     pcmdat2,
-#'     category_labels = c("Never", "Sometimes", "Often")
+#'     items,
+#'     category_labels = c("Not at all", "Several days",
+#'                         "More than half the days", "Nearly every day")
 #'   )
 #' }
 #'
@@ -345,23 +346,24 @@ RMplotBar <- function(
 #' @seealso [RMplotBar()], [RMplotTile()]
 #'
 #' @examples
-#' if (requireNamespace("eRm", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE)) {
-#'   data(pcmdat2, package = "eRm")
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   data(phq9)
+#'   items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 #'
 #'   # Basic stacked bar chart
-#'   RMplotStackedbar(pcmdat2)
+#'   RMplotStackedbar(items)
 #'
 #'   # With custom item and category labels
 #'   RMplotStackedbar(
-#'     pcmdat2,
-#'     item_labels     = c("Mood", "Sleep", "Appetite", "Energy"),
-#'     category_labels = c("Never", "Sometimes", "Often")
+#'     items,
+#'     item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
+#'     category_labels = c("Not at all", "Several days",
+#'                         "More than half the days", "Nearly every day")
 #'   )
 #'
 #'   # Show percentages, suppress small segments
 #'   RMplotStackedbar(
-#'     pcmdat2,
+#'     items,
 #'     show_percent = TRUE,
 #'     show_n       = FALSE,
 #'     min_label_n  = 5

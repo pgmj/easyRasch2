@@ -558,19 +558,7 @@ RMitemRestscore <- function(
         if (2 / (cutoff_n_iter + 1) >= alpha) {
           paste0(" No item can be flagged at alpha = ", alpha, ".")
         },
-        if (cutoff_n_iter < 400L) {
-          paste0(
-            " This is below the recommended 400, where decisions depend on",
-            " the seed (Johansson, 2026)."
-          )
-        } else if (cutoff_n_iter < 1000L) {
-          paste0(
-            " Decisions are somewhat seed-dependent below 1000 iterations,",
-            " so use 1000 to 2000 for a final analysis (Johansson, 2026)."
-          )
-        } else {
-          ""
-        },
+        .iteration_note(cutoff_n_iter, correction),
         .attrition_clause(cutoff_n_iter, cutoff_req_iter),
         " Flagged (adj. p < ",
         alpha,

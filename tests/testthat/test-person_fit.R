@@ -33,7 +33,7 @@ sim_rasch_null <- function(n = 300, J = 10, seed = 3L) {
 
 test_that("RMpersonFit errors on non-zero minimum", {
   expect_error(
-    RMpersonFit(sim_rasch_null() + 1L, iterations = 0),
+    RMpersonFit(sim_rasch_null() + 1L, iterations = 0, parallel = FALSE),
     regexp = "scored starting at 0"
   )
 })
@@ -44,7 +44,7 @@ test_that("dataframe has expected columns with all statistics", {
     sim_pcm_null(n = 120),
     iterations = 100,
     seed = 1,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_s3_class(res, "data.frame")
   expect_true(all(
@@ -69,7 +69,7 @@ test_that("iterations = 0 returns statistics without p-values", {
   res <- RMpersonFit(
     sim_pcm_null(n = 100),
     iterations = 0,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_false(any(grepl("^p_", names(res))))
   expect_false("Flagged" %in% names(res))
@@ -83,7 +83,7 @@ test_that("statistics argument subsets the output", {
     statistics = "outfit",
     iterations = 50,
     seed = 1,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_true("outfit_msq" %in% names(res))
   expect_false(any(c("infit_msq", "lz") %in% names(res)))
@@ -95,7 +95,7 @@ test_that("p-values lie in [0, 1]", {
     sim_pcm_null(n = 120),
     iterations = 100,
     seed = 2,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   for (col in c("p_infit", "p_outfit", "p_lz")) {
     p <- res[[col]][!is.na(res[[col]])]
@@ -112,7 +112,7 @@ test_that("conditional MSQ means are near 1 under the null", {
   res <- RMpersonFit(
     sim_pcm_null(n = 400),
     iterations = 0,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_equal(mean(res$infit_msq, na.rm = TRUE), 1, tolerance = 0.05)
   expect_equal(mean(res$outfit_msq, na.rm = TRUE), 1, tolerance = 0.05)
@@ -124,7 +124,7 @@ test_that("Type I error is near nominal under the null", {
     sim_pcm_null(n = 400),
     iterations = 400,
     seed = 4,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_lt(mean(res$Flagged, na.rm = TRUE), 0.12)
 })
@@ -140,7 +140,7 @@ test_that("lz p-values are calibrated (not conservative) under the null", {
     statistics = "lz",
     iterations = 300,
     seed = 7,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   p <- res$p_lz[!is.na(res$p_lz)]
   expect_gt(mean(p), 0.45)
@@ -153,7 +153,7 @@ test_that("all-NA respondents are dropped with a message; kable caption reports 
   dat <- sim_pcm_null(n = 100)
   dat[100, ] <- NA
   expect_message(
-    kbl <- RMpersonFit(dat, iterations = 0),
+    kbl <- RMpersonFit(dat, iterations = 0, parallel = FALSE),
     "1 respondent\\(s\\) with no responses dropped"
   )
   out <- paste(capture.output(print(kbl)), collapse = " ")
@@ -165,7 +165,7 @@ test_that("aberrant responders are detected (power)", {
   dat <- sim_rasch_null(n = 300, J = 10, seed = 3)
   ab <- 1:15
   dat[ab, ] <- dat[ab, rev(seq_len(ncol(dat)))] # reverse -> aberrant
-  res <- RMpersonFit(dat, iterations = 300, seed = 2, output = "dataframe")
+  res <- RMpersonFit(dat, iterations = 300, seed = 2, output = "dataframe", parallel = FALSE)
   expect_gt(mean(res$Flagged[ab], na.rm = TRUE), 0.6)
   expect_lt(mean(res$Flagged[-ab], na.rm = TRUE), 0.12)
 })
@@ -177,7 +177,7 @@ test_that("aberrant responders are detected (power)", {
 test_that("partial missingness is handled (rows kept, estimates finite)", {
   dat <- sim_pcm_null(n = 200)
   dat[cbind(sample(200, 40), sample(8, 40, replace = TRUE))] <- NA
-  res <- RMpersonFit(dat, iterations = 0, output = "dataframe")
+  res <- RMpersonFit(dat, iterations = 0, output = "dataframe", parallel = FALSE)
   expect_equal(nrow(res), 200L)
   expect_true(any(res$n_answered < 8L))
   finite_non_extreme <- res$outfit_msq[
@@ -193,7 +193,7 @@ test_that("extreme scorers receive NA statistics", {
   dat <- sim_rasch_null(n = 200, J = 8, seed = 9)
   dat[1, ] <- 0L
   dat[2, ] <- 1L
-  res <- RMpersonFit(dat, iterations = 50, seed = 1, output = "dataframe")
+  res <- RMpersonFit(dat, iterations = 50, seed = 1, output = "dataframe", parallel = FALSE)
   expect_true(is.na(res$outfit_msq[1]) && is.na(res$outfit_msq[2]))
 })
 
@@ -203,7 +203,7 @@ test_that("all three statistics get valid p-values (per-statistic schemes)", {
     sim_pcm_null(n = 150),
     iterations = 200,
     seed = 7,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   for (col in c("p_infit", "p_outfit", "p_lz")) {
     p <- res[[col]][!is.na(res[[col]])]
@@ -220,7 +220,7 @@ test_that("MSQ-only run needs no person estimate but still yields p-values", {
     statistics = c("infit", "outfit"),
     iterations = 200,
     seed = 1,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   ok <- res$n_answered > 1L & res$sum_score > 0 & !is.na(res$infit_msq)
   expect_true(all(is.finite(res$p_infit[ok]))) # conditional scheme, missingness handled
@@ -239,7 +239,7 @@ test_that("zstd adds non-inferential ZSTD columns", {
     iterations = 50,
     zstd = TRUE,
     seed = 1,
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_true(all(c("infit_zstd", "outfit_zstd") %in% names(res)))
 })
@@ -248,14 +248,14 @@ test_that("kable output returns knitr_kable", {
   skip_on_cran()
   skip_if_not_installed("knitr")
   dat <- sim_pcm_null(n = 100)
-  expect_s3_class(RMpersonFit(dat, iterations = 50), "knitr_kable")
+  expect_s3_class(RMpersonFit(dat, iterations = 50, parallel = FALSE), "knitr_kable")
 })
 
 test_that("ggplot output returns a named list of plots, one per statistic", {
   skip_on_cran()
   skip_if_not_installed("ggplot2")
   dat <- sim_pcm_null(n = 120)
-  g <- RMpersonFit(dat, iterations = 100, seed = 1, output = "ggplot")
+  g <- RMpersonFit(dat, iterations = 100, seed = 1, output = "ggplot", parallel = FALSE)
   expect_type(g, "list")
   expect_named(g, c("infit", "outfit", "lz"))
   expect_true(all(vapply(g, function(p) inherits(p, "ggplot"), logical(1))))
@@ -272,7 +272,7 @@ test_that("ggplot with a single statistic is a one-element list and not blank", 
     statistics = "infit",
     iterations = 100,
     seed = 1,
-    output = "ggplot"
+    output = "ggplot", parallel = FALSE
   )
   expect_named(gi, "infit")
   expect_s3_class(gi$infit, "ggplot")
@@ -292,7 +292,7 @@ test_that("MSQ plot captions split flagged into underfit/overfit; lz does not", 
   m[1:8, ] <- m[1:8, J:1] # reversed -> underfit
   dat <- as.data.frame(m)
   colnames(dat) <- paste0("I", seq_len(J))
-  g <- RMpersonFit(dat, iterations = 400, seed = 1, output = "ggplot")
+  g <- RMpersonFit(dat, iterations = 400, seed = 1, output = "ggplot", parallel = FALSE)
   # (caption may wrap across lines, so check the words separately)
   expect_match(g$infit$labels$caption, "underfit")
   expect_match(g$infit$labels$caption, "overfit")
@@ -317,7 +317,7 @@ test_that("flag = 'underfit' flags only the upper (MSQ > 1) direction", {
     iterations = 400,
     seed = 1,
     flag = "underfit",
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   flagged <- res[!is.na(res$Flagged) & res$Flagged, ]
   expect_true(all(flagged$infit_msq > 1)) # never flags overfit
@@ -332,7 +332,7 @@ test_that("flag = 'underfit' uses a one-sided MSQ p-value (differs from both)", 
     iterations = 400,
     seed = 1,
     flag = "both",
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   b <- RMpersonFit(
     dat,
@@ -340,7 +340,7 @@ test_that("flag = 'underfit' uses a one-sided MSQ p-value (differs from both)", 
     iterations = 400,
     seed = 1,
     flag = "underfit",
-    output = "dataframe"
+    output = "dataframe", parallel = FALSE
   )
   expect_false(isTRUE(all.equal(a$p_infit, b$p_infit)))
 })
@@ -349,7 +349,7 @@ test_that("plot status colours respondents by direction", {
   skip_on_cran()
   skip_if_not_installed("ggplot2")
   dat <- sim_pcm_null(n = 150)
-  g <- RMpersonFit(dat, iterations = 300, seed = 1, output = "ggplot")
+  g <- RMpersonFit(dat, iterations = 300, seed = 1, output = "ggplot", parallel = FALSE)
   expect_true("status" %in% names(g$infit$data))
   expect_true(all(
     levels(g$infit$data$status) %in%
@@ -361,7 +361,7 @@ test_that("plot status colours respondents by direction", {
 test_that("RMpersonFit Monte-Carlo p-values are never exactly 0", {
   skip_on_cran()
   dat <- sim_pcm_null()
-  res <- RMpersonFit(dat, iterations = 50, seed = 1, output = "dataframe")
+  res <- RMpersonFit(dat, iterations = 50, seed = 1, output = "dataframe", parallel = FALSE)
   p_cols <- grep("^p_", names(res), value = TRUE)
   expect_true(length(p_cols) > 0L)
   for (pc in p_cols) {
@@ -376,19 +376,19 @@ test_that("output = 'list' returns fit + plots from one computation, matching th
   dat <- as.data.frame(replicate(5, sample(0:2, 100, replace = TRUE)))
   names(dat) <- paste0("q", 1:5)
 
-  res <- RMpersonFit(dat, iterations = 50, seed = 42, output = "list")
+  res <- RMpersonFit(dat, iterations = 50, seed = 42, output = "list", parallel = FALSE)
   expect_named(res, c("fit", "plots", "kable"))
-  expect_identical(res$kable, RMpersonFit(dat, iterations = 50, seed = 42))
+  expect_identical(res$kable, RMpersonFit(dat, iterations = 50, seed = 42, parallel = FALSE))
   expect_s3_class(res$fit, "data.frame")
   expect_named(res$plots, c("infit", "outfit", "lz"))
   for (p in res$plots) expect_s3_class(p, "ggplot")
 
-  df <- RMpersonFit(dat, iterations = 50, seed = 42, output = "dataframe")
+  df <- RMpersonFit(dat, iterations = 50, seed = 42, output = "dataframe", parallel = FALSE)
   expect_identical(res$fit, df)
 
   # subset of statistics propagates to both views
   res2 <- RMpersonFit(dat, statistics = "infit", iterations = 0,
-                      output = "list")
+                      output = "list", parallel = FALSE)
   expect_named(res2$plots, "infit")
   expect_false("lz" %in% names(res2$fit))
 })
