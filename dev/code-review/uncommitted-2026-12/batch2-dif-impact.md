@@ -141,3 +141,18 @@ rates, projection, impact SE of every estimator), names the usual cause,
 and suggests merging groups or removing respondents. `@param estimators`
 says the same, and the Rd was regenerated. test-dif_impact.R: 234 pass.
 
+
+## CI follow-up (2026-12-10): DS3 check order
+
+GitHub Actions R CMD check (ubuntu-latest) failed 3 expectations in
+test-dif_impact.R:406-408 ("a diverging shift stops after the fit"): a plain
+"covariance matrix of the split model could not be computed" error instead
+of the classed "no usable estimate" error. Cause: on the joint-bound data
+both shifts run to about 53 logits and the Hessian is singular (smallest
+eigenvalue 0). In the container `solve()` still returns an inverse (SE about
+2e5), so the runaway check fired; on Ubuntu's BLAS `solve()` fails,
+`vcov` is NULL, and the covariance stop came first. Fix in
+`.dimp_estimate()`: the runaway check (|shift| > 10 or SE > 5) now runs
+before the vcov stop, with "SE not computable" when vcov is NULL. New test
+forces `vcov = NULL` via `local_mocked_bindings()` so that path is tested on
+every platform. test-dif_impact.R: 238 pass, 0 fail.

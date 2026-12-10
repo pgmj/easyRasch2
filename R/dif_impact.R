@@ -850,26 +850,27 @@ RMdifImpact <- function(
     warning("The split model did not converge (optim code ",
             fit$convergence, "). Results may be unreliable.", call. = FALSE)
   }
-  if (is.null(fit$vcov)) {
-    stop("The covariance matrix of the split model could not be computed. ",
-         "Small or sparse groups are the usual cause.", call. = FALSE)
-  }
   P <- prep$P
   idx <- P - 1L + seq_len(nd)
-  V <- fit$vcov
-  Vd <- V[idx, idx, drop = FALSE]
   par_hat <- fit$par
   np <- length(par_hat)
   d_hat <- par_hat[idx]
   # A shift that runs off has no finite estimate. .dimp_check_shifts()
-  # catches the known causes before the fit; this catches the rest.
-  se_d <- sqrt(diag(Vd))
-  runaway <- abs(d_hat) > 10 | se_d > 5
+  # catches the known causes before the fit; this catches the rest. The
+  # check runs before the covariance test: a runaway shift leaves the
+  # Hessian singular, and whether solve() still returns a (huge) inverse
+  # depends on the BLAS, so without the order the user would see the
+  # generic covariance error on some platforms.
+  se_d <- if (is.null(fit$vcov)) rep(NA_real_, nd) else
+    sqrt(diag(fit$vcov[idx, idx, drop = FALSE]))
+  runaway <- abs(d_hat) > 10 | (!is.na(se_d) & se_d > 5)
   if (any(runaway)) {
     stop(.category_error(paste0(
       "The DIF of ", paste0(nm[items[runaway]], " (shift ",
                             round(d_hat[runaway], 1), ", SE ",
-                            round(se_d[runaway], 1), ")", collapse = ", "),
+                            ifelse(is.na(se_d[runaway]), "not computable",
+                                   round(se_d[runaway], 1)),
+                            ")", collapse = ", "),
       if (sum(runaway) == 1L) " has" else " have",
       " no usable estimate: a shift beyond 10 logits or an SE above 5 ",
       "means the estimate diverges. Most often the respondents of a group ",
@@ -877,6 +878,12 @@ RMdifImpact <- function(
       "Combine groups, merge categories, or leave the item out of `items`."
     ), nm[items[runaway]]))
   }
+  if (is.null(fit$vcov)) {
+    stop("The covariance matrix of the split model could not be computed. ",
+         "Small or sparse groups are the usual cause.", call. = FALSE)
+  }
+  V <- fit$vcov
+  Vd <- V[idx, idx, drop = FALSE]
   thr <- .dimp_par_to_thr(par_hat, prep, nm)
   sp <- .dimp_compare(thr, pr, n, equate = TRUE)
   spc <- if (is.null(cmp)) sp else cfun(thr, equate = TRUE)

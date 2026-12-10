@@ -408,6 +408,26 @@ test_that("a diverging shift stops after the fit", {
   expect_equal(e$items, c("I1", "I2"))
 })
 
+test_that("a diverging shift is reported even when the Hessian cannot be inverted", {
+  # On some BLAS builds (e.g. Ubuntu on GitHub Actions) solve() fails on the
+  # singular Hessian of a runaway shift, so vcov is NULL. The shift check
+  # must still come first.
+  jb <- joint_bound_data()
+  real_fit <- .dimp_fit
+  local_mocked_bindings(.dimp_fit = function(...) {
+    f <- real_fit(...)
+    f$vcov <- NULL
+    f
+  })
+  e <- tryCatch(.dimp_estimate(jb$X, jb$group == "B", 1:2, NULL, "theta",
+                               NULL),
+                error = function(e) e)
+  expect_s3_class(e, "easyRasch2_category_error")
+  expect_match(conditionMessage(e), "no usable estimate")
+  expect_match(conditionMessage(e), "SE not computable")
+  expect_equal(e$items, c("I1", "I2"))
+})
+
 test_that("a category lost with the incomplete rows is reported as such", {
   x <- dd$data
   x$I2[x$I1 == 1] <- NA
