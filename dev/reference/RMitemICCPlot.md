@@ -40,7 +40,12 @@ RMitemICCPlot(
   [`iarm::partgam_DIF()`](https://rdrr.io/pkg/iarm/man/partgam_DIF.html),
   as in
   [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md),
-  as an effect size without an interval or p-value. Default `NULL`.
+  as an effect size without an interval or p-value. The observed means
+  and the partial gamma are both conditional on the total score, which
+  has no anchor, so DIF in other items can shift them (see Real and
+  artificial DIF in
+  [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)).
+  Default `NULL`.
 
 - grouping:
 

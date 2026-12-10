@@ -50,8 +50,10 @@ RMdifTree(
 
   A data.frame with `nrow(data)` rows and at least one column of DIF
   covariates. Columns can be numeric (continuous), factor, ordered
-  factor or logical. Rows with a missing covariate are dropped with a
-  message, and at least 30 rows must remain.
+  factor or logical. Character columns are used as factors. Rows with a
+  missing covariate or a missing item response are dropped with a
+  message (psychotree fits the tree to complete responses), and at least
+  30 rows must remain.
 
 - model:
 
@@ -176,7 +178,7 @@ By `output`:
 - `"plot"`:
 
   The partykit tree plotted, with item names on the x-axis of the
-  terminal nodes (`tp_args = list(names = TRUE)`).
+  terminal nodes.
 
 - `"list"`:
 
@@ -186,7 +188,18 @@ By `output`:
   stability summary as a data.frame, `NULL` unless `stability = TRUE`)
   and `rescaled_terminal_items` (a data.frame of `NodeID` and `Item` for
   items that psychotree rescaled within a terminal node, see
-  `on_rescale`, `NULL` if none).
+  `on_rescale`, `NULL` if none) and `membership` (a data.frame with one
+  row per row of `data`: `Row`, `Node`, the terminal node the respondent
+  ends in, and `Rule`, the splits that lead to it, e.g.
+  `"age > 49 & age <= 62"` or, after splits on two covariates,
+  `"age <= 30 & site = A"`; both `NA` for rows dropped for a missing
+  covariate or item response). `membership$Node` or `membership$Rule`
+  can be passed as `dif_var` to
+  [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
+  or
+  [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md)
+  to follow up a split, after setting the nodes not compared to `NA`
+  when the tree has more than two terminal nodes.
 
 The `"dataframe"`, `"kable"` and `"tree"` results also carry these
 details as attributes (`model`, `effect_size`, `stability`,
@@ -242,10 +255,12 @@ and cutpoints depend on the sample, set `stability = TRUE`.
 **Stability.** With `stability = TRUE`, the same tree is fitted to
 `stability_B` resamples of the data. For each covariate, the result
 gives the share of resamples in which it was selected for a split, and
-for continuous covariates the distribution of the cutpoints. Stability
-is separate from the effect sizes. A stable split with a negligible
-effect is still negligible, and a large effect on an unstable split
-needs care. It takes about `stability_B` times as long as one fit.
+for continuous covariates the mean and SD of the resample cutpoints, one
+row per cutpoint of the original tree (each resample cutpoint is
+assigned to the nearest original cutpoint). Stability is separate from
+the effect sizes. A stable split with a negligible effect is still
+negligible, and a large effect on an unstable split needs care. It takes
+about `stability_B` times as long as one fit.
 
 **Real and artificial DIF.** The splits come from a joint test of all
 item parameters. The effect sizes per node, however, condition on the
@@ -364,14 +379,14 @@ if (requireNamespace("psychotree", quietly = TRUE) &&
   }
 }
 
-#> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : 
-#>   Matrix is not positive semidefinite
-#> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : 
-#>   Matrix is not positive semidefinite
-#> Stability assessment notes (suppressed during fitting): 169 'minimum score not zero' rescaling warning(s); 21 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
-#>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_mean Cutpoint_sd
-#> 1        age numeric          TRUE                100      44.71053    10.39727
-#> 2     gender  factor          TRUE                100            NA          NA
-#> 3 motivation ordered         FALSE                  4            NA          NA
+#> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 1 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+#>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig
+#> 1        age numeric          TRUE                100            40
+#> 2     gender  factor          TRUE                100            NA
+#> 3 motivation ordered         FALSE                  0            NA
+#>   Cutpoint_mean Cutpoint_sd
+#> 1      43.36667      8.6761
+#> 2            NA          NA
+#> 3            NA          NA
 # }
 ```

@@ -17,7 +17,7 @@ deliberate choice of generator."><meta name="robots" content="noindex"></head><b
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,6 +26,10 @@ deliberate choice of generator."><meta name="robots" content="noindex"></head><b
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -122,6 +126,51 @@ will not see the stream it would have seen without one. Use
 <code><a href="https://withr.r-lib.org/reference/with_seed.html" class="external-link">withr::with_preserve_seed()</a></code> if that matters.</p>
     </div>
     <div class="section level2">
+    <h2 id="which-results-can-change-with-the-seed">Which results can change with the seed<a class="anchor" aria-label="anchor" href="#which-results-can-change-with-the-seed"></a></h2>
+
+
+<p>A bootstrap p-value is the share of <code>B</code> simulated datasets with a
+statistic at least as extreme as the observed one, so it is subject to
+Monte Carlo error. Given the data, the number of such datasets is
+binomial (Dufour, 2006, Section 3), so the p-value has a standard error
+of about <code>sqrt(p * (1 - p) / B)</code>. A p-value from a single run typically
+differs by about that amount from the value an unlimited number of
+iterations would give. A flag can therefore change with the seed only
+when the observed p-value lies within about two of its own standard
+errors of the alpha level. A p-value at the floor <code>1 / (B + 1)</code>, or far
+above alpha, is very unlikely to give a different decision under
+another seed. More iterations narrow the range of p-values in which a
+decision can change. At alpha = .05:</p><table class="table table"><tr><td>Iterations</td><td>Standard error at p = .05</td><td>Observed p-values whose flag can change</td></tr><tr><td>100</td><td>.022</td><td>about .021 to .113</td></tr><tr><td>400</td><td>.011</td><td>about .032 to .077</td></tr><tr><td>1000</td><td>.007</td><td>about .038 to .066</td></tr><tr><td>2000</td><td>.005</td><td>about .041 to .061</td></tr></table><p>The ranges are not symmetric around .05 because the standard error grows
+with p.</p>
+<p>The flag is on the corrected p-value (the uncorrected one under
+<code>correction = "none"</code>). The table holds for uncorrected p-values and,
+approximately, for Westfall-Young adjusted p-values
+(<code>correction = "fwer"</code>), which are also shares of the simulated datasets
+(of the maximum statistic). It does not hold for the false discovery
+rate corrections (<code>"fdr_bh"</code>, <code>"fdr_by"</code>). Their adjusted p-values
+combine the Monte Carlo p-values of all comparisons, so a flag can change
+with the seed even when the p-value is not close to alpha, and they need
+far more iterations to flag anything at all.</p>
+<p>The equal-tailed p-values of <code><a href="RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> and
+<code><a href="RMitemRestscoreCutoff.html">RMitemRestscoreCutoff()</a></code> are twice the smaller tail share. Their floor
+is <code>2 / (B + 1)</code> and their standard error about 1.4 times the one above,
+so the range is wider: about .027 to .092 at 400 iterations and .034 to
+.074 at 1000.</p>
+<p>The more items a scale has, the more likely it is that at least one of
+them has a p-value in this range.
+In the conditional infit simulations of Johansson (2026), flags on the
+Westfall-Young p-value changed with the seed for 0.2% of items at 400
+iterations when the data fitted the model. At the paper's anchored
+level of misfit, 3.3% of items had a flag that changed with the seed at
+400 iterations and 1.0% at 2000, and two analysts using different seeds
+disagreed about at least one item in 23% of datasets at 100 iterations,
+10% at 400, 6% at 1000 and 4% at 2000. These rates were estimated from
+25 seeds per dataset, so they are lower bounds, and they depend on how
+many items have a p-value near the alpha level: a scale with several
+such items will see more disagreement. This is why 400 iterations is the
+recommended minimum and 1000 to 2000 is advised for a final analysis.</p>
+    </div>
+    <div class="section level2">
     <h2 id="functions-this-applies-to">Functions this applies to<a class="anchor" aria-label="anchor" href="#functions-this-applies-to"></a></h2>
 
 
@@ -156,6 +205,16 @@ optima under different BLAS implementations, and <code>mirt</code>-based routine
 advance their own internal state. Where a function needs to defend
 against that it re-seeds explicitly, as the plausible-value block in
 <code><a href="RMreliability.html">RMreliability()</a></code> does.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Dufour, J.-M. (2006). Monte Carlo tests with nuisance parameters: A
+general approach to finite-sample inference and nonstandard
+asymptotics. <em>Journal of Econometrics, 133</em>(2), 443–477.
+<a href="https://doi.org/10.1016/j.jeconom.2005.06.007" class="external-link">doi:10.1016/j.jeconom.2005.06.007</a></p>
+<p>Johansson, M. (2026). Simulation-based cutoffs for conditional item fit in
+Rasch models: Iterations, multiplicity correction, and decision
+stability. <em>PsyArXiv</em>. <a href="https://doi.org/10.31234/osf.io/7pqz4_v2" class="external-link">doi:10.31234/osf.io/7pqz4_v2</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

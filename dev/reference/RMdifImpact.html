@@ -5,13 +5,17 @@ RMdifAnchor or RMdifTree can be judged by its
 size. The items are given a focal-group shift in a split model, and the
 estimates when the items are kept (scored with pooled parameters) are
 compared with the split model's. Everything is reported on several
-scales, without a threshold or a verdict."><meta property="og:description" content="Estimates how much uniform DIF in the given items biases a comparison of
+scales, without a threshold or a verdict. The groups compared are the
+DIF groups, or with compare_var two other groups (for example
+DIF by gender in a comparison of two clinics)."><meta property="og:description" content="Estimates how much uniform DIF in the given items biases a comparison of
 two groups and the scores of persons, so that DIF flagged by
 RMdifAnchor or RMdifTree can be judged by its
 size. The items are given a focal-group shift in a split model, and the
 estimates when the items are kept (scored with pooled parameters) are
 compared with the split model's. Everything is reported on several
-scales, without a threshold or a verdict."><meta name="robots" content="noindex"></head><body>
+scales, without a threshold or a verdict. The groups compared are the
+DIF groups, or with compare_var two other groups (for example
+DIF by gender in a comparison of two clinics)."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +23,7 @@ scales, without a threshold or a verdict."><meta name="robots" content="noindex"
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -28,6 +32,10 @@ scales, without a threshold or a verdict."><meta name="robots" content="noindex"
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -53,7 +61,9 @@ two groups and the scores of persons, so that DIF flagged by
 size. The items are given a focal-group shift in a split model, and the
 estimates when the items are kept (scored with pooled parameters) are
 compared with the split model's. Everything is reported on several
-scales, without a threshold or a verdict.</p>
+scales, without a threshold or a verdict. The groups compared are the
+DIF groups, or with <code>compare_var</code> two other groups (for example
+DIF by gender in a comparison of two clinics).</p>
     </div>
 
     <div class="section level2">
@@ -63,6 +73,9 @@ scales, without a threshold or a verdict.</p>
 <span>  <span class="va">dif_var</span>,</span>
 <span>  <span class="va">items</span>,</span>
 <span>  reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  compare_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  compare_reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  estimators <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sum"</span>, <span class="st">"wle"</span><span class="op">)</span>,</span>
 <span>  cut <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cut_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"theta"</span>, <span class="st">"sum"</span><span class="op">)</span>,</span>
 <span>  target <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -100,6 +113,32 @@ common to both groups, to link them.</p></dd>
 is the focal group, and differences are focal minus reference.</p></dd>
 
 
+<dt id="arg-compare-var">compare_var<a class="anchor" aria-label="anchor" href="#arg-compare-var"></a></dt>
+<dd><p>Optional vector of length <code>nrow(data)</code> with
+exactly two groups to compare instead of the DIF groups, for example
+two clinics when the DIF is by gender. Each person is still scored with
+their DIF group's parameters. Rows where it is <code>NA</code> are dropped
+with a message. Default <code>NULL</code>: the DIF groups are compared. See
+Details.</p></dd>
+
+
+<dt id="arg-compare-reference">compare_reference<a class="anchor" aria-label="anchor" href="#arg-compare-reference"></a></dt>
+<dd><p>The reference group of <code>compare_var</code>.
+Default <code>NULL</code>, the first level. Differences between the compared
+groups are focal minus reference.</p></dd>
+
+
+<dt id="arg-estimators">estimators<a class="anchor" aria-label="anchor" href="#arg-estimators"></a></dt>
+<dd><p>The estimators of the group difference to report in
+the impact, per-item and projection tables: one or more of
+<code>"sum"</code> (raw sum score), <code>"wle"</code> (mean WLE) and
+<code>"latent"</code> (latent mean). Default <code>c("sum", "wle")</code>. Rows
+are always in that order. The latent distributions are estimated in
+any case, since the local-bias range, the rates, the projection and
+the SEs of the impact rest on them; the function stops if one cannot
+be estimated.</p></dd>
+
+
 <dt id="arg-cut">cut<a class="anchor" aria-label="anchor" href="#arg-cut"></a></dt>
 <dd><p>Optional cut-off for the classification rates and the local
 bias at the cut. On the logit scale (<code>cut_scale = "theta"</code>) or a
@@ -116,7 +155,13 @@ WLE (or raw score) is at or above it. Default <code>NULL</code>, no rates.</p></
 <dd><p>Optional target population for a projection: a list with
 <code>n</code> (group sizes, reference then focal) and optionally
 <code>mean</code> and <code>sd</code> (the latent mean and SD of each group, on the
-scale described in Details; default the estimates from the data).
+scale described in Details; default the estimates from the data; an SD
+of at least 0.1, and the mean plus or minus 4 SD within -10 to 10).
+With <code>compare_var</code>, <code>n</code> gives the sizes of the compared
+groups and the optional <code>share</code> the share of the DIF focal group
+in each (default the shares in the data). <code>mean</code> and <code>sd</code>
+are then not used: the latent distribution of each combination of a
+DIF group and a compared group is the one estimated from the data.
 Elements may also be named by the group labels. Default <code>NULL</code>,
 no projection.</p></dd>
 
@@ -149,10 +194,11 @@ depending on <code>output</code>. Nothing is attached as attributes. With
 below (formatted for display in the kable). With
 <code>output = "ggplot"</code>, a plot of the local bias curve.</p>
 <p>With <code>output = "list"</code>: a list with</p><dl><dt><code>impact</code></dt>
-<dd><p>one row per estimator (<code>Estimator</code>:
-latent mean, WLE mean, sum score; <code>Units</code>) with
-<code>Delta_keep</code> and <code>Delta_split</code> (the group difference,
-focal minus reference, when the items are kept and when they are
+<dd><p>one row per estimator in <code>estimators</code>
+(<code>Estimator</code>: sum score, WLE mean, latent mean;
+<code>Units</code>) with <code>Delta_keep</code> and <code>Delta_split</code> (the
+group difference, focal minus reference, of the DIF groups or of
+<code>compare_var</code>, when the items are kept and when they are
 split), <code>SE_Delta</code> (the sampling SE of <code>Delta_split</code> in
 these data), <code>Impact</code> (<code>Delta_keep - Delta_split</code>, the
 bias in the group difference from keeping the items), <code>SE</code>,
@@ -188,24 +234,26 @@ logits and in SEM units. All four are signed.</p></dd>
 <dt><code>rates</code></dt>
 <dd><p>with a <code>cut</code>: one row per population
 (<code>"sample"</code>, and <code>"target"</code> with a <code>target</code>),
-group, strategy (<code>"keep"</code>, <code>"split"</code>,
+grouping (<code>By</code>: <code>"dif_var"</code>, and with
+<code>compare_var</code> also <code>"compare_var"</code>), group, strategy (<code>"keep"</code>, <code>"split"</code>,
 <code>"keep - split"</code>) and rate, with <code>Estimate</code>, <code>SE</code>,
 <code>lower</code> and <code>upper</code>. The rates are shares of the group:
 <code>"at or above"</code> (classified at or above the cut),
 <code>"false negative"</code> (latent value at or above the cut,
-classified below) and <code>"false positive"</code>. <code>NULL</code>
-without a cut.</p></dd>
+classified below) and <code>"false positive"</code>. With
+<code>compare_var</code> and a <code>target</code>, the target rates are given
+for the compared groups only. <code>NULL</code> without a cut.</p></dd>
 
 <dt><code>rule</code></dt>
 <dd><p>with a <code>cut</code>: the classification rule, one
-row per group and strategy with <code>Lowest_raw_score</code> (the
+row per DIF group and strategy with <code>Lowest_raw_score</code> (the
 lowest raw score classified at or above the cut; the maximum
 score plus 1 when none is) and, for a cut on the logit scale,
 <code>WLE</code> (that score's WLE).</p></dd>
 
 <dt><code>projection</code></dt>
 <dd><p>with a <code>target</code>: one row per
-estimator with <code>Impact</code>, <code>SE</code>, <code>lower</code>,
+estimator in <code>estimators</code> with <code>Impact</code>, <code>SE</code>, <code>lower</code>,
 <code>upper</code>, <code>SE_Delta</code> (the SE of the group difference in
 a study of the target's size) and <code>Impact_in_SE</code>.</p></dd>
 
@@ -217,7 +265,12 @@ standard error of measurement at <code>Theta</code>).</p></dd>
 
 <dt><code>settings</code></dt>
 <dd><p>a one-row data.frame with <code>Reference</code>,
-<code>Focal</code>, <code>Comparison</code>, <code>Items_split</code>,
+<code>Focal</code> (the DIF groups), <code>Comparison</code> (the groups whose
+difference the impact refers to), <code>Compare_reference</code>,
+<code>Compare_focal</code>, <code>Share_focal_in_compare_ref</code> and
+<code>Share_focal_in_compare_focal</code> (the share of the DIF focal
+group in each compared group; all four <code>NA</code> without
+<code>compare_var</code>), <code>Estimators</code>, <code>Items_split</code>,
 <code>Common_items</code>, <code>Cut</code>, <code>Cut_scale</code>, <code>Conf</code>,
 the latent means and SDs (<code>Mean_ref</code>, <code>SD_ref</code>,
 <code>Mean_focal</code>, <code>SD_focal</code>), <code>Range_lo</code> and
@@ -225,11 +278,16 @@ the latent means and SDs (<code>Mean_ref</code>, <code>SD_ref</code>,
 <code>Theta_to_pooled</code> (see Details), the target (<code>Target_n_ref</code>,
 <code>Target_n_focal</code>, <code>Target_mean_ref</code>,
 <code>Target_sd_ref</code>, <code>Target_mean_focal</code>,
-<code>Target_sd_focal</code>, <code>NA</code> without one), <code>Items</code>,
-<code>N</code> (respondents used), <code>N_excluded</code> (rows dropped for a
-missing <code>dif_var</code>, no responses or incomplete responses),
+<code>Target_sd_focal</code>, <code>Target_share_ref</code>,
+<code>Target_share_focal</code>, <code>NA</code> without one or when not
+used; with <code>compare_var</code> the sizes are those of the compared
+groups), <code>Items</code>, <code>N</code> (respondents used),
+<code>N_excluded</code> (rows dropped for a missing <code>dif_var</code> or
+<code>compare_var</code>, no responses or incomplete responses),
 <code>N_incomplete</code> (of these, rows dropped for incomplete
-responses) and one <code>n_&lt;group&gt;</code> column per group.</p></dd>
+responses), one <code>n_&lt;group&gt;</code> column per DIF group and, with
+<code>compare_var</code>, one <code>n_compare_&lt;group&gt;</code> column per
+compared group.</p></dd>
 
 <dt><code>kable</code></dt>
 <dd><p>the table chosen by <code>table</code>, as
@@ -244,12 +302,36 @@ item parameters, a CML partial credit (or Rasch) fit to both groups.
 Under <em>split</em>, each item in <code>items</code> has its thresholds shifted
 by the same amount in the focal group (uniform DIF), the other items are
 common to both groups and link them, and the model is fitted by CML.
-Three estimators of the group difference are compared: the latent mean
+Three estimators of the group difference are available: the raw sum
+score (under split, the focal group's sum score is equated to the
+reference group's items by true-score equating), the mean WLE (Warm,
+1989), which is what a WLE lookup table gives, and the latent mean
 (normal latent distribution per group, fitted by marginal ML with the
-item parameters fixed), the mean WLE (Warm, 1989), and the raw sum score
-(under split, the focal group's sum score is equated to the reference
-group's items by true-score equating). Removing the items gives about
+item parameters fixed). The first two are reported by default, since
+they are what is usually compared. The latent mean is for analyses in a
+latent-variable model. Removing the items gives about
 the same group difference as splitting them, so it is not reported.</p>
+<p><strong>Comparing other groups.</strong> With <code>compare_var</code>, the DIF is
+still estimated between the groups of <code>dif_var</code>, and every person
+is scored with their DIF group's parameters, but the group difference is
+between the groups of <code>compare_var</code>. Each compared group is then a
+mixture of the DIF groups: its latent mean is fitted with one normal
+distribution, each person's likelihood from their DIF group's parameters.
+Keeping the items biases this difference in proportion to how much the
+two compared groups differ in their share of the DIF focal group. With
+equal shares the bias in the group difference nearly cancels, but the
+local bias and the classification rates do not change: a person in one
+DIF group is still shifted relative to a person with the same latent
+value in the other, whatever group they are compared in. The local bias
+and the rule are therefore reported between the DIF groups. The rates
+are reported for the DIF groups and for the compared groups, the latter
+from the latent distribution of each combination of a DIF group and a
+compared group (fitted by marginal ML under the split model), weighted by
+the shares. Every combination needs at least 2 respondents, or none.
+With a <code>cut</code>, and with a <code>target</code> for the combinations it
+gives weight, each combination's latent distribution is fitted on its
+own, so its respondents must also differ in raw score; otherwise the
+function stops and names the combination.</p>
 <p><strong>Size of the impact.</strong> A DIF test that is significant says that
 DIF exists, not that it matters (Meade, 2010). The impact is the bias in
 the group difference from keeping the items, reported in the
@@ -309,19 +391,35 @@ centred to mean zero. <code><a href="RMpersonParameters.html">RMpersonParameters
 model instead. Linked through the common items, a value on this
 function's scale plus <code>Theta_to_pooled</code> (in the settings) is the
 same latent value on that scale.</p>
-<p><strong>Intervals.</strong> The impact, the local bias and the projected impact
-have delta-method intervals on the estimated shifts. The impact of each
-item has the SE \(|\mathrm{impact}_j / \mathrm{DIF}_j| \times
-SE(\mathrm{DIF}_j)\). The per-item impacts need not add up to the joint
-impact (in the simulations their sum was somewhat larger). The rates
-have delta-method intervals on all parameters of the split model and
-the latent means and SDs. In
+<p><strong>Intervals.</strong> The SE of the impact comes from each person's
+contribution to its error: through the pooled (keep) parameters, the
+split parameters, and the raw-score distributions of the groups. Keep
+and split are estimated from the same persons, so much of their error
+cancels in the impact. The impact of each item has its SE from the same
+influence values, with the model that keeps that item common in place
+of the pooled one. The per-item impacts need not add up to the joint
+impact (in the simulations their sum was somewhat larger). The local
+bias has delta-method intervals on the estimated shifts. The rates and
+the projected impact have delta-method intervals on all parameters of
+the split model and on the latent means and SDs that come from the data
+(those <code>target</code> leaves at their defaults, or with
+<code>compare_var</code> those of each combination of groups). In
 simulations with 5 and 10 four-category items, one or two DIF items of
 0.5 or 0.8 logits and 250 to 800 persons per group, these intervals
 covered close to 95% when the true DIF items were split (most cells
 .92 to .97). The interval for keep - split rates was the least
 accurate, down to .84 in a few cells with a theta cut when the two
-rules differed. The results hold for the items given: an item with DIF
+rules differed. With <code>compare_var</code> (dichotomous and four-category
+items, 5 and 20 items, 100 to 500 persons per compared group), the
+rate intervals covered .92 to .97. An impact interval from the shifts
+alone was far too narrow when the compared groups had equal shares of
+the focal group (coverage down to .31), since the impact is then small
+and comes mostly from the sampling of persons. In a check with 5 items
+and 500 persons per compared group, the present intervals covered .92
+to .97 for all three estimators, with equal and unequal shares. Those
+simulations used earlier forms of the per-item and projected-impact
+SEs (from the shifts alone); the present forms have not yet been checked
+by simulation. The results hold for the items given: an item with DIF
 that is not in <code>items</code> biases every estimate, and with few items a
 falsely flagged item can cancel part of a real impact. The studies are
 reported in full at
@@ -363,11 +461,10 @@ response theory. <em>Psychometrika, 54</em>(3), 427-450.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Table: Impact of keeping the DIF items on the group difference ('Male' minus 'Female'). Impact = Delta_keep - Delta_split, 95% CI by the delta method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Estimator   |Units      | Delta_keep| Delta_split| SE_Delta| Impact|    SE| lower| upper| Pct_of_Delta|   SMD| Impact_in_SE|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----------|:----------|----------:|-----------:|--------:|------:|-----:|-----:|-----:|------------:|-----:|------------:|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Latent mean |logits     |      0.086|       0.037|    0.139|  0.049| 0.018| 0.014| 0.085|        134.4| 0.037|         0.36|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |WLE mean    |logits     |      0.107|       0.059|    0.139|  0.047| 0.017| 0.014| 0.081|         80.4| 0.033|         0.34|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Sum score   |raw points |      0.240|       0.033|    0.663|  0.206| 0.079| 0.052| 0.361|        618.2| 0.030|         0.31|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Estimator |Units      | Delta_keep| Delta_split| SE_Delta| Impact|    SE| lower| upper| Pct_of_Delta|   SMD| Impact_in_SE|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:---------|:----------|----------:|-----------:|--------:|------:|-----:|-----:|-----:|------------:|-----:|------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Sum score |raw points |      0.240|       0.033|    0.663|  0.206| 0.092| 0.026| 0.387|        618.2| 0.030|         0.31|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |WLE mean  |logits     |      0.107|       0.059|    0.139|  0.047| 0.020| 0.008| 0.087|         80.4| 0.033|         0.34|</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Local bias, and rates at a sum score of 10</span></span></span>
 <span class="r-in"><span><span class="fu">RMdifImpact</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span>, table <span class="op">=</span> <span class="st">"local"</span><span class="op">)</span></span></span>
@@ -387,26 +484,26 @@ response theory. <em>Psychometrika, 54</em>(3), 427-450.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Table: Classification at a raw score of 10, as shares of each group, for the rule these data give (lowest raw score classified at or above the cut, per group and strategy, in the list output). 95% CI by the delta method. Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Population |Group  |Strategy     |Rate           | Estimate|    SE| lower| upper|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |:----------|:------|:------------|:--------------|--------:|-----:|-----:|-----:|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep         |at or above    |    0.770| 0.017| 0.736| 0.803|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep         |false negative |    0.044| 0.002| 0.040| 0.048|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep         |false positive |    0.032| 0.002| 0.029| 0.035|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |split        |at or above    |    0.770| 0.017| 0.736| 0.803|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |split        |false negative |    0.044| 0.002| 0.040| 0.048|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |split        |false positive |    0.032| 0.002| 0.029| 0.035|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep - split |at or above    |    0.000| 0.000| 0.000| 0.000|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep - split |false negative |    0.000| 0.000| 0.000| 0.000|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Female |keep - split |false positive |    0.000| 0.000| 0.000| 0.000|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep         |at or above    |    0.768| 0.030| 0.711| 0.826|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep         |false negative |    0.039| 0.003| 0.033| 0.045|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep         |false positive |    0.032| 0.003| 0.027| 0.038|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |split        |at or above    |    0.768| 0.030| 0.711| 0.826|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |split        |false negative |    0.039| 0.003| 0.033| 0.045|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |split        |false positive |    0.032| 0.003| 0.027| 0.038|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep - split |at or above    |    0.000| 0.000| 0.000| 0.000|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep - split |false negative |    0.000| 0.000| 0.000| 0.000|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |Male   |keep - split |false positive |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Population |By      |Group  |Strategy     |Rate           | Estimate|    SE| lower| upper|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:----------|:-------|:------|:------------|:--------------|--------:|-----:|-----:|-----:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep         |at or above    |    0.770| 0.017| 0.736| 0.803|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep         |false negative |    0.044| 0.002| 0.040| 0.048|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep         |false positive |    0.032| 0.002| 0.029| 0.035|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |split        |at or above    |    0.770| 0.017| 0.736| 0.803|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |split        |false negative |    0.044| 0.002| 0.040| 0.048|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |split        |false positive |    0.032| 0.002| 0.029| 0.035|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep - split |at or above    |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep - split |false negative |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Female |keep - split |false positive |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep         |at or above    |    0.768| 0.030| 0.711| 0.826|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep         |false negative |    0.039| 0.003| 0.033| 0.045|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep         |false positive |    0.032| 0.003| 0.027| 0.038|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |split        |at or above    |    0.768| 0.030| 0.711| 0.826|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |split        |false negative |    0.039| 0.003| 0.033| 0.045|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |split        |false positive |    0.032| 0.003| 0.027| 0.038|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep - split |at or above    |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep - split |false negative |    0.000| 0.000| 0.000| 0.000|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |sample     |dif_var |Male   |keep - split |false positive |    0.000| 0.000| 0.000| 0.000|</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Two items, with the impact of each</span></span></span>
 <span class="r-in"><span><span class="fu">RMdifImpact</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"q2"</span>, <span class="st">"q9"</span><span class="op">)</span>,</span></span>
@@ -416,14 +513,28 @@ response theory. <em>Psychometrika, 54</em>(3), 427-450.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Table: Impact of each item: change in the group difference ('Male' minus 'Female') when this item is kept and the other DIF items stay split, 95% CI. Split: q2, q9 (7 common items). n = 569 of 600 respondents (Female: 426, Male: 143).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Item |Estimator   |Units      | Impact|    SE| lower| upper|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |:----|:-----------|:----------|------:|-----:|-----:|-----:|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |Latent mean |logits     |  0.061| 0.017| 0.027| 0.095|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |WLE mean    |logits     |  0.061| 0.017| 0.027| 0.095|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |Sum score   |raw points |  0.290| 0.082| 0.130| 0.450|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q9   |Latent mean |logits     |  0.063| 0.020| 0.024| 0.102|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q9   |WLE mean    |logits     |  0.060| 0.019| 0.023| 0.098|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |q9   |Sum score   |raw points |  0.265| 0.083| 0.102| 0.429|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item |Estimator |Units      | Impact|    SE| lower| upper|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:----|:---------|:----------|------:|-----:|-----:|-----:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |Sum score |raw points |  0.290| 0.076| 0.142| 0.438|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |WLE mean  |logits     |  0.061| 0.016| 0.031| 0.092|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q9   |Sum score |raw points |  0.265| 0.105| 0.059| 0.471|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q9   |WLE mean  |logits     |  0.060| 0.023| 0.016| 0.105|</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># DIF by gender, comparing respondents with and without a university</span></span></span>
+<span class="r-in"><span><span class="co"># degree, all three estimators</span></span></span>
+<span class="r-in"><span><span class="va">uni</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">$</span><span class="va">edu</span> <span class="op">==</span> <span class="st">"University"</span>, <span class="st">"university"</span>, <span class="st">"other"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifImpact</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span>, compare_var <span class="op">=</span> <span class="va">uni</span>,</span></span>
+<span class="r-in"><span>            estimators <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sum"</span>, <span class="st">"wle"</span>, <span class="st">"latent"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 31 row(s) with NA in `dif_var` dropped.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Impact of keeping the DIF items on the group difference ('university' minus 'other', the groups of compare_var). Impact = Delta_keep - Delta_split, 95% CI by the delta method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. DIF is between 'Male' and 'Female' (dif_var), and the share of 'Male' is .28 in 'other' and .22 in 'university'. The impact grows with the difference between these shares. With equal shares it nearly cancels, but persons in the two DIF groups are still shifted relative to each other (table = "local"). Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143; other: 264, university: 305).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Estimator   |Units      | Delta_keep| Delta_split| SE_Delta| Impact|    SE|  lower| upper| Pct_of_Delta|    SMD| Impact_in_SE|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----------|:----------|----------:|-----------:|--------:|------:|-----:|------:|-----:|------------:|------:|------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Sum score   |raw points |     -2.407|      -2.390|    0.558| -0.017| 0.009| -0.035|     0|         -0.7| -0.003|        -0.03|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |WLE mean    |logits     |     -0.479|      -0.476|    0.117| -0.002| 0.001| -0.005|     0|         -0.5| -0.002|        -0.02|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Latent mean |logits     |     -0.491|      -0.489|    0.116| -0.002| 0.001| -0.005|     0|         -0.5| -0.002|        -0.02|</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Projection to a survey of 2 000 women and 2 000 men</span></span></span>
 <span class="r-in"><span><span class="fu">RMdifImpact</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span>,</span></span>
@@ -433,11 +544,10 @@ response theory. <em>Psychometrika, 54</em>(3), 427-450.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Table: Projected impact on the group difference ('Male' minus 'Female') in a target population of n = 2000 ('Female', latent mean 0.42, SD 1.28) and 2000 ('Male', latent mean 0.46, SD 1.37). SE_Delta: SE of the group difference at that size. 95% CI from the present data. Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Estimator   |Units      | Impact|    SE| lower| upper| SE_Delta| Impact_in_SE|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----------|:----------|------:|-----:|-----:|-----:|--------:|------------:|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Latent mean |logits     |  0.049| 0.018| 0.014| 0.084|    0.045|         1.10|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |WLE mean    |logits     |  0.048| 0.017| 0.014| 0.082|    0.044|         1.10|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Sum score   |raw points |  0.211| 0.079| 0.055| 0.366|    0.218|         0.97|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Estimator |Units      | Impact|    SE| lower| upper| SE_Delta| Impact_in_SE|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:---------|:----------|------:|-----:|-----:|-----:|--------:|------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Sum score |raw points |  0.211| 0.078| 0.058| 0.364|    0.218|         0.97|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |WLE mean  |logits     |  0.048| 0.017| 0.014| 0.082|    0.044|         1.10|</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Local bias curve</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>

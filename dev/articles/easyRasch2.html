@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,12 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="active nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -110,27 +116,27 @@ and at each point on the scale.</li>
 <p>For a more extensive treatment of Rasch analysis in R, see <a href="https://pgmj.github.io/raschrvignette/RaschRvign.html" class="external-link uri">https://pgmj.github.io/raschrvignette/RaschRvign.html</a>.
 For a Bayesian sibling package, see <a href="https://pgmj.github.io/easyRaschBayes/" class="external-link uri">https://pgmj.github.io/easyRaschBayes/</a>.</p>
 <blockquote>
-<p><strong>NOTE:</strong> all simulation-based functions use a low
-number of iterations to make this vignette render faster. You should use
-more iterations for actual analysis work. 400 is the recommended floor
-for reproducible multiplicity-corrected <em>p</em>-values and is the
-package default, while 1000 to 2000 is advisable for a final analysis,
-since decisions about items near the decision boundary can change with
-the seed: at 400 iterations, two analyses with different seeds disagree
-about at least one item roughly 10 percent of the time <span class="citation">(<a href="#ref-johansson_simulationbased_2026">Johansson 2026</a>)</span>.
-An earlier recommendation, that fewer iterations could improve detection
-for conditional infit at small samples, is withdrawn: that advantage
-came from an expected range that had not converged, and it was paid for
-with an inflated family-wise error rate. A false discovery rate
-correction (<code>correction = "fdr_bh"</code> or <code>"fdr_by"</code>)
-needs far more iterations than the default family-wise one, because a
-bootstrap <em>p</em>-value can be no smaller than <span class="math inline">1/(B+1)</span>.</p>
+<p><strong>NOTE:</strong> use at least 1000 iterations in the
+simulation-based functions, and more when you can. More iterations make
+the bootstrap <em>p</em>-values more precise, so decisions about items
+near the decision boundary depend less on the seed: at 400 iterations,
+two analyses with different seeds disagree about at least one item
+roughly 10 percent of the time <span class="citation">(<a href="#ref-johansson_simulationbased_2026">Johansson 2026</a>)</span>.
+Several functions default to fewer than 1000 iterations, so set
+<code>iterations</code> in each call, as this vignette does. A false
+discovery rate correction (<code>correction = "fdr_bh"</code> or
+<code>"fdr_by"</code>) needs far more iterations than the default
+family-wise one, because a bootstrap <em>p</em>-value can be no smaller
+than <span class="math inline">1/(B+1)</span>.</p>
 </blockquote>
-<p>To get faster simulations, please make use of
-<code>options(mc.cores = 4)</code>, where <code>4</code> should be
-replaced with the number of high performance CPU cores your computer has
-available. This setting is automatically applied by all functions that
-can use parallel processing.</p>
+<p>The simulation functions run in parallel when the <code>mirai</code>
+package is installed and <code>options(mc.cores)</code> is set. Replace
+<code>4</code> with the number of high-performance CPU cores your
+computer has available. The results do not depend on the number of
+cores, so a <code>seed</code> gives the same result in parallel and
+sequentially.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
@@ -142,7 +148,7 @@ responses on all nine items. Respondents with a sum score of zero were
 reduced to 8, so symptom levels are much higher than in the NHANES
 population. NHANES microdata are released to the public domain by the
 U.S. federal government.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/pgmj/easyRasch2" class="external-link">easyRasch2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span>
 <span><span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">9</span><span class="op">]</span>   <span class="co"># 9 item columns, scored 0..3</span></span>
@@ -161,7 +167,7 @@ U.S. federal government.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">item_resp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Not at all"</span>,<span class="st">"Several days"</span>,<span class="st">"More than \nhalf the days"</span>,<span class="st">"Nearly every day"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 'data.frame':    600 obs. of  9 variables:</span></span>
 <span><span class="co">#&gt;  $ q1: int  3 0 1 2 3 3 1 3 2 1 ...</span></span>
@@ -188,14 +194,14 @@ U.S. federal government.</p>
 </h3>
 <p>Before fitting any model it is worth eyeballing the response
 distributions:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">items</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"lightblue"</span>, main <span class="op">=</span> <span class="st">""</span>, xlab <span class="op">=</span> <span class="st">"Ordinal sum scores"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-hist-plot-1.png" alt="**Figure 1.** *Histogram of ordinal sum scores*" width="100%"><p class="caption">
 <strong>Figure 1.</strong> <em>Histogram of ordinal sum scores</em>
 </p>
 </div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMplotBar.html">RMplotBar</a></span><span class="op">(</span><span class="va">items</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-bar-plot-1.png" alt="**Figure 2.** *Faceted bar chart of response distributions*" width="100%"><p class="caption">
@@ -203,7 +209,7 @@ distributions:</p>
 distributions</em>
 </p>
 </div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMplotStackedbar.html">RMplotStackedbar</a></span><span class="op">(</span><span class="va">items</span>, show_percent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-stackedbar-plot-1.png" alt="**Figure 3.** *Stacked-bar response distribution*" width="100%"><p class="caption">
@@ -263,19 +269,17 @@ the full cutoff object is supplied. <code><a href="../reference/RMdimCFA.html">R
 <code><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA()</a></code> take <code>p_value = TRUE</code> as an
 opt-in.</p>
 </blockquote>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">infit_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemInfitCutoff.html">RMitemInfitCutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">infit_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemInfitCutoff.html">RMitemInfitCutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                           seed <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/RMiteminfit.html">RMitemInfit</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">infit_cut</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>MSQ values based on conditional estimation. n = 600
-respondents. Two-sided bootstrap p-values from 100 iterations,
+respondents. Two-sided bootstrap p-values from 1000 iterations,
 multiplicity correction: Westfall-Young step-down (FWER). Flagged on the
 corrected p-value at alpha = 0.05. p-values cannot be smaller than
-1/(100+1) = 0.0099. This is below the recommended 400. The family-wise
-error rate is controlled at any number of iterations. Decisions depend
-on the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
-Flagged: underfit (infit &gt; 1) / overfit (infit &lt; 1).</caption>
+1/(1000+1) = 0.001. Flagged: underfit (infit &gt; 1) / overfit (infit
+&lt; 1).</caption>
 <colgroup>
 <col width="6%">
 <col width="12%">
@@ -300,20 +304,20 @@ Flagged: underfit (infit &gt; 1) / overfit (infit &lt; 1).</caption>
 <tr class="odd">
 <td align="left">q1</td>
 <td align="right">0.946</td>
-<td align="right">0.911</td>
-<td align="right">1.097</td>
-<td align="right">0.2871</td>
-<td align="right">0.4653</td>
+<td align="right">0.910</td>
+<td align="right">1.090</td>
+<td align="right">0.2607</td>
+<td align="right">0.4496</td>
 <td align="left"></td>
 <td align="right">-0.56</td>
 </tr>
 <tr class="even">
 <td align="left">q2</td>
 <td align="right">0.778</td>
-<td align="right">0.924</td>
-<td align="right">1.107</td>
-<td align="right">0.0099</td>
-<td align="right">0.0198</td>
+<td align="right">0.908</td>
+<td align="right">1.099</td>
+<td align="right">0.0010</td>
+<td align="right">0.0010</td>
 <td align="left">overfit</td>
 <td align="right">-0.76</td>
 </tr>
@@ -321,69 +325,69 @@ Flagged: underfit (infit &gt; 1) / overfit (infit &lt; 1).</caption>
 <td align="left">q3</td>
 <td align="right">1.234</td>
 <td align="right">0.897</td>
-<td align="right">1.107</td>
-<td align="right">0.0099</td>
-<td align="right">0.0198</td>
+<td align="right">1.102</td>
+<td align="right">0.0010</td>
+<td align="right">0.0010</td>
 <td align="left">underfit</td>
 <td align="right">-0.83</td>
 </tr>
 <tr class="even">
 <td align="left">q4</td>
 <td align="right">0.835</td>
-<td align="right">0.893</td>
-<td align="right">1.098</td>
-<td align="right">0.0198</td>
-<td align="right">0.0396</td>
+<td align="right">0.907</td>
+<td align="right">1.104</td>
+<td align="right">0.0030</td>
+<td align="right">0.0110</td>
 <td align="left">overfit</td>
 <td align="right">-1.48</td>
 </tr>
 <tr class="odd">
 <td align="left">q5</td>
 <td align="right">1.069</td>
-<td align="right">0.917</td>
-<td align="right">1.102</td>
-<td align="right">0.1980</td>
-<td align="right">0.4554</td>
+<td align="right">0.902</td>
+<td align="right">1.100</td>
+<td align="right">0.1798</td>
+<td align="right">0.4496</td>
 <td align="left"></td>
 <td align="right">-0.58</td>
 </tr>
 <tr class="even">
 <td align="left">q6</td>
 <td align="right">0.895</td>
-<td align="right">0.926</td>
-<td align="right">1.097</td>
-<td align="right">0.0297</td>
-<td align="right">0.1485</td>
+<td align="right">0.896</td>
+<td align="right">1.098</td>
+<td align="right">0.0440</td>
+<td align="right">0.1618</td>
 <td align="left"></td>
 <td align="right">-0.76</td>
 </tr>
 <tr class="odd">
 <td align="left">q7</td>
 <td align="right">0.986</td>
-<td align="right">0.919</td>
-<td align="right">1.101</td>
-<td align="right">0.7822</td>
-<td align="right">0.7822</td>
+<td align="right">0.901</td>
+<td align="right">1.103</td>
+<td align="right">0.7812</td>
+<td align="right">0.7812</td>
 <td align="left"></td>
 <td align="right">-0.66</td>
 </tr>
 <tr class="even">
 <td align="left">q8</td>
 <td align="right">1.260</td>
-<td align="right">0.880</td>
-<td align="right">1.119</td>
-<td align="right">0.0099</td>
-<td align="right">0.0198</td>
+<td align="right">0.904</td>
+<td align="right">1.116</td>
+<td align="right">0.0010</td>
+<td align="right">0.0010</td>
 <td align="left">underfit</td>
 <td align="right">0.97</td>
 </tr>
 <tr class="odd">
 <td align="left">q9</td>
 <td align="right">1.315</td>
-<td align="right">0.842</td>
-<td align="right">1.107</td>
-<td align="right">0.0099</td>
-<td align="right">0.0099</td>
+<td align="right">0.895</td>
+<td align="right">1.117</td>
+<td align="right">0.0010</td>
+<td align="right">0.0010</td>
 <td align="left">underfit</td>
 <td align="right">0.79</td>
 </tr>
@@ -394,7 +398,7 @@ infit, using <code><a href="../reference/RMitemInfitPlot.html">RMitemInfitPlot()
 needs complete data, sibling functions that combine multiple imputation
 with conditional infit are useful when you have partial missingness:
 <code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> and <code><a href="../reference/RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()</a></code>.</p>
-<p>Based on the table, items 3, 8, and 9 underfit the Rasch model, while
+<p>Based on the table, items 3, 8 and 9 underfit the Rasch model, while
 items 2 and 4 are overfit. Item 2 is “Feeling down, depressed, or
 hopeless”, which is a very general item in terms of measuring
 depression, so this is expected.</p>
@@ -436,17 +440,16 @@ less often than infit in an earlier simulation study <span class="citation">(<a 
 multiplicity-corrected bootstrap <em>p</em>-value, and in simulation
 this test was more sensitive than infit to overfit and about equally
 sensitive to underfit.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rs_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemRestscoreCutoff.html">RMitemRestscoreCutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rs_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemRestscoreCutoff.html">RMitemRestscoreCutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                                seed <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/RMitemrestscore.html">RMitemRestscore</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">rs_cut</span><span class="op">)</span></span></code></pre></div>
 <table style="width:100%;" class="table">
 <caption>Item-restscore associations. n = 600 respondents. Equal-tailed
-parametric bootstrap p-values for the difference from 100 iterations,
+parametric bootstrap p-values for the difference from 1000 iterations,
 conditional DGP, multiplicity correction: Westfall-Young step-down
-(FWER). p-values cannot be smaller than 2/(100+1) = 0.02. This is below
-the recommended 400, where decisions depend on the seed (Johansson,
-2026). Flagged (adj. p &lt; 0.05): overfit = observed above expected
+(FWER). p-values cannot be smaller than 2/(1000+1) = 0.002. Flagged
+(adj. p &lt; 0.05): overfit = observed above expected
 (over-discrimination, often local dependence); underfit = below
 (under-discrimination, often multidimensionality/noise).</caption>
 <colgroup>
@@ -479,10 +482,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.66</td>
 <td align="right">0.62</td>
 <td align="right">0.041</td>
-<td align="right">-0.032</td>
-<td align="right">0.036</td>
-<td align="right">0.0792</td>
-<td align="right">0.2970</td>
+<td align="right">-0.037</td>
+<td align="right">0.040</td>
+<td align="right">0.0400</td>
+<td align="right">0.2557</td>
 <td align="left"></td>
 <td align="right">-0.56</td>
 </tr>
@@ -491,10 +494,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.72</td>
 <td align="right">0.62</td>
 <td align="right">0.102</td>
-<td align="right">-0.036</td>
-<td align="right">0.043</td>
-<td align="right">0.0198</td>
-<td align="right">0.0198</td>
+<td align="right">-0.038</td>
+<td align="right">0.041</td>
+<td align="right">0.0020</td>
+<td align="right">0.0020</td>
 <td align="left">overfit</td>
 <td align="right">-0.76</td>
 </tr>
@@ -503,10 +506,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.57</td>
 <td align="right">0.63</td>
 <td align="right">-0.059</td>
-<td align="right">-0.032</td>
-<td align="right">0.036</td>
-<td align="right">0.0198</td>
-<td align="right">0.0396</td>
+<td align="right">-0.033</td>
+<td align="right">0.044</td>
+<td align="right">0.0040</td>
+<td align="right">0.0420</td>
 <td align="left">underfit</td>
 <td align="right">-0.83</td>
 </tr>
@@ -515,10 +518,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.71</td>
 <td align="right">0.62</td>
 <td align="right">0.097</td>
-<td align="right">-0.052</td>
-<td align="right">0.043</td>
-<td align="right">0.0198</td>
-<td align="right">0.0198</td>
+<td align="right">-0.041</td>
+<td align="right">0.051</td>
+<td align="right">0.0020</td>
+<td align="right">0.0020</td>
 <td align="left">overfit</td>
 <td align="right">-1.48</td>
 </tr>
@@ -527,9 +530,9 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.62</td>
 <td align="right">0.62</td>
 <td align="right">-0.001</td>
-<td align="right">-0.035</td>
-<td align="right">0.040</td>
-<td align="right">0.7525</td>
+<td align="right">-0.040</td>
+<td align="right">0.041</td>
+<td align="right">0.8991</td>
 <td align="right">1.0000</td>
 <td align="left"></td>
 <td align="right">-0.58</td>
@@ -539,10 +542,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.69</td>
 <td align="right">0.63</td>
 <td align="right">0.065</td>
-<td align="right">-0.035</td>
-<td align="right">0.037</td>
-<td align="right">0.0198</td>
-<td align="right">0.0198</td>
+<td align="right">-0.038</td>
+<td align="right">0.040</td>
+<td align="right">0.0020</td>
+<td align="right">0.0100</td>
 <td align="left">overfit</td>
 <td align="right">-0.76</td>
 </tr>
@@ -551,9 +554,9 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.64</td>
 <td align="right">0.62</td>
 <td align="right">0.020</td>
-<td align="right">-0.041</td>
-<td align="right">0.035</td>
-<td align="right">0.3168</td>
+<td align="right">-0.048</td>
+<td align="right">0.037</td>
+<td align="right">0.3676</td>
 <td align="right">1.0000</td>
 <td align="left"></td>
 <td align="right">-0.66</td>
@@ -563,10 +566,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.55</td>
 <td align="right">0.63</td>
 <td align="right">-0.083</td>
-<td align="right">-0.044</td>
-<td align="right">0.041</td>
-<td align="right">0.0198</td>
-<td align="right">0.0198</td>
+<td align="right">-0.047</td>
+<td align="right">0.039</td>
+<td align="right">0.0040</td>
+<td align="right">0.0080</td>
 <td align="left">underfit</td>
 <td align="right">0.97</td>
 </tr>
@@ -575,10 +578,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 <td align="right">0.59</td>
 <td align="right">0.64</td>
 <td align="right">-0.046</td>
-<td align="right">-0.039</td>
-<td align="right">0.039</td>
-<td align="right">0.0396</td>
-<td align="right">0.1386</td>
+<td align="right">-0.041</td>
+<td align="right">0.040</td>
+<td align="right">0.0340</td>
+<td align="right">0.1958</td>
 <td align="left"></td>
 <td align="right">0.79</td>
 </tr>
@@ -588,10 +591,10 @@ the recommended 400, where decisions depend on the seed (Johansson,
 differences in a plot.</p>
 <p>Item-restscore found items 2, 4 and 6 to be overfit and items 3 and 8
 to be underfit. It agrees with infit on items 2, 3, 4 and 8, adds item 6
-as overfit, and leaves item 9, which infit found underfitting, just
-short of the threshold. The asymptotic test,
-<code>RMitemRestscore(items)</code> without a cutoff, misses the
-underfit of item 3. The two methods are best used together.</p>
+as overfit, and does not flag item 9 (adjusted <em>p</em> = 0.20), which
+infit flags. The asymptotic test, <code>RMitemRestscore(items)</code>
+without a cutoff, misses the underfit of item 3. The two methods are
+best used together.</p>
 </div>
 <div class="section level3">
 <h3 id="cfa-based-cutoffs-for-cfi-rmsea-and-item-loadings">CFA-based cutoffs for CFI / RMSEA and item loadings<a class="anchor" aria-label="anchor" href="#cfa-based-cutoffs-for-cfi-rmsea-and-item-loadings"></a>
@@ -605,16 +608,16 @@ factor loadings. It returns this simulation object;
 tabulates the observed fit indices and loadings against the simulated
 reference. Observed values beyond the simulated cutoffs are implausible
 under a unidimensional data-generating process.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cfa_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimCFACutoff.html">RMdimCFACutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cfa_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimCFACutoff.html">RMdimCFACutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                       seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">cfa_tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimCFA.html">RMdimCFA</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">cfa_cut</span><span class="op">)</span></span>
 <span><span class="va">cfa_tbl</span><span class="op">$</span><span class="va">fit</span></span></code></pre></div>
 <table class="table">
 <caption>Partial Credit Model posterior-predictive CFA fit-index check.
 Observed CFA fit (one-factor, lavaan WLSMV, ordered = TRUE) vs simulated
-null under PCM unidimensionality (100 iterations at n = 600 simulees). n
-= 600 respondents. Cutoffs one-sided at the 99th percentile; flagged
+null under PCM unidimensionality (1000 iterations at n = 600 simulees).
+n = 600 respondents. Cutoffs one-sided at the 99th percentile; flagged
 when the observed value lies in the worst 1% of the null in the
 unfavourable direction.</caption>
 <thead><tr class="header">
@@ -628,31 +631,31 @@ unfavourable direction.</caption>
 <tr class="odd">
 <td align="left">CFI</td>
 <td align="right">0.9623</td>
-<td align="right">0.9957</td>
+<td align="right">0.9956</td>
 <td align="left">&lt; 1st pct</td>
 <td align="left">TRUE</td>
 </tr>
 <tr class="even">
 <td align="left">RMSEA</td>
 <td align="right">0.1217</td>
-<td align="right">0.0351</td>
+<td align="right">0.0368</td>
 <td align="left">&gt; 99th pct</td>
 <td align="left">TRUE</td>
 </tr>
 <tr class="odd">
 <td align="left">SRMR</td>
 <td align="right">0.0572</td>
-<td align="right">0.0257</td>
+<td align="right">0.0272</td>
 <td align="left">&gt; 99th pct</td>
 <td align="left">TRUE</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cfa_tbl</span><span class="op">$</span><span class="va">loadings</span></span></code></pre></div>
 <table class="table">
 <caption>Standardized factor loadings (one-factor, lavaan WLSMV) vs the
-simulated expected range under PCM unidimensionality (100 iterations at
+simulated expected range under PCM unidimensionality (1000 iterations at
 n = 600 simulees). n = 600 respondents. Expected range is the two-sided
 central 99% interval of the simulated loadings; Flagged = below / above
 that range.</caption>
@@ -667,64 +670,64 @@ that range.</caption>
 <tr class="odd">
 <td align="left">q1</td>
 <td align="right">0.790</td>
-<td align="right">0.682</td>
-<td align="right">0.786</td>
-<td align="left">above</td>
+<td align="right">0.678</td>
+<td align="right">0.796</td>
+<td align="left"></td>
 </tr>
 <tr class="even">
 <td align="left">q2</td>
 <td align="right">0.876</td>
-<td align="right">0.689</td>
-<td align="right">0.809</td>
+<td align="right">0.685</td>
+<td align="right">0.811</td>
 <td align="left">above</td>
 </tr>
 <tr class="odd">
 <td align="left">q3</td>
 <td align="right">0.693</td>
-<td align="right">0.707</td>
-<td align="right">0.814</td>
+<td align="right">0.695</td>
+<td align="right">0.820</td>
 <td align="left">below</td>
 </tr>
 <tr class="even">
 <td align="left">q4</td>
 <td align="right">0.823</td>
-<td align="right">0.664</td>
-<td align="right">0.824</td>
-<td align="left"></td>
+<td align="right">0.662</td>
+<td align="right">0.811</td>
+<td align="left">above</td>
 </tr>
 <tr class="odd">
 <td align="left">q5</td>
 <td align="right">0.737</td>
-<td align="right">0.699</td>
-<td align="right">0.812</td>
+<td align="right">0.688</td>
+<td align="right">0.815</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
 <td align="left">q6</td>
 <td align="right">0.797</td>
-<td align="right">0.702</td>
+<td align="right">0.700</td>
 <td align="right">0.821</td>
 <td align="left"></td>
 </tr>
 <tr class="odd">
 <td align="left">q7</td>
 <td align="right">0.753</td>
-<td align="right">0.704</td>
-<td align="right">0.805</td>
+<td align="right">0.692</td>
+<td align="right">0.816</td>
 <td align="left"></td>
 </tr>
 <tr class="even">
 <td align="left">q8</td>
 <td align="right">0.670</td>
 <td align="right">0.692</td>
-<td align="right">0.816</td>
+<td align="right">0.820</td>
 <td align="left">below</td>
 </tr>
 <tr class="odd">
 <td align="left">q9</td>
 <td align="right">0.718</td>
-<td align="right">0.709</td>
-<td align="right">0.816</td>
+<td align="right">0.695</td>
+<td align="right">0.827</td>
 <td align="left"></td>
 </tr>
 </tbody>
@@ -733,13 +736,10 @@ that range.</caption>
 two figures: <code>$loadings</code> (observed loadings against their
 simulated expected ranges) and <code>$fit</code> (the simulated
 fit-index distributions with the observed values overlaid).</p>
-<p>The table above agrees mostly with earlier findings. The overall
-model fit is clearly worse than expected under unidimensionality and
-item 2 is overfit (higher standardized factor loading than expected),
-with items 3 and 8 underfit (lower loadings). Additionally, the CFA
-flags item 1 as overfit. We should however take the simulation-based
-results with a grain of salt since we are using too few iterations to
-get reliable results.</p>
+<p>The model fit is worse than expected under unidimensionality on CFI,
+RMSEA and SRMR. Items 2 and 4 have higher standardized loadings than
+expected (overfit), and items 3 and 8 lower loadings (underfit), where
+infit flags items 2 and 4 as overfit and 3, 8 and 9 as underfit.</p>
 </div>
 <div class="section level3">
 <h3 id="residual-pca">Residual PCA<a class="anchor" aria-label="anchor" href="#residual-pca"></a>
@@ -750,14 +750,14 @@ residual correlation matrix can be considered the headline diagnostic; a
 value clearly above the simulation-based cutoff suggests a secondary
 dimension. However, an eigenvalue below the cutoff does not by itself
 support unidimensionality.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pca_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimResidualPCACutoff.html">RMdimResidualPCACutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pca_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimResidualPCACutoff.html">RMdimResidualPCACutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                       seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">pca_cut</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>Partial Credit Model (9 items), n = 600 respondents. Total
 observed variance: 51.3% explained by measures, 48.7% unexplained.
-First-contrast cutoff = 1.217 based on 100 simulation iterations (99th
+First-contrast cutoff = 1.223 based on 1000 simulation iterations (99th
 percentile).</caption>
 <thead><tr class="header">
 <th align="left">Component</th>
@@ -802,7 +802,7 @@ percentile).</caption>
 first residual contrast and item locations. This figure can be helpful
 to identify clusters in data, perhaps related to local dependency and/or
 multidimensionality.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA</a></span><span class="op">(</span><span class="va">items</span>, output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-pca-plot-1.png" alt="**Figure 4.** *Standardized loadings on the first residual contrast*" width="100%"><p class="caption">
@@ -829,8 +829,8 @@ clustering based on the loadings on the first residual contrast factor,
 with items 3-5 most clearly deviating from 1, 2, 6, and 9. Using the PCA
 plot to determine item partitioning for the M-L test is not recommended;
 see <code><a href="../reference/RMdimMartinLof.html">?RMdimMartinLof</a></code> for details and references.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mlof</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimMartinLof.html">RMdimMartinLof</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>,</span>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mlof</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdimMartinLof.html">RMdimMartinLof</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                       partition <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>                         <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"q1"</span>,<span class="st">"q2"</span>,<span class="st">"q6"</span>,<span class="st">"q9"</span><span class="op">)</span>,</span>
 <span>                         <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"q3"</span>,<span class="st">"q4"</span>,<span class="st">"q5"</span>,<span class="st">"q7"</span>,<span class="st">"q8"</span><span class="op">)</span></span>
@@ -839,22 +839,20 @@ see <code><a href="../reference/RMdimMartinLof.html">?RMdimMartinLof</a></code> 
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">mlof</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.00990099</span></span>
+<span><span class="co">#&gt; [1] 0.000999001</span></span>
 <span><span class="va">mlof</span><span class="op">$</span><span class="va">wle_correlation</span></span>
 <span><span class="co">#&gt;   subscale_a subscale_b         r ci_lower  ci_upper      p_value   n</span></span>
-<span><span class="co">#&gt; 1          1          2 0.7174163 0.676203 0.7541533 5.994126e-96 600</span></span></code></pre></div>
-<p>The <em>p</em>-value rejects unidimensionality across the partition,
-while the subscale WLE correlation indicates the dimensions are strongly
-related. Note that the Monte Carlo <em>p</em>-value’s resolution is
-limited by the number of iterations: the attainable values are <span class="math inline">k/(B+1)</span>, so with <span class="math inline">B
-= 100</span> iterations the smallest possible <em>p</em>-value is <span class="math inline">1/101 \approx 0.0099</span> (returned as
+<span><span class="co">#&gt; 1          1          2 0.7174163 0.676203 0.7541533 5.994127e-96 600</span></span></code></pre></div>
+<p>The <em>p</em>-value (0.001), the smallest attainable with 1000
+iterations, rejects unidimensionality across the partition, while the
+subscale WLE correlation indicates the dimensions are strongly related.
+Note that the Monte Carlo <em>p</em>-value’s resolution is limited by
+the number of iterations: the attainable values are <span class="math inline">k/(B+1)</span>, so with <span class="math inline">B
+= 1000</span> iterations the smallest possible <em>p</em>-value is <span class="math inline">1/1001 \approx 0.001</span> (returned as
 <code>mlof$p_value_floor</code>). A <em>p</em>-value <em>equal to</em>
-that floor means that no simulated statistic reached the observed one
-and should be read as <span class="math inline">p &lt; 0.01</span> — the
-true <em>p</em>-value may be much smaller. Use more iterations
-(e.g. 1000, floor <span class="math inline">\approx 0.001</span>) when
-reporting results. The M-L test results can be further investigated
-using the diagnostic function
+that floor means that no simulated statistic reached the observed one,
+and the true <em>p</em>-value may be much smaller. The M-L test results
+can be further investigated using the diagnostic function
 <code><a href="../reference/RMdimMartinLofResiduals.html">RMdimMartinLofResiduals()</a></code>.</p>
 </div>
 </div>
@@ -869,14 +867,14 @@ item pair. There are two ways to evaluate LD with <span class="math inline">Q_3<
 simulation-based cutoff, where <span class="math inline">Q_3</span>
 values in the residual correlation matrix above the cutoff flag LD <span class="citation">(<a href="#ref-christensen2017">Christensen et al.
 2017</a>)</span>.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">q3_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMlocdepQ3cutoff.html">RMlocdepQ3Cutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">q3_cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMlocdepQ3cutoff.html">RMlocdepQ3Cutoff</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                           seed <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">q3_results</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMlocdepQ3.html">RMlocdepQ3</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">q3_cut</span><span class="op">)</span></span>
 <span><span class="va">q3_results</span><span class="op">$</span><span class="va">matrix</span></span></code></pre></div>
 <table class="table">
-<caption>Dynamic cut-off: 0.031 (mean Q3 -0.109 + 0.14). Global
-simulation cutoff (99th pctl of max-mean Q3) from 100 iterations.
+<caption>Dynamic cut-off: 0.031 (mean Q3 -0.109 + 0.141). Global
+simulation cutoff (99th pctl of max-mean Q3) from 1000 iterations.
 Correlations exceeding the cut-off may indicate local dependence; see
 the per-pair table for detail. n = 600 respondents.</caption>
 <colgroup>
@@ -1034,7 +1032,7 @@ This is the default whenever the full cutoffs object is provided. The
 per-pair expected range is reported alongside as a reference, and it can
 be helpful to plot it against the observed value. We’ll limit the output
 to the 6 item-pairs that deviate the most.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">q3_plots</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMlocdepQ3plot.html">RMlocdepQ3Plot</a></span><span class="op">(</span>simfit <span class="op">=</span> <span class="va">q3_cut</span>, data <span class="op">=</span> <span class="va">items</span>, n_pairs <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="va">q3_plots</span><span class="op">$</span><span class="va">pairs</span></span></code></pre></div>
 <div class="figure">
@@ -1042,10 +1040,13 @@ to the 6 item-pairs that deviate the most.</p>
 <strong>Figure 5.</strong> <em>Observed and expected <span class="math inline">Q_3</span> residuals</em>
 </p>
 </div>
-<p>Here we can see that the overfit item 2 does indeed have the
-strongest LD issues, primarily with item 1, but also with item 9. For
-analysis of multidimensionality, it can also be interesting to see which
-items have lower than expected residual correlations.</p>
+<p>The pair with the strongest LD is q1-q2 (<span class="math inline">Q_3</span> = 0.23, against an expected range up to
+-0.04), which includes the overfit item 2. In all, the test flags 7
+pairs with higher residual correlations than expected: q1-q2, q3-q5,
+q3-q4, q7-q8, q2-q9, q6-q9 and q2-q6. The plot shows only the six pairs
+furthest from their expected values, so some flagged pairs are not in
+it. For analysis of multidimensionality, it can also be interesting to
+see which items have lower than expected residual correlations.</p>
 <div class="section level3">
 <h3 id="partial-gamma-ld">Partial gamma LD<a class="anchor" aria-label="anchor" href="#partial-gamma-ld"></a>
 </h3>
@@ -1056,7 +1057,7 @@ between observed item pairs, conditional on the rest-score. Note that
 this function evaluates both directions of LD, thus the output is two
 tables. We’ll restrict the output to the 6 item-pairs with largest LD
 deviations.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMlocdepGamma.html">RMlocdepGamma</a></span><span class="op">(</span><span class="va">items</span>, n_pairs <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>Partial gamma LD analysis. n = 600 respondents. Positive gamma
@@ -1231,7 +1232,7 @@ from “Not at all” to “Several days” should sit below the one from
 “Several days” to “More than half the days”, and so on.</p>
 <p>A classical method to assess item response functions is to plot
 probability of response curves for each item and response category.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemCatProb.html">RMitemCatProb</a></span><span class="op">(</span><span class="va">items</span>, category_labels <span class="op">=</span> <span class="va">item_resp</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-ipf_plot-1.png" alt="**Figure 6.** *Item Probability Function curves*" width="100%"><p class="caption">
@@ -1253,7 +1254,7 @@ histogram of item threshold locations. The bottom panel draws each item
 as a bar partitioned into its response categories, with the threshold
 estimates and their confidence intervals below it. Each band spans the
 locations at which its category is the most likely response.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMtargeting.html">RMtargeting</a></span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-targeting-1.png" alt="**Figure 7.** *Person-item targeting*" width="100%"><p class="caption">
@@ -1265,10 +1266,10 @@ days”) is narrow in most items. A category that is never the most likely
 response at any location collapses to a red tick labelled with its
 category number, and red arrows below the bar give the size of each
 threshold disorder in logits, so ordered thresholds leave no red marks
-at all. Item 9 has such a tick. For the dot-and-whisker display of item
-thresholds used before version 1.3.0, pass
-<code>panel = "thresholds"</code>. <code><a href="../reference/RMitemHierarchy.html">RMitemHierarchy()</a></code> gives
-a similar display, with items ordered by their overall location.</p>
+at all. Item 9 has such a tick. For a dot-and-whisker display of the
+item thresholds, pass <code>panel = "thresholds"</code>.
+<code><a href="../reference/RMitemHierarchy.html">RMitemHierarchy()</a></code> gives a similar display, with items
+ordered by their overall location.</p>
 <div class="section level3">
 <h3 id="category-fit-given-the-total-score">Category fit given the total score<a class="anchor" aria-label="anchor" href="#category-fit-given-the-total-score"></a>
 </h3>
@@ -1293,8 +1294,9 @@ study</a>.</p>
 <p>With <code>output = "list"</code>, the simulations can be passed to
 <code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code> as <code>fit</code>, and the plot shows
 each item’s adjusted <em>p</em>.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">catfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemCatFit.html">RMitemCatFit</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">9</span>, output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">catfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMitemCatFit.html">RMitemCatFit</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">9</span>,</span>
+<span>                       output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot</a></span><span class="op">(</span><span class="va">items</span>, type <span class="op">=</span> <span class="st">"calibration"</span>, fit <span class="op">=</span> <span class="va">catfit</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/rasch-catfit-calibration-1.png" alt="**Figure 8.** *Calibration of the cumulative events given the total score*" width="100%"><p class="caption">
@@ -1305,11 +1307,11 @@ given the total score</em>
 <p>Each panel plots the observed probability of an event, adjusted to be
 non-decreasing, against the probability the model predicts given the
 total score. A fitting item follows the dotted diagonal within the grey
-band. Items 3 and 9 have adjusted <em>p</em>-values below .01. For item
-3, on sleep, the first step rises less steeply than the diagonal, so
-reporting any sleep trouble is less related to the total score than the
-scoring assumes. Item 9, the item with disordered thresholds, departs at
-all three steps.</p>
+band. Items 3 and 9 have adjusted <em>p</em>-values of 0.002 and 0.001.
+For item 3, on sleep, the first step rises less steeply than the
+diagonal, so reporting any sleep trouble is less related to the total
+score than the scoring assumes. Item 9, the item with disordered
+thresholds, departs at all three steps.</p>
 <p>A flag is not specific to the categories. An item that discriminates
 less than the others can be flagged even when its categories work as
 scored, and a category problem often makes the item underfit as well.
@@ -1359,937 +1361,88 @@ study</a>.</p>
 <div class="section level2">
 <h2 id="invariance-no-dif">4. Invariance / no DIF<a class="anchor" aria-label="anchor" href="#invariance-no-dif"></a>
 </h2>
-<p>We use complementary DIF assessments. The Andersen likelihood-ratio
-test <span class="citation">(LRT, <a href="#ref-andersen_goodness_1973">Andersen 1973</a>)</span> partitions
-the sample by an external variable, refits the model in each subgroup,
-and tests whether any item parameters differ. Anchored Wald tests then
-compare single items and thresholds between two groups. The partial
-gamma approach <span class="citation">(<a href="#ref-kreiner_validity_2007">Kreiner 2007</a>; <a href="#ref-christensen_psychometric_2021">Christensen et al.
-2021</a>)</span> looks for an association between item responses and the
-external variable <em>conditional on the rest-score</em>, and the Rasch
-tree (below) searches for DIF across covariates without pre-specified
-groups. All are run on the <em>gender</em> variable, which has some
-missing values that are automatically dropped by the functions (noted in
-a console message and/or table/figure caption output).</p>
-<p>First, it is important to review the response distribution when
-dividing the sample. If there are zero or low (below 8 or so) responses
-in a category, there may be issues with estimating the model
-parameters.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMplotTile.html">RMplotTile</a></span><span class="op">(</span><span class="va">items</span>, category_labels <span class="op">=</span> <span class="va">item_resp</span>, group <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/rasch-tile-plot-1.png" alt="**Figure 9.** *DIF grouped response distribution tile plot*" width="100%"><p class="caption">
-<strong>Figure 9.</strong> <em>DIF grouped response distribution tile
-plot</em>
-</p>
-</div>
+<p>An item shows differential item functioning (DIF) when respondents in
+different groups with the same level of the latent variable have
+different probabilities of responding in its categories. This section
+shows three of the DIF functions, with gender and age. The <a href="dif.html">DIF vignette</a>
+(<code><a href="../articles/dif.html">vignette("dif", package = "easyRasch2")</a></code>) covers all of
+them, including differences in the spacing of thresholds, the practical
+size of DIF with <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>, bootstrap <em>p</em>-values
+for partial gamma, and category curves by group. Gender is missing for
+31 respondents, and the functions drop these rows with a message.</p>
 <div class="section level3">
-<h3 id="andersen-lr-test">Andersen LR-test<a class="anchor" aria-label="anchor" href="#andersen-lr-test"></a>
+<h3 id="anchored-tests">Anchored tests<a class="anchor" aria-label="anchor" href="#anchored-tests"></a>
 </h3>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifLR.html">RMdifLR</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Andersen’s likelihood-ratio test of DIF, partial credit model
-fitted by CML in each of 2 groups. n = 569 of 600 respondents (Female:
-426, Male: 143), 9 items. A significant test means that some item
-parameters differ between groups. RMdifAnchor() tests single items and
-thresholds.</caption>
-<colgroup>
-<col width="8%">
-<col width="3%">
-<col width="10%">
-<col width="7%">
-<col width="7%">
-<col width="8%">
-<col width="4%">
-<col width="13%">
-<col width="15%">
-<col width="10%">
-<col width="8%">
-</colgroup>
-<thead><tr class="header">
-<th align="right">Chisq</th>
-<th align="right">df</th>
-<th align="left">p</th>
-<th align="left">Model</th>
-<th align="right">Items</th>
-<th align="right">Groups</th>
-<th align="right">N</th>
-<th align="right">N_excluded</th>
-<th align="right">N_incomplete</th>
-<th align="right">n_Female</th>
-<th align="right">n_Male</th>
-</tr></thead>
-<tbody><tr class="odd">
-<td align="right">63.744</td>
-<td align="right">26</td>
-<td align="left">&lt; 0.0001</td>
-<td align="left">PCM</td>
-<td align="right">9</td>
-<td align="right">2</td>
-<td align="right">569</td>
-<td align="right">31</td>
-<td align="right">0</td>
-<td align="right">426</td>
-<td align="right">143</td>
-</tr></tbody>
-</table>
-<p>A statistically significant test indicates that some item parameters
-differ between the groups. It does not say which items, and like all
-global tests it is sensitive to sample size and number of items, so it
-should be interpreted with care.</p>
-</div>
-<div class="section level3">
-<h3 id="anchored-tests-of-items-and-thresholds">Anchored tests of items and thresholds<a class="anchor" aria-label="anchor" href="#anchored-tests-of-items-and-thresholds"></a>
-</h3>
-<p>To compare single items, the two groups’ scales must first be linked.
-<code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code> links them through anchor items chosen from
-the data, tests each item location with a Wald test, and corrects the
-<em>p</em>-values for multiple testing. The method and its defaults come
-from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html" class="external-link">simulation
+<p>To compare items between two groups, their scales must first be
+linked. <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code> links them through anchor items
+chosen from the data, tests each item location with a Wald test, and
+corrects the <em>p</em>-values for multiple testing. The method and its
+defaults come from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html" class="external-link">simulation
 study</a> of anchors and corrections.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="figures/rasch-dif-anchor-1.png" alt="**Figure 10.** *Anchored item location differences by gender*" width="100%"><p class="caption">
-<strong>Figure 10.</strong> <em>Anchored item location differences by
+<img src="figures/rasch-dif-anchor-1.png" alt="**Figure 9.** *Anchored item location differences by gender*" width="100%"><p class="caption">
+<strong>Figure 9.</strong> <em>Anchored item location differences by
 gender</em>
 </p>
 </div>
-<p>The spacing between an item’s thresholds can be compared without an
-anchor. A difference in spacing is differential step functioning
-(DSF).</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>DIF in threshold spacing (distances between adjacent
-thresholds), partial credit model, ‘Male’ minus ‘Female’. n = 569 of 600
-respondents (Female: 426, Male: 143), 9 items. No anchor is needed for
-spacing. Wald chi-square per item, single-step correction (min-p,
-family-wise error rate). <strong>Bold</strong> = padj &lt;
-0.05.</caption>
-<colgroup>
-<col width="7%">
-<col width="15%">
-<col width="9%">
-<col width="16%">
-<col width="16%">
-<col width="12%">
-<col width="22%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Item</th>
-<th align="right">Chisq</th>
-<th align="right">df</th>
-<th align="right">p</th>
-<th align="right">padj</th>
-<th align="left">Flagged</th>
-<th align="right">MaxSpacingDiff</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">q1</td>
-<td align="right"><strong>10.60</strong></td>
-<td align="right"><strong>2</strong></td>
-<td align="right"><strong>0.0050</strong></td>
-<td align="right"><strong>0.0446</strong></td>
-<td align="left"><strong>yes</strong></td>
-<td align="right"><strong>1.579</strong></td>
-</tr>
-<tr class="even">
-<td align="left">q2</td>
-<td align="right">5.08</td>
-<td align="right">2</td>
-<td align="right">0.0789</td>
-<td align="right">0.5199</td>
-<td align="left">no</td>
-<td align="right">0.569</td>
-</tr>
-<tr class="odd">
-<td align="left">q3</td>
-<td align="right">1.25</td>
-<td align="right">2</td>
-<td align="right">0.5357</td>
-<td align="right">0.9991</td>
-<td align="left">no</td>
-<td align="right">0.270</td>
-</tr>
-<tr class="even">
-<td align="left">q4</td>
-<td align="right">5.29</td>
-<td align="right">2</td>
-<td align="right">0.0711</td>
-<td align="right">0.4788</td>
-<td align="left">no</td>
-<td align="right">1.180</td>
-</tr>
-<tr class="odd">
-<td align="left">q5</td>
-<td align="right">6.09</td>
-<td align="right">2</td>
-<td align="right">0.0475</td>
-<td align="right">0.3507</td>
-<td align="left">no</td>
-<td align="right">1.245</td>
-</tr>
-<tr class="even">
-<td align="left">q6</td>
-<td align="right">3.38</td>
-<td align="right">2</td>
-<td align="right">0.1843</td>
-<td align="right">0.8393</td>
-<td align="left">no</td>
-<td align="right">0.439</td>
-</tr>
-<tr class="odd">
-<td align="left">q7</td>
-<td align="right">4.17</td>
-<td align="right">2</td>
-<td align="right">0.1243</td>
-<td align="right">0.6957</td>
-<td align="left">no</td>
-<td align="right">0.971</td>
-</tr>
-<tr class="even">
-<td align="left">q8</td>
-<td align="right">3.89</td>
-<td align="right">2</td>
-<td align="right">0.1433</td>
-<td align="right">0.7529</td>
-<td align="left">no</td>
-<td align="right">0.615</td>
-</tr>
-<tr class="odd">
-<td align="left">q9</td>
-<td align="right">3.22</td>
-<td align="right">2</td>
-<td align="right">0.1996</td>
-<td align="right">0.8652</td>
-<td align="left">no</td>
-<td align="right">0.919</td>
-</tr>
-</tbody>
-</table>
+<p>Item q9 is flagged. It is easier to endorse for men than for women
+with the same level of depression. Whether the DIF matters for how the
+scale is used is a separate question, which <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>
+answers (see the DIF vignette).</p>
 </div>
 <div class="section level3">
-<h3 id="size-of-the-dif">Size of the DIF<a class="anchor" aria-label="anchor" href="#size-of-the-dif"></a>
+<h3 id="conditional-item-characteristic-curves">Conditional item characteristic curves<a class="anchor" aria-label="anchor" href="#conditional-item-characteristic-curves"></a>
 </h3>
-<p>A flagged item does not say whether the DIF matters for how the scale
-is used. <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code> compares the pooled model, where the
-item has the same parameters in both groups (keep), with a model where
-the item gets its own location in the focal group (split). The
-difference is the bias that keeping the item adds to a comparison of the
-groups and to person scores. It is reported in several units and without
-a cutoff. The method and its intervals come from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-impact.html" class="external-link">simulation
-study</a>.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifImpact.html">RMdifImpact</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Impact of keeping the DIF items on the group difference (‘Male’
-minus ‘Female’). Impact = Delta_keep - Delta_split, 95% CI by the delta
-method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD:
-impact / SD (square root of the average of the two group variances).
-Impact_in_SE: impact / SE of Delta_split in these data. No threshold is
-implied. Split: q9 (8 common items). n = 569 of 600 respondents (Female:
-426, Male: 143).</caption>
-<colgroup>
-<col width="10%">
-<col width="9%">
-<col width="9%">
-<col width="10%">
-<col width="8%">
-<col width="6%">
-<col width="5%">
-<col width="5%">
-<col width="5%">
-<col width="11%">
-<col width="5%">
-<col width="11%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Estimator</th>
-<th align="left">Units</th>
-<th align="right">Delta_keep</th>
-<th align="right">Delta_split</th>
-<th align="right">SE_Delta</th>
-<th align="right">Impact</th>
-<th align="right">SE</th>
-<th align="right">lower</th>
-<th align="right">upper</th>
-<th align="right">Pct_of_Delta</th>
-<th align="right">SMD</th>
-<th align="right">Impact_in_SE</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Latent mean</td>
-<td align="left">logits</td>
-<td align="right">0.086</td>
-<td align="right">0.037</td>
-<td align="right">0.139</td>
-<td align="right">0.049</td>
-<td align="right">0.018</td>
-<td align="right">0.014</td>
-<td align="right">0.085</td>
-<td align="right">134.4</td>
-<td align="right">0.037</td>
-<td align="right">0.36</td>
-</tr>
-<tr class="even">
-<td align="left">WLE mean</td>
-<td align="left">logits</td>
-<td align="right">0.107</td>
-<td align="right">0.059</td>
-<td align="right">0.139</td>
-<td align="right">0.047</td>
-<td align="right">0.017</td>
-<td align="right">0.014</td>
-<td align="right">0.081</td>
-<td align="right">80.4</td>
-<td align="right">0.033</td>
-<td align="right">0.34</td>
-</tr>
-<tr class="odd">
-<td align="left">Sum score</td>
-<td align="left">raw points</td>
-<td align="right">0.240</td>
-<td align="right">0.033</td>
-<td align="right">0.663</td>
-<td align="right">0.206</td>
-<td align="right">0.079</td>
-<td align="right">0.052</td>
-<td align="right">0.361</td>
-<td align="right">618.2</td>
-<td align="right">0.030</td>
-<td align="right">0.31</td>
-</tr>
-</tbody>
-</table>
-<p>The anchored test flagged q9. Keeping it makes the latent mean
-difference between men and women 0.05 logits larger (95% CI 0.01 to
-0.09). That is 0.04 standard deviations and about a third of the
-standard error of the difference. The percentage of the difference is
-large only because the difference itself is close to zero, which is one
-reason the impact is reported in several units.</p>
-<p>A cut-off adds classification rates. At a sum score of 10, proposed
-for moderate depression by <span class="citation">Kroenke et al. (<a href="#ref-kroenke_phq9_2001">2001</a>)</span>:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifImpact.html">RMdifImpact</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span>, cut <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>            cut_scale <span class="op">=</span> <span class="st">"sum"</span>, table <span class="op">=</span> <span class="st">"rates"</span><span class="op">)</span></span></code></pre></div>
-<table style="width:100%;" class="table">
-<caption>Classification at a raw score of 10, as shares of each group,
-for the rule these data give (lowest raw score classified at or above
-the cut, per group and strategy, in the list output). 95% CI by the
-delta method. Split: q9 (8 common items). n = 569 of 600 respondents
-(Female: 426, Male: 143).</caption>
-<colgroup>
-<col width="15%">
-<col width="9%">
-<col width="17%">
-<col width="20%">
-<col width="12%">
-<col width="8%">
-<col width="8%">
-<col width="8%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Population</th>
-<th align="left">Group</th>
-<th align="left">Strategy</th>
-<th align="left">Rate</th>
-<th align="right">Estimate</th>
-<th align="right">SE</th>
-<th align="right">lower</th>
-<th align="right">upper</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep</td>
-<td align="left">at or above</td>
-<td align="right">0.770</td>
-<td align="right">0.017</td>
-<td align="right">0.736</td>
-<td align="right">0.803</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep</td>
-<td align="left">false negative</td>
-<td align="right">0.044</td>
-<td align="right">0.002</td>
-<td align="right">0.040</td>
-<td align="right">0.048</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep</td>
-<td align="left">false positive</td>
-<td align="right">0.032</td>
-<td align="right">0.002</td>
-<td align="right">0.029</td>
-<td align="right">0.035</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">split</td>
-<td align="left">at or above</td>
-<td align="right">0.770</td>
-<td align="right">0.017</td>
-<td align="right">0.736</td>
-<td align="right">0.803</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">split</td>
-<td align="left">false negative</td>
-<td align="right">0.044</td>
-<td align="right">0.002</td>
-<td align="right">0.040</td>
-<td align="right">0.048</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">split</td>
-<td align="left">false positive</td>
-<td align="right">0.032</td>
-<td align="right">0.002</td>
-<td align="right">0.029</td>
-<td align="right">0.035</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep - split</td>
-<td align="left">at or above</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep - split</td>
-<td align="left">false negative</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Female</td>
-<td align="left">keep - split</td>
-<td align="left">false positive</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep</td>
-<td align="left">at or above</td>
-<td align="right">0.768</td>
-<td align="right">0.030</td>
-<td align="right">0.711</td>
-<td align="right">0.826</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep</td>
-<td align="left">false negative</td>
-<td align="right">0.039</td>
-<td align="right">0.003</td>
-<td align="right">0.033</td>
-<td align="right">0.045</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep</td>
-<td align="left">false positive</td>
-<td align="right">0.032</td>
-<td align="right">0.003</td>
-<td align="right">0.027</td>
-<td align="right">0.038</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">split</td>
-<td align="left">at or above</td>
-<td align="right">0.768</td>
-<td align="right">0.030</td>
-<td align="right">0.711</td>
-<td align="right">0.826</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">split</td>
-<td align="left">false negative</td>
-<td align="right">0.039</td>
-<td align="right">0.003</td>
-<td align="right">0.033</td>
-<td align="right">0.045</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">split</td>
-<td align="left">false positive</td>
-<td align="right">0.032</td>
-<td align="right">0.003</td>
-<td align="right">0.027</td>
-<td align="right">0.038</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep - split</td>
-<td align="left">at or above</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-<tr class="odd">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep - split</td>
-<td align="left">false negative</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-<tr class="even">
-<td align="left">sample</td>
-<td align="left">Male</td>
-<td align="left">keep - split</td>
-<td align="left">false positive</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-<td align="right">0.000</td>
-</tr>
-</tbody>
-</table>
-<p>Keep and split classify the same raw scores in both groups, so
-keeping q9 changes no one’s classification at this cut-off in these
-data. Whether a bias of this size matters depends on how the scale is
-used, and the function leaves that judgement to the user.
-<code>table = "local"</code> shows the bias in individual scores along
-the scale, and <code>target</code> projects the results to another
-population or to other group sizes.</p>
-</div>
-<div class="section level3">
-<h3 id="partial-gamma-dif">Partial-gamma DIF<a class="anchor" aria-label="anchor" href="#partial-gamma-dif"></a>
-</h3>
-<p>This plot annotates each item with its partial-<span class="math inline">\gamma</span> DIF coefficient and shows group
-differences within class intervals (respondents grouped by their
-total/latent score).</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<p>This plot shows each group’s observed item mean within class
+intervals of the total score, together with the expected curve, and
+annotates each item with its partial gamma coefficient <span class="citation">(<a href="#ref-kreiner_validity_2007">Kreiner 2007</a>;
+<a href="#ref-christensen_psychometric_2021">Christensen et al.
+2021</a>)</span>, the association between the item and the group given
+the total score. A positive value means higher item scores for men.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemICCPlot.html">RMitemICCPlot</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, error_band <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="figures/rasch-dif-cicc-1.png" alt="**Figure 11.** *Partial Gamma DIF Conditional Item Characteristic Curves*" width="100%"><p class="caption">
-<strong>Figure 11.</strong> <em>Partial Gamma DIF Conditional Item
+<img src="figures/rasch-dif-cicc-1.png" alt="**Figure 10.** *Partial Gamma DIF Conditional Item Characteristic Curves*" width="100%"><p class="caption">
+<strong>Figure 10.</strong> <em>Partial Gamma DIF Conditional Item
 Characteristic Curves</em>
 </p>
 </div>
-<p>To demonstrate the FWER-adjusted <em>p</em>-values, we’ll run the
-partial-<span class="math inline">\gamma</span> DIF analysis with
-parametric bootstrap (only 100 here for rendering speed, which limits
-the reliability of the <em>p</em>-values).</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">difpg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, iterations <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>                          parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/RMdifGamma.html">RMdifGamma</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">difpg</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, p_value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Partial gamma DIF analysis. n = 569 of 600 respondents
-(complete cases). Two-sided bootstrap p-values from 100 iterations;
-multiplicity correction: Westfall-Young step-down (FWER); flagged at
-padj &lt; 0.05. p-values cannot be smaller than 1/(100+1) = 0.0099. The
-interval is shown as description and is not the decision rule. Positive
-gamma indicates higher scores in higher DIF group levels. This is below
-the recommended 400. The family-wise error rate is controlled at any
-number of iterations. Decisions depend on the seed, so use 1000 to 2000
-for a final analysis (Johansson, 2026).</caption>
-<colgroup>
-<col width="7%">
-<col width="20%">
-<col width="8%">
-<col width="14%">
-<col width="15%">
-<col width="10%">
-<col width="11%">
-<col width="11%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Item</th>
-<th align="right">Partial gamma</th>
-<th align="right">SE</th>
-<th align="right">Gamma low</th>
-<th align="right">Gamma high</th>
-<th align="right">p</th>
-<th align="right">p (adj)</th>
-<th align="left">Flagged</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">q1</td>
-<td align="right">0.251</td>
-<td align="right">0.104</td>
-<td align="right">-0.126</td>
-<td align="right">0.173</td>
-<td align="right">0.0099</td>
-<td align="right">0.0495</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="left">q2</td>
-<td align="right">0.411</td>
-<td align="right">0.094</td>
-<td align="right">-0.175</td>
-<td align="right">0.165</td>
-<td align="right">0.0099</td>
-<td align="right">0.0099</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="left">q3</td>
-<td align="right">0.064</td>
-<td align="right">0.103</td>
-<td align="right">-0.167</td>
-<td align="right">0.187</td>
-<td align="right">0.5446</td>
-<td align="right">0.8713</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="even">
-<td align="left">q4</td>
-<td align="right">-0.092</td>
-<td align="right">0.114</td>
-<td align="right">-0.185</td>
-<td align="right">0.217</td>
-<td align="right">0.4059</td>
-<td align="right">0.8713</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q5</td>
-<td align="right">-0.286</td>
-<td align="right">0.092</td>
-<td align="right">-0.148</td>
-<td align="right">0.171</td>
-<td align="right">0.0198</td>
-<td align="right">0.0495</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="left">q6</td>
-<td align="right">-0.155</td>
-<td align="right">0.105</td>
-<td align="right">-0.164</td>
-<td align="right">0.167</td>
-<td align="right">0.0891</td>
-<td align="right">0.3762</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q7</td>
-<td align="right">-0.075</td>
-<td align="right">0.102</td>
-<td align="right">-0.164</td>
-<td align="right">0.164</td>
-<td align="right">0.4554</td>
-<td align="right">0.8713</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="even">
-<td align="left">q8</td>
-<td align="right">-0.112</td>
-<td align="right">0.102</td>
-<td align="right">-0.198</td>
-<td align="right">0.171</td>
-<td align="right">0.2772</td>
-<td align="right">0.6733</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q9</td>
-<td align="right">0.180</td>
-<td align="right">0.100</td>
-<td align="right">-0.237</td>
-<td align="right">0.181</td>
-<td align="right">0.1188</td>
-<td align="right">0.4455</td>
-<td align="left">FALSE</td>
-</tr>
-</tbody>
-</table>
+<p>Partial gamma is largest for q2, where men have higher item scores
+than women with the same total score. The total score includes the items
+with DIF and has no anchor, so DIF in one item shifts the partial gamma
+of the others, and an item can appear to have DIF only because another
+item has it. Use the plot to screen for DIF and the anchored test to
+decide which items have it. The DIF vignette shows how to read them
+together.</p>
 </div>
 <div class="section level3">
-<h3 id="category-functioning-by-group">Category functioning by group<a class="anchor" aria-label="anchor" href="#category-functioning-by-group"></a>
+<h3 id="rasch-tree-with-a-continuous-covariate">Rasch tree with a continuous covariate<a class="anchor" aria-label="anchor" href="#rasch-tree-with-a-continuous-covariate"></a>
 </h3>
-<p><code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code> also takes <code>dif_var</code>. Each
-group’s curves are then drawn against the same pooled model predictions,
-so groups that follow the model stay together and DIF shows as groups
-moving apart, at the categories and total scores where it occurs. Each
-curve gets a simultaneous 95% consistency band from permuting group
-labels within total scores, and points or bars outside their band are
-marked. Under the Rasch model an item is independent of group given the
-total score <span class="citation">(<a href="#ref-kreiner_item_2011">Kreiner and Christensen 2011</a>)</span>,
-which is what the permutations keep. The plot is a diagnostic and gives
-no <em>p</em>-values. Use the tests above to decide which items show
-DIF, and the plot to see how their categories differ between groups.</p>
-</div>
-<div class="section level3">
-<h3 id="rasch-tree-model-based-recursive-partitioning">Rasch tree (model-based recursive partitioning)<a class="anchor" aria-label="anchor" href="#rasch-tree-model-based-recursive-partitioning"></a>
-</h3>
-<p>The DIF methods above compare groups that we specify in advance. The
-Rasch tree approach <span class="citation">(<a href="#ref-strobl_rasch_2015">Strobl et al. 2015</a>)</span> instead
-searches for DIF: the model is fitted to the full sample, covariates are
-tested for parameter instability, and whenever instability is detected
-the sample is split at the covariate value that maximizes it. The
-procedure then repeats within each subgroup, so several useful things
-come for free. Continuous covariates such as age need no arbitrary
-pre-categorization — the optimal cutpoint is estimated from the data.
-Interactions are handled naturally, since later splits are conditional
-on earlier ones (e.g. a gender split appearing only among older
-respondents). And if no instability is found, the tree simply does not
-split.</p>
-<p>Statistically significant splits are not necessarily important
-splits, particularly in large samples. <code><a href="../reference/RMdifTree.html">RMdifTree()</a></code>
-therefore pairs the tree with an effect-size classification for every
-item at every split <span class="citation">(<a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>:
-the Mantel-Haenszel odds ratio on the Delta scale developed at the
-Educational Testing Service (ETS) for dichotomous data, or the partial
-gamma coefficient for polytomous data, classified into the ETS
-categories A (negligible), B (slight to moderate), and C (moderate to
-large) <span class="citation">(<a href="#ref-holland_differential_1986">Holland and Thayer 1986</a>; <a href="#ref-zwick_review_2012">Zwick 2012</a>)</span>. For partial gamma
-the B/C boundaries are the familiar 0.21 / 0.31 used by
-<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, so the two functions read on the same scale.
-Note that these boundaries are conventions carried over from large-scale
-educational testing, not values calibrated to your sample and items — in
-contrast to the simulation-based cutoffs used elsewhere in this package
-— so the A/B/C labels are best read as a rough magnitude guide rather
-than a calibrated test.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span><span class="op">)</span></span></code></pre></div>
-<p><strong>Node 1 – gender: Female vs Male (n left = 426, n right =
-143)</strong></p>
+<p>A Rasch tree <span class="citation">(<a href="#ref-strobl_rasch_2015">Strobl et al. 2015</a>)</span> searches
+for DIF instead of testing groups chosen in advance. Each covariate is
+tested for parameter instability, and the sample is split where the
+instability is largest. A continuous covariate such as age needs no age
+groups, since the tree estimates the cutpoint.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">phq9</span><span class="op">[</span>, <span class="st">"age"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>Partial Credit Tree (9 items). n = 569 of 600 respondents
-(complete DIF covariates). Effect size: partial gamma (B/C thresholds =
-0.21 / 0.31). alpha = 0.05. Iterative purification applied (Bjorner et
-al. 1998). p-values adjusted by Benjamini-Hochberg (false discovery
-rate). Flagged (Class B or C): 2 / 9 (item x split combinations).
-<strong>Bold</strong> rows are flagged.</caption>
+<caption>Partial Credit Tree (9 items). n = 600 respondents. Effect
+size: partial gamma (B/C thresholds = 0.21 / 0.31). alpha = 0.05.
+Iterative purification applied (Bjorner et al. 1998). p-values adjusted
+by Benjamini-Hochberg (false discovery rate).</caption>
 <thead><tr class="header">
-<th align="left">Item</th>
-<th align="right">EffectSize</th>
-<th align="right">SE</th>
-<th align="left">Class</th>
-<th align="left">Flagged</th>
+<th align="left">Note</th>
 </tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><strong>q1</strong></td>
-<td align="right"><strong>0.278</strong></td>
-<td align="right"><strong>0.099</strong></td>
-<td align="left"><strong>B</strong></td>
-<td align="left"><strong>yes</strong></td>
-</tr>
-<tr class="even">
-<td align="left"><strong>q2</strong></td>
-<td align="right"><strong>0.408</strong></td>
-<td align="right"><strong>0.093</strong></td>
-<td align="left"><strong>B</strong></td>
-<td align="left"><strong>yes</strong></td>
-</tr>
-<tr class="odd">
-<td align="left">q3</td>
-<td align="right">0.162</td>
-<td align="right">0.101</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="even">
-<td align="left">q4</td>
-<td align="right">-0.060</td>
-<td align="right">0.109</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="odd">
-<td align="left">q5</td>
-<td align="right">-0.161</td>
-<td align="right">0.096</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="even">
-<td align="left">q6</td>
-<td align="right">0.030</td>
-<td align="right">0.101</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="odd">
-<td align="left">q7</td>
-<td align="right">0.017</td>
-<td align="right">0.102</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="even">
-<td align="left">q8</td>
-<td align="right">-0.012</td>
-<td align="right">0.107</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-<tr class="odd">
-<td align="left">q9</td>
-<td align="right">0.220</td>
-<td align="right">0.099</td>
-<td align="left">A</td>
-<td align="left">no</td>
-</tr>
-</tbody>
+<tbody><tr class="odd">
+<td align="left">No splits – model is invariant across covariates.</td>
+</tr></tbody>
 </table>
-<p>The tree splits on gender, and the effect sizes match what the
-partial gamma analysis showed above for q1 and q2, which are classified
-as B, while the remaining items are negligible (A). Partial gamma
-without purification also flagged q5. With a single binary covariate the
-tree reduces to the familiar two-group comparison — its advantages
-appear when you supply several covariates at once
-(<code>covariates = phq9[, c("gender", "age")]</code>), where it tests
-all of them, picks split points for continuous ones, and uncovers
-interactions.</p>
-<p>Three options are worth knowing about:
-<code>purification = "iterative"</code> (the default) recomputes effect
-sizes while excluding already-flagged items from the matching score;
-<code>stability = TRUE</code> refits the tree on resamples to report how
-often each covariate is selected and where the cutpoints land — a guard
-against overinterpreting a single sample’s tree structure; and
-<code>output = "plot"</code> draws the tree with per-node item
-parameters.</p>
-</div>
-<div class="section level3">
-<h3 id="when-the-methods-disagree">When the methods disagree<a class="anchor" aria-label="anchor" href="#when-the-methods-disagree"></a>
-</h3>
-<p>The anchored test flags q9. Partial gamma flags q1, q2 and q5, and
-the tree, which purifies and corrects for multiple testing by default,
-flags q1 and q2. The anchored test and the bootstrap partial gamma both
-control the family-wise error rate, so the difference is not one of
-multiplicity. The methods measure DIF against different references. The
-anchored test compares each item’s location with the anchor items (here
-q3, q6, q7 and q8), while partial gamma conditions on the rest score,
-which contains the other items with DIF. Partial gamma can also respond
-to differences in threshold spacing <span class="citation">(<a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>:
-q1, which the spacing test flags, has a location difference close to
-zero.</p>
-<p><code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code> shows whether the disagreement matters.
-With q2 and q9 both split:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifImpact.html">RMdifImpact</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"q2"</span>, <span class="st">"q9"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Impact of keeping the DIF items on the group difference (‘Male’
-minus ‘Female’). Impact = Delta_keep - Delta_split, 95% CI by the delta
-method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD:
-impact / SD (square root of the average of the two group variances).
-Impact_in_SE: impact / SE of Delta_split in these data. No threshold is
-implied. Split: q2, q9 (7 common items). n = 569 of 600 respondents
-(Female: 426, Male: 143).</caption>
-<colgroup>
-<col width="10%">
-<col width="9%">
-<col width="9%">
-<col width="10%">
-<col width="8%">
-<col width="6%">
-<col width="5%">
-<col width="5%">
-<col width="5%">
-<col width="11%">
-<col width="5%">
-<col width="11%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Estimator</th>
-<th align="left">Units</th>
-<th align="right">Delta_keep</th>
-<th align="right">Delta_split</th>
-<th align="right">SE_Delta</th>
-<th align="right">Impact</th>
-<th align="right">SE</th>
-<th align="right">lower</th>
-<th align="right">upper</th>
-<th align="right">Pct_of_Delta</th>
-<th align="right">SMD</th>
-<th align="right">Impact_in_SE</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Latent mean</td>
-<td align="left">logits</td>
-<td align="right">0.086</td>
-<td align="right">-0.024</td>
-<td align="right">0.140</td>
-<td align="right">0.111</td>
-<td align="right">0.025</td>
-<td align="right">0.062</td>
-<td align="right">0.159</td>
-<td align="right">456.9</td>
-<td align="right">0.083</td>
-<td align="right">0.79</td>
-</tr>
-<tr class="even">
-<td align="left">WLE mean</td>
-<td align="left">logits</td>
-<td align="right">0.107</td>
-<td align="right">-0.002</td>
-<td align="right">0.140</td>
-<td align="right">0.109</td>
-<td align="right">0.024</td>
-<td align="right">0.062</td>
-<td align="right">0.156</td>
-<td align="right">5085.1</td>
-<td align="right">0.076</td>
-<td align="right">0.78</td>
-</tr>
-<tr class="odd">
-<td align="left">Sum score</td>
-<td align="left">raw points</td>
-<td align="right">0.240</td>
-<td align="right">-0.256</td>
-<td align="right">0.666</td>
-<td align="right">0.496</td>
-<td align="right">0.112</td>
-<td align="right">0.277</td>
-<td align="right">0.716</td>
-<td align="right">193.6</td>
-<td align="right">0.073</td>
-<td align="right">0.74</td>
-</tr>
-</tbody>
-</table>
-<p>Keeping both items makes the latent mean difference 0.11 logits
-larger (95% CI 0.06 to 0.16), which is 0.08 standard deviations and 0.8
-of the standard error of the difference. Both items shift scores in the
-same direction, so their impacts add up.</p>
+<p>The tree finds no instability by age, so it does not split.
+<code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> takes several covariates at once and reports an
+effect size for each item at each split <span class="citation">(<a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>.
+The DIF vignette shows a tree with gender, age and education.</p>
 </div>
 </div>
 <div class="section level2">
@@ -2297,9 +1450,10 @@ same direction, so their impacts add up.</p>
 </h2>
 <p>Since we found issues with item misfit, local dependence, and gender
 DIF, these need to be addressed before the scale is used for
-measurement. Notably, item 2 recurs across all three criteria — overfit,
-the strongest local dependence (with item 1), and the largest
-partial-gamma gender DIF — making it the natural first candidate for
+measurement. Item 2 recurs across all three criteria: it is overfit, has
+the strongest local dependence (with item 1), and has the largest
+partial gamma for gender, although the anchored test of item locations
+flags item 9 and not item 2. That makes it the first candidate for
 closer inspection. The recommended approach is iterative: remove a
 single item (for instance, an underfit item, or one item from an LD pair
 after reviewing item content), then re-run the full set of analyses,
@@ -2343,9 +1497,8 @@ mean of the conditional reliability curve shown below. Alpha, PSI and
 marginal can use a bootstrap for confidence intervals. All four range
 from 0 to 1, with higher values indicating better separation and
 precision.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMreliability.html">RMreliability</a></span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">200</span>, rmu_iter <span class="op">=</span> <span class="fl">20</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>              seed <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMreliability.html">RMreliability</a></span><span class="op">(</span><span class="va">items</span>, seed <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>Reliability for 9 items, n = 600 respondents. PSI is the
 WLE-based separation reliability and excludes min/max scoring
@@ -2357,7 +1510,7 @@ SEM(theta)^2).</caption>
 <col width="9%">
 <col width="18%">
 <col width="18%">
-<col width="29%">
+<col width="30%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Metric</th>
@@ -2392,8 +1545,8 @@ SEM(theta)^2).</caption>
 <td align="left">RMU (WLE)</td>
 <td align="right">0.881</td>
 <td align="right">0.867</td>
-<td align="right">0.895</td>
-<td align="left">200 PVs, 20 RMU iterations</td>
+<td align="right">0.896</td>
+<td align="left">1000 PVs, 50 RMU iterations</td>
 </tr>
 </tbody>
 </table>
@@ -2407,11 +1560,11 @@ highest where the item thresholds are concentrated and falls away
 towards the extremes, so the same scale can separate respondents well in
 the middle of its range and poorly at either end.
 <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code> shows that directly.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve</a></span><span class="op">(</span><span class="va">items</span>, statistic <span class="op">=</span> <span class="st">"reliability"</span>, benchmark <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="figures/rasch-relcurve-1.png" alt="**Figure 12.** *Conditional reliability across the latent continuum*" width="100%"><p class="caption">
-<strong>Figure 12.</strong> <em>Conditional reliability across the
+<img src="figures/rasch-relcurve-1.png" alt="**Figure 11.** *Conditional reliability across the latent continuum*" width="100%"><p class="caption">
+<strong>Figure 11.</strong> <em>Conditional reliability across the
 latent continuum</em>
 </p>
 </div>
@@ -2432,7 +1585,7 @@ information is also available, using
 </h2>
 <p>Item (threshold) locations can be easily summarized in wide or long
 format, with or without SEs.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemParameters.html">RMitemParameters</a></span><span class="op">(</span><span class="va">items</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>Item thresholds via CML (Andrich thresholds, logit scale). SE
@@ -2548,7 +1701,7 @@ value and SE for each individual, below reduced to only print the first
 <code>easyRasch2</code> can be output as dataframes instead, if so
 desired. The option <code>output = "file"</code> makes it easy to export
 estimated latent scores for each respondent to a CSV file.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ppar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMpersonParameters.html">RMpersonParameters</a></span><span class="op">(</span><span class="va">items</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ppar</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         theta       sem sum_score n_answered extreme</span></span>
@@ -2569,15 +1722,15 @@ estimated latent scores for each respondent to a CSV file.</p>
 <p>For converting ordinal sum-scores to interval-scaled person-location
 estimates with associated standard errors, use
 <code><a href="../reference/RMscoreSE.html">RMscoreSE()</a></code>.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMscoreSE.html">RMscoreSE</a></span><span class="op">(</span><span class="va">items</span>, output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="figures/rasch-scoreSE-1.png" alt="**Figure 13.** *Sum-score to WLE conversion with 95% CIs*" width="100%"><p class="caption">
-<strong>Figure 13.</strong> <em>Sum-score to WLE conversion with 95%
+<img src="figures/rasch-scoreSE-1.png" alt="**Figure 12.** *Sum-score to WLE conversion with 95% CIs*" width="100%"><p class="caption">
+<strong>Figure 12.</strong> <em>Sum-score to WLE conversion with 95%
 CIs</em>
 </p>
 </div>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMscoreSE.html">RMscoreSE</a></span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>Person locations via Warm’s WLE (CML item parameters). n = 600
@@ -2738,12 +1891,12 @@ a posteriori).</p>
 </h2>
 <p>Conditional person infit/outfit MSQ and the <span class="math inline">\ell_z</span> statistic are implemented, with
 Monte-Carlo resampling for <em>p</em>-values.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMpersonFit.html">RMpersonFit</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">100</span>, output <span class="op">=</span> <span class="st">"ggplot"</span>, seed <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMpersonFit.html">RMpersonFit</a></span><span class="op">(</span><span class="va">items</span>, iterations <span class="op">=</span> <span class="fl">1000</span>, output <span class="op">=</span> <span class="st">"ggplot"</span>, seed <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span>
 <span><span class="va">pfit</span><span class="op">$</span><span class="va">lz</span></span></code></pre></div>
 <div class="figure">
-<img src="figures/rasch-personfit-1.png" alt="**Figure 14.** *Person fit with the lz statistic*" width="100%"><p class="caption">
-<strong>Figure 14.</strong> <em>Person fit with the lz statistic</em>
+<img src="figures/rasch-personfit-1.png" alt="**Figure 13.** *Person fit with the lz statistic*" width="100%"><p class="caption">
+<strong>Figure 13.</strong> <em>Person fit with the lz statistic</em>
 </p>
 </div>
 </div>
@@ -2753,6 +1906,9 @@ Monte-Carlo resampling for <em>p</em>-values.</p>
 <ul>
 <li>Each <code>RM*()</code> function is documented with its own
 <code>?function</code> reference page including a worked example.</li>
+<li>The <a href="dif.html">DIF vignette</a>
+(<code><a href="../articles/dif.html">vignette("dif", package = "easyRasch2")</a></code>) goes through all
+DIF functions.</li>
 <li>The simulation-based cutoffs used above (<code>RM*Cutoff()</code>)
 can be parallelised on multiple CPU cores via the <code>mirai</code>
 package; see the relevant help pages.
@@ -2774,11 +1930,6 @@ Adams, Raymond J., Margaret L. Wu, and Mark Wilson. 2012. <span>“The
 <span>Disordered</span> <span>Threshold</span>
 <span>Controversy</span>.”</span> <em>Educational and Psychological
 Measurement</em> 72 (4): 547–73. <a href="https://doi.org/10.1177/0013164411432166" class="external-link">https://doi.org/10.1177/0013164411432166</a>.
-</div>
-<div id="ref-andersen_goodness_1973" class="csl-entry">
-Andersen, Erling B. 1973. <span>“A Goodness of Fit Test for the
-<span>Rasch</span> Model.”</span> <em>Psychometrika</em> 38 (1): 123–40.
-<a href="https://doi.org/10.1007/BF02291180" class="external-link">https://doi.org/10.1007/BF02291180</a>.
 </div>
 <div id="ref-andrichExpandedDerivationThreshold2013" class="csl-entry">
 Andrich, David. 2013. <span>“An <span>Expanded</span>
@@ -2823,17 +1974,10 @@ Classifiers.”</span> <em>Proceedings of the National Academy of
 Sciences</em> 118 (8): e2016191118. <a href="https://doi.org/10.1073/pnas.2016191118" class="external-link">https://doi.org/10.1073/pnas.2016191118</a>.
 </div>
 <div id="ref-henninger_partial_2025" class="csl-entry">
-Henninger, Mirka, Jan Radek, Rudolf Debelak, and Carolin Strobl. 2025.
-<span>“Partial Credit Trees Meet the Partial Gamma Coefficient for
+Henninger, Mirka, Jan Radek, Marie-Ann Sengewald, and Carolin Strobl.
+2025. <span>“Partial Credit Trees Meet the Partial Gamma Coefficient for
 Quantifying <span>DIF</span> and <span>DSF</span> in Polytomous
 Items.”</span> <em>Behaviormetrika</em> 52: 221–57. <a href="https://doi.org/10.1007/s41237-024-00252-3" class="external-link">https://doi.org/10.1007/s41237-024-00252-3</a>.
-</div>
-<div id="ref-holland_differential_1986" class="csl-entry">
-Holland, Paul W., and Dorothy T. Thayer. 1986. <span>“Differential
-<span>Item</span> <span>Functioning</span> and the
-<span>Mantel</span>-<span>Haenszel</span>
-<span>Procedure</span>.”</span> <em>ETS Research Report Series</em> 1986
-(2): i–24. <a href="https://doi.org/10.1002/j.2330-8516.1986.tb00186.x" class="external-link">https://doi.org/10.1002/j.2330-8516.1986.tb00186.x</a>.
 </div>
 <div id="ref-johansson_detecting_2025" class="csl-entry">
 Johansson, Magnus. 2025. <span>“Detecting <span>Item</span>
@@ -2865,11 +2009,6 @@ Kreiner, Svend, and Karl Bang Christensen. 2004. <span>“Analysis of
 <em>Communications in Statistics - Theory and Methods</em> 33 (6):
 1239–76. <a href="https://doi.org/10.1081/STA-120030148" class="external-link">https://doi.org/10.1081/STA-120030148</a>.
 </div>
-<div id="ref-kreiner_item_2011" class="csl-entry">
-Kreiner, Svend, and Karl Bang Christensen. 2011. <span>“Item Screening
-in Graphical Loglinear <span>Rasch</span> Models.”</span>
-<em>Psychometrika</em> 76 (2): 228–56. <a href="https://doi.org/10.1007/s11336-011-9203-y" class="external-link">https://doi.org/10.1007/s11336-011-9203-y</a>.
-</div>
 <div id="ref-kroenke_phq9_2001" class="csl-entry">
 Kroenke, Kurt, Robert L. Spitzer, and Janet B. W. Williams. 2001.
 <span>“The <span>PHQ-9</span>: <span>Validity</span> of a Brief
@@ -2896,12 +2035,6 @@ Functioning in the <span>Rasch</span> Model.”</span>
 Yen, Wendy M. 1984. <span>“Effects of Local Item Dependence on the Fit
 and Equating Performance of the Three-Parameter Logistic Model.”</span>
 <em>Applied Psychological Measurement</em> 8 (2): 125–45. <a href="https://doi.org/10.1177/014662168400800201" class="external-link">https://doi.org/10.1177/014662168400800201</a>.
-</div>
-<div id="ref-zwick_review_2012" class="csl-entry">
-Zwick, Rebecca. 2012. <span>“A Review of <span>ETS</span> Differential
-Item Functioning Assessment Procedures: <span>Flagging</span> Rules,
-Minimum Sample Size Requirements, and Criterion Refinement.”</span>
-<em>ETS Research Report Series</em> 2012 (1): i–30. <a href="https://doi.org/10.1002/j.2333-8504.2012.tb02290.x" class="external-link">https://doi.org/10.1002/j.2333-8504.2012.tb02290.x</a>.
 </div>
 </div>
 </div>

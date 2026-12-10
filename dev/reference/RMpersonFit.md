@@ -21,7 +21,7 @@ RMpersonFit(
   flag_alpha = 0.05,
   flag = c("both", "underfit"),
   zstd = FALSE,
-  parallel = FALSE,
+  parallel = TRUE,
   n_cores = NULL,
   seed = NULL,
   output = c("kable", "dataframe", "ggplot", "list")
@@ -79,9 +79,10 @@ RMpersonFit(
 - parallel, n_cores:
 
   Logical / integer. Run the simulations in parallel over persons via
-  mirai when available. Default sequential. When `n_cores` is `NULL`,
-  `getOption("mc.cores")` is used. If that is unset too, a warning is
-  given and the simulations run sequentially.
+  mirai when available. Default `TRUE`, as in the other simulation
+  functions. Results do not depend on it or on the number of workers.
+  When `n_cores` is `NULL`, `getOption("mc.cores")` is used. If that is
+  unset too, a warning is given and the simulations run sequentially.
 
 - seed:
 
@@ -230,7 +231,8 @@ dat <- as.data.frame(
 colnames(dat) <- paste0("Item", 1:8)
 
 # Conditional infit and outfit MSQ and lz, with simulated p-values
-RMpersonFit(dat, iterations = 200, output = "dataframe") |> head()
+RMpersonFit(dat, iterations = 200, parallel = FALSE,
+            output = "dataframe") |> head()
 #>   id n_answered sum_score infit_msq outfit_msq          lz   p_infit  p_outfit
 #> 1  1          8         5 1.3900179  1.3988496  0.06189744 0.2786070 0.2885572
 #> 2  2          8         6 0.7271090  0.7334992 -0.06110551 0.4079602 0.4477612
@@ -248,13 +250,14 @@ RMpersonFit(dat, iterations = 200, output = "dataframe") |> head()
 
 # Person-fit maps: a named list with one plot per statistic
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plots <- RMpersonFit(dat, iterations = 200, output = "ggplot")
+  plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
+                       output = "ggplot")
   plots$infit    # infit map (each plot's caption reports the % flagged)
 }
 
 
 # Flag only underfit (noisy responding), the validity-relevant direction
-RMpersonFit(dat, iterations = 200, flag = "underfit",
+RMpersonFit(dat, iterations = 200, parallel = FALSE, flag = "underfit",
             output = "dataframe") |> head()
 #>   id n_answered sum_score infit_msq outfit_msq          lz    p_infit
 #> 1  1          8         5 1.3900179  1.3988496  0.06189744 0.14925373

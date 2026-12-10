@@ -5,217 +5,112 @@
 ### New functions
 
 - [`RMitemCatFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatFit.md)
-  tests whether each item’s categories work as the partial credit model
-  predicts given the total score, with p-values corrected across items.
-  [`RMitemCatFitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatFitPlot.md)
-  shows category functioning in four plots, optionally by group with
-  `dif_var`.
-
+  and
+  [`RMitemCatFitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatFitPlot.md):
+  category functioning given the total score, with corrected p-values,
+  optionally by group (`dif_var`).
 - [`RMitemSX2()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemSX2.md):
-  S-X2 item fit from CML estimates, with p-values from datasets
-  simulated given the total scores and corrected across items.
-
+  S-X2 item fit with simulation-based, corrected p-values.
 - [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md):
-  anchored Wald tests of DIF and DSF between two groups, with corrected
-  p-values. The anchor is the forward method or the Gini anchor point
-  (Strobl et al., 2021).
-
+  anchored Wald tests of DIF and DSF between two groups (forward or Gini
+  anchor, Strobl et al., 2021).
 - [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md):
-  the practical size of DIF in given items (bias in group differences
-  and person scores, classification at a cut-off, projection to a target
-  population), with delta-method intervals.
+  the practical size of DIF in group differences, person scores,
+  classification and a target population.
 
 ### Changes
 
 - **[`RMpersonChange()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonChange.md)
   defaults to per-respondent critical values**
-  (`crit_scope = "respondent"`). Pooled values control the Type I error
-  rate only on average over the sample. `crit_scope = "pooled"` gives
-  the old results, and suits group summaries. **Flagged respondents
-  change.** The figure’s no-change band is now exact under
-  per-respondent critical values. `conditional_crit` is renamed
-  `crit_scope`. The old name still works, with a deprecation warning.
-  With `critical = "simulate"`, a message says when fewer than 100 draws
-  per respondent fall in a tail.
-
-- `RMpersonChange(critical = "conditional")`: exact test conditional on
-  the respondent’s total over both occasions (Fischer, 2003), with mid-P
-  p-values. Needs no estimate of the respondent’s location. Measurement
-  null only.
-
-- **[`RMpersonChange()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonChange.md)
-  no longer flags respondents tied with the critical value.**
-  Mirror-image score pairs with the same RCI could be classified
-  differently because of rounding, and a flagged respondent could have p
-  \> `alpha`. Affects only respondents whose RCI equals the critical
-  value.
-
+  (`crit_scope = "respondent"`, renamed from `conditional_crit`).
+  **Flagged respondents change.** `crit_scope = "pooled"` gives the old
+  results. New `critical = "conditional"`: exact test given the total
+  over both occasions (Fischer, 2003).
 - **[`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
-  flags on corrected p-values.**
+  flags on corrected p-values**, and
   [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoffMI.md)
-  re-imputes each simulated dataset with the mice settings of the `mids`
-  object, so the null includes the imputation. `iterations`
-  (default 400) counts simulated datasets, `hdci_width` defaults to
-  0.95, and a run takes minutes.
-  [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
-  gains `p_value`, `correction`, `alpha` and `statistic`.
-  [`RMitemInfit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMiteminfit.md)
-  and
-  [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitMI.md)
-  refuse each other’s cutoff objects. **Flagged items change.** Cutoff
-  objects from earlier versions give interval flags only.
-
-- **The flag column is `Flagged` everywhere.**
-  [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md),
-  [`RMlocdepGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGamma.md),
-  [`RMdimMartinLofResiduals()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimMartinLofResiduals.md)
-  and
-  [`RMpersonFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonFit.md)
-  called it `flagged`.
-  [`RMdimCFA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFA.md)
-  gives it as logical (`NA` when not tested).
-
-- **[`RMdifLR()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifLR.md)
-  reports Andersen’s LR test only**, by CML with psychotools. The
-  location table, Wald tests and plots are removed in favour of
-  [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md).
-  The LR test does not change.
-
+  re-imputes each simulated dataset. **Flagged items change.**
 - **[`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)
   defaults to `purification = "iterative"` and, for partial gamma,
-  `p_adj = "fdr"`** (Henninger et al., 2025). Item classes change.
-  `purification = "none", p_adj = "none"` gives the old results.
-
-- **Bootstrap p-values studentize the observed and simulated values
-  together**, which keeps the Westfall-Young family-wise error rate
-  nominal
+  `p_adj = "fdr"`.** **Item classes change.** `output = "list"` gains
+  `membership`.
+- **Bootstrap p-values studentize observed and simulated values
+  together**
   ([`RMitemInfit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMiteminfit.md),
   [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md),
   [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md),
   [`RMlocdepQ3()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepQ3.md),
   [`RMlocdepGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGamma.md),
   [`RMdimCFA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFA.md)).
-  Corrected p-values change slightly, mostly below 1000 iterations.
-
+  **Corrected p-values change slightly.**
 - **[`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md)
-  bootstrap p-values are equal-tailed**, giving fewer false underfit
-  flags when other items overfit. `p_restscore`, `padj_restscore` and
-  `Flagged` change. Without a `cutoff` it flags at `alpha`, not a fixed
-  .05.
-
+  bootstrap p-values are equal-tailed** and flag at `alpha`. **p-values
+  and flags change.**
+- **[`RMdifLR()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifLR.md)
+  reports only Andersen’s LR test.** Use
+  [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
+  for item-level tests.
 - **[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-  and
-  [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md)
-  with `dif_var` drop iarm’s asymptotic p-values and intervals**, which
-  rejected too often without DIF. Test DIF with
-  [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-  and a
+  and `RMitemICCPlot(dif_var = )` drop iarm’s asymptotic p-values and
+  intervals.** Use a
   [`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md)
   result.
-
+- **The flag column is `Flagged` everywhere**
+  ([`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md),
+  [`RMlocdepGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGamma.md),
+  [`RMdimMartinLofResiduals()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimMartinLofResiduals.md),
+  [`RMpersonFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonFit.md)).
 - [`RMitemInfitCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitCutoff.md)
-  no longer rounds the simulated values. Intervals and p-values in
-  [`RMitemInfit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMiteminfit.md)
-  move slightly.
-
-- The simulation plots
-  ([`RMitemInfitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitPlot.md),
-  [`RMitemRestscorePlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscorePlot.md),
-  [`RMdimCFAPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFAPlot.md),
-  [`RMlocdepQ3Plot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepQ3plot.md),
-  [`RMlocdepGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaPlot.md),
-  [`RMdifGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaPlot.md))
-  draw the interval the table uses instead of fixed quantiles. Tables do
-  not change.
-
+  no longer rounds simulated values. **Intervals and p-values move
+  slightly.**
 - [`RMdimCFACutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFACutoff.md)
-  uses only the scaled CFI and RMSEA, refuses `"DWLS"`, `"ULS"` and
-  `"WLS"`, and needs at least 4 items. Results with `"WLSMV"` do not
-  change in practice.
-
+  uses only scaled CFI and RMSEA, and needs a robust estimator and at
+  least 4 items.
 - [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
-  reports the median SEM instead of the average.
-
-- [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreBoot.md)
-  warns that its flags come from the miscalibrated asymptotic test.
-
-- `output = "list"` ends with `kable`, and results that were only
-  attributes are also list elements
-  ([`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md),
-  [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md),
-  [`RMdimResidualPCA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimResidualPCA.md),
-  [`RMpersonChange()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonChange.md),
-  [`RMpersonFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonFit.md),
-  [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md),
-  [`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)).
-
-- [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md):
-  the grouping argument is now `grouping` (`method` still works).
-
-- Plot accessibility and dependencies:
-  [`RMitemCatProb()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatProb.md)
-  gains `vary_linetype` and no longer needs `eRm`.
-  [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md),
-  [`RMdimCFAPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFAPlot.md)
-  and
-  [`RMplotTile()`](https://pgmj.github.io/easyRasch2/dev/reference/RMplotTile.md)
-  no longer rely on colour alone.
-
-- Help pages reviewed throughout, with links to the simulation studies
-  in the book *Rasch Measurement Explorations*.
+  reports the median SEM, not the mean.
+- Simulation plots draw the interval their table uses.
+- `output = "list"` ends with `kable` and holds everything that was only
+  an attribute.
+- Smaller changes:
+  [`RMpersonFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonFit.md)
+  runs in parallel by default,
+  [`RMdimCFA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFA.md)
+  notes few iterations as the other bootstrap functions do,
+  [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreBoot.md)
+  warns that its test is miscalibrated,
+  [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md)
+  takes `grouping` (was `method`), and plots no longer rely on colour
+  alone.
+- Help pages reviewed throughout. New
+  [`vignette("dif")`](https://pgmj.github.io/easyRasch2/dev/articles/dif.md).
 
 ### Bug fixes
 
-- **Simulation cutoff functions and
-  [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreBoot.md)
-  could return cutoffs from the few simulations that worked** when a
-  category was used only by respondents with a zero or perfect total
-  score. They now stop.
-
+- **`RMitemParameters(estimator = "MML")` SEs and CIs are 2-19%
+  smaller**, now referring to the centred thresholds.
+- **[`RMitemInfit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMiteminfit.md),
+  [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md)
+  and related functions stop when a category occurs only in incomplete
+  responses.** **Data that ran before can now give an error.**
+- Simulation cutoff functions stop instead of returning cutoffs from the
+  few simulations that worked.
 - Bootstrap p-values with missing simulated values were too small
   ([`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md),
   [`RMlocdepGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGamma.md),
   [`RMdimCFA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFA.md)).
-
-- [`RMitemInfit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMiteminfit.md),
-  [`RMitemInfitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitPlot.md),
-  [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md)
-  and
-  [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreBoot.md)
-  stop when a category, or an item’s highest category, occurs only in
-  incomplete responses. Infit returned 0, or the item was analysed with
-  fewer categories. **Data that ran before can now give an error.**
-
-- Supplied `item_params` are matched to `data` by name
-  ([`RMpersonParameters()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonParameters.md),
-  [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md),
-  [`RMretestSD()`](https://pgmj.github.io/easyRasch2/dev/reference/RMretestSD.md),
-  [`RMpersonChange()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonChange.md)).
-  Items could get another item’s thresholds.
-
-- `RMitemParameters(estimator = "MML")` SEs and intervals refer to the
-  centred thresholds. **MML SEs and CIs usually get 2-19% smaller.**
-
-- [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscoreBoot.md)
-  leaves an untestable item out of a resample instead of dropping it,
-  and reports `n_tested`.
-
-- Clearer errors and messages: a single item, duplicated item names,
-  non-numeric or infinite values, and a single or empty lowest or
-  interior category (which used to pair thresholds with the wrong
-  items), unused categories in
-  [`RMdifLR()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifLR.md),
-  label-valued imputed factors in the MI functions, invalid cutoffs in
-  [`RMdimCFA()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFA.md),
-  and left-out simulations or resamples, which are now reported.
-  `iterations` is validated everywhere.
-
-- Smaller fixes:
-  [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
-  stops on an invalid `items`, iteration messages are corrected, EAP
-  gives `NA` with no answered items, WLE beyond `theta_range` goes to
-  the correct boundary, and prior weights are normalised (results move
-  by at most about 1e-4).
+- [`RMpersonChange()`](https://pgmj.github.io/easyRasch2/dev/reference/RMpersonChange.md)
+  no longer flags respondents tied with the critical value.
+- Supplied `item_params` are matched to `data` by name.
+- [`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)
+  runs with missing item responses and character covariates, labels
+  ordered and repeated factor splits correctly, and summarises stability
+  cutpoints per original cutpoint. **With Mantel-Haenszel purification,
+  splits where most items have large DIF are now classified and not
+  pruned. Results change for such splits.**
+- [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
+  no longer silences console output after an error.
+- Clearer errors and messages, and smaller numerical fixes (at most
+  about 1e-4).
 
 ## easyRasch2 1.4.0
 

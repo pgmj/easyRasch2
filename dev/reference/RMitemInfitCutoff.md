@@ -211,13 +211,13 @@ if (requireNamespace("iarm", quietly = TRUE) &&
   RMitemInfit(sim_data, cutoff = cutoff_res)
 }
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
-#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are coarse, and which comparisons get flagged depends on the seed.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMitemInfitCutoff().
 #> This message is displayed once per session.
 #> 
 #> 
-#> Table: MSQ values based on conditional estimation. n = 200 respondents. Two-sided bootstrap p-values from 100 iterations, multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(100+1) = 0.0099. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Decisions depend on the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit > 1) / overfit (infit < 1).
+#> Table: MSQ values based on conditional estimation. n = 200 respondents. Two-sided bootstrap p-values from 100 iterations, multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(100+1) = 0.0099. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit > 1) / overfit (infit < 1).
 #> 
 #> |Item   | Infit MSQ| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
 #> |:------|---------:|---------:|----------:|------:|-------:|:-------|-----------------:|

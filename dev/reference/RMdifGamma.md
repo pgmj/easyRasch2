@@ -92,10 +92,18 @@ RMdifGamma(
 
 ## Details
 
+The total score has no anchor, so DIF in some items shifts the
+coefficients of the others, and a flagged item need not have DIF of its
+own (see Real and artificial DIF). Use it to screen for DIF, and
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
+to test which items differ and by how much.
+
 **Statistic.** The partial gamma (Bjorner et al., 1998) measures the
 association between the item response and an external grouping variable
-given the total score. Values near 0 indicate no DIF. Bjorner et al.
-(1998) also proposed classes of DIF size, which
+given the total score. Values near 0 indicate no association with the
+group at a given total score, which is not the same as no DIF (see Real
+and artificial DIF). Bjorner et al. (1998) also proposed classes of DIF
+size, which
 [`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)
 uses. They are conventions, not values calibrated to the sample and
 items at hand, and this function does not use them. The iarm package
@@ -125,28 +133,49 @@ which tests one-sided for excess positive local dependence.
 `correction = "fwer"` uses the Westfall-Young step-down, which uses the
 dependence between the items (Westfall & Young, 1993, Ferreira, 2024).
 It controls the family-wise error rate at any number of iterations in
-[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md),
-but below 400 decisions depend on the seed and a message says so. Unlike
-the asymptotic p-values, these are calibrated against simulations from
-the Rasch model. They depend on the model and the sample size, and are
-reported with the simulated interval, not instead of it. The observed
-partial gamma they test is computed by the same internal routine as the
-simulations, which reproduces
+[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md).
+Below 400 iterations a flag whose corrected p-value is close to the
+alpha level may change with the seed (see
+[easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)),
+and a message says so. Unlike the asymptotic p-values, these are
+calibrated against simulations from the Rasch model. They depend on the
+model and the sample size, and are reported with the simulated interval,
+not instead of it. The observed partial gamma they test is computed by
+the same internal routine as the simulations, which reproduces
 [`iarm::partgam_DIF()`](https://rdrr.io/pkg/iarm/man/partgam_DIF.html)
 exactly.
 
 **Real and artificial DIF.** Partial gamma conditions on the total
-score, which includes every item. Real DIF in one item then induces
-artificial DIF in the other items, in the opposite direction, since at a
-given total score the item scores must add up to that score (Hagquist &
-Andrich, 2017). An item can therefore be flagged only because another
-item has DIF. The simulations in
-[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md)
-do not guard against this, since they have no DIF in any item. Resolve
-DIF items one at a time, starting with the largest, and repeat the
-analysis before deciding on the next (Hagquist & Andrich, 2017).
-[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
-avoids the problem by linking the groups through anchor items.
+score, which includes every item, the items with DIF among them. Real
+DIF in one item then induces artificial DIF in the other items, in the
+opposite direction, since at a given total score the item scores must
+add up to that score (Hagquist & Andrich, 2017). Three consequences
+follow:
+
+- An item without DIF can be flagged only because another item has DIF.
+
+- An item with DIF can have its size understated, or be missed, when
+  other items have DIF in the same direction. If every item had the same
+  DIF, the coefficients would all be near 0, since the difference would
+  be absorbed by the total score.
+
+- The correction across items does not prevent the first. For each item
+  the test's null hypothesis is that the item is independent of the
+  group given the total score, and when other items have DIF that
+  hypothesis is false for items without DIF too. The simulations in
+  [`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md)
+  have no DIF in any item, so a flag shows that the data differ from no
+  DIF anywhere, not that the flagged item has DIF of its own.
+
+Test the flagged items with
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md),
+which links the groups through anchor items and gives each item's DIF in
+logits. With partial gamma alone, resolve DIF items one at a time,
+starting with the largest, and repeat the analysis before deciding on
+the next (Hagquist & Andrich, 2017).
+[`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)
+reduces the problem with iterative purification, which leaves items
+classified as DIF out of the total score.
 
 ## Multiple comparisons
 
@@ -236,7 +265,7 @@ if (requireNamespace("iarm", quietly = TRUE)) {
 #>   pairs.table vcd 
 #>   print.Kappa vcd 
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
-#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are coarse, and which comparisons get flagged depends on the seed.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMdifGammaCutoff().
 #> This message is displayed once per session.

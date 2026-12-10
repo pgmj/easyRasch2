@@ -117,23 +117,24 @@ least 1 row.
 ## Examples
 
 ``` r
-if (requireNamespace("eRm", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  data(phq9)
+  items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 
   # Basic stacked bar chart
-  RMplotStackedbar(pcmdat2)
+  RMplotStackedbar(items)
 
   # With custom item and category labels
   RMplotStackedbar(
-    pcmdat2,
-    item_labels     = c("Mood", "Sleep", "Appetite", "Energy"),
-    category_labels = c("Never", "Sometimes", "Often")
+    items,
+    item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
+    category_labels = c("Not at all", "Several days",
+                        "More than half the days", "Nearly every day")
   )
 
   # Show percentages, suppress small segments
   RMplotStackedbar(
-    pcmdat2,
+    items,
     show_percent = TRUE,
     show_n       = FALSE,
     min_label_n  = 5

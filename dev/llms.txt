@@ -14,8 +14,13 @@ model and the observed sample (Johansson, 2025, 2026).
 
 The [Get
 Started](https://pgmj.github.io/easyRasch2/articles/easyRasch2.html)
-link contains a short introduction. For broader Rasch-analysis
-tutorials, see the
+vignette walks through a complete analysis of the bundled PHQ-9 data,
+organised by the four psychometric criteria (unidimensionality, local
+independence, ordered thresholds, invariance) followed by targeting,
+reliability, person fit and parameters. The
+[DIF](https://pgmj.github.io/easyRasch2/articles/dif.html) article goes
+through the functions for differential item functioning in more detail.
+For broader Rasch-analysis tutorials, see the
 [vignette](https://pgmj.github.io/raschrvignette/RaschRvign.html) for
 the archived sibling package
 [`easyRasch`](https://pgmj.github.io/easyRasch/).
@@ -237,44 +242,27 @@ remotes::install_github("pgmj/easyRasch2")
   &
   [`RMplotStackedbar()`](https://pgmj.github.io/easyRasch2/dev/reference/RMplotStackedbar.md)
 
-## Example
+## Getting started
+
+Most diagnostics come in pairs: a `*Cutoff()` function simulates the
+reference distribution from the fitted model and your sample, and the
+test function flags items against it.
 
 ``` r
 
 library(easyRasch2)
-data("pcmdat2", package = "eRm")
-options(mc.cores = 4)
-set.seed(42)
+data(phq9)
+items <- phq9[, 1:9]        # nine items scored 0-3
+options(mc.cores = 4)       # parallel simulations
 
-# Conditional item infit with simulation-based cutoffs
-simfit <- RMitemInfitCutoff(pcmdat2, iterations = 400)
-# Passing the full cutoff object flags on the Westfall-Young corrected
-# p-value. The 95% interval is reported alongside as a description.
-RMitemInfit(pcmdat2, cutoff = simfit)
-
-# Test of unidimensionality via posterior-predictive ordinal CFA
-cfa_sim <- RMdimCFACutoff(pcmdat2, iterations = 250)   # simulated reference
-tabs <- RMdimCFA(pcmdat2, cutoff = cfa_sim)            # observed vs expected
-tabs$fit                                                # fit-index table
-tabs$loadings                                           # per-item loading table
-plots <- RMdimCFAPlot(cfa_sim, data = pcmdat2)          # list of 2 ggplots
-plots$loadings                                          # observed vs expected loadings
-plots$fit                                               # fit-index distributions
-
-# DIF analysis via Andersen's LR test
-grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
-RMdifLR(pcmdat2, dif_var = grp)
-RMdifAnchor(pcmdat2, dif_var = grp)    # anchored tests per item
-RMdifImpact(pcmdat2, dif_var = grp, items = "I1")  # size of the DIF in I1
-
-# Rasch-tree DIF with effect-size classification on continuous +
-# categorical covariates simultaneously
-covs <- data.frame(
-  group = grp,
-  band  = sample(c("low", "high"), nrow(pcmdat2), replace = TRUE)
-)
-RMdifTree(pcmdat2, covariates = covs)
+infit_cut <- RMitemInfitCutoff(items, seed = 1)
+RMitemInfit(items, cutoff = infit_cut)   # flags on corrected p-values
 ```
+
+The [Get
+Started](https://pgmj.github.io/easyRasch2/articles/easyRasch2.html)
+vignette continues this analysis through every step of the workflow, and
+each function’s help page has a worked example.
 
 ## References
 
@@ -518,5 +506,7 @@ Package builtin data
 
 ### All vignettes
 
+- [Differential item functioning with
+  easyRasch2](https://pgmj.github.io/easyRasch2/dev/articles/dif.md):
 - [A Rasch analysis workflow with
   easyRasch2](https://pgmj.github.io/easyRasch2/dev/articles/easyRasch2.md):

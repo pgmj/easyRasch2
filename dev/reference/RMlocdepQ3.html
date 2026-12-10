@@ -17,7 +17,7 @@ default with a bootstrap p-value corrected across pairs."><meta name="robots" co
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,6 +26,10 @@ default with a bootstrap p-value corrected across pairs."><meta name="robots" co
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -183,9 +187,11 @@ and simulated values together, divided by their SD. The uncorrected p is
 <code>(1 + #{Q3* &gt;= Q3}) / (B + 1)</code> for B simulated datasets, and
 <code>correction</code> adjusts across the \(k(k-1)/2\) pairs (Westfall-Young
 step-down, Ferreira, 2024, or FDR). As for item fit, the family-wise
-error rate is controlled at any number of iterations, but decisions
-depend on the seed. Below 400 iterations a message says so once per
-session, and between 400 and 1000 the caption notes it. A false
+error rate is controlled at any number of iterations, but a flag whose
+corrected p-value is close to the alpha level can change with the seed
+(see <a href="easyRasch2-reproducibility.html">easyRasch2-reproducibility</a>). Below 400 iterations a message says
+so once per session for each correction, and between 400 and 1000 the
+caption notes it. A false
 discovery rate correction needs far more iterations than the
 family-wise one, since a bootstrap p-value cannot fall below
 <code>1/(B + 1)</code> and Benjamini-Hochberg compares the smallest with
@@ -280,6 +286,11 @@ for the plots, <code><a href="RMlocdepGamma.html">RMlocdepGamma()</a></code> for
 <span class="r-in"><span>  <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span>, n_pairs <span class="op">=</span> <span class="fl">5</span>, p_value <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>             output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Bootstrap p-values are based on 50 iterations, below the recommended 400.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for item pairs whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Raise `iterations` in RMlocdepQ3Cutoff().</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Item1  Item2      Observed        Low         High       p_q3   padj_q3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 Item4  Item8 -0.2765225048 -0.2377678  0.009937381 1.00000000 1.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 Item4  Item7  0.0285193666 -0.2183735  0.016194476 0.01960784 0.6274510</span>

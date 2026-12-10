@@ -97,24 +97,29 @@ for the estimates as a table,
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data("pcmdat2", package = "eRm")
-  RMitemHierarchy(pcmdat2)
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+RMitemHierarchy(items)
 
-  # 95% CI instead of 84%
-  RMitemHierarchy(pcmdat2, sem_multiplier = 1.96)
 
-  # Underlying data.frame
-  RMitemHierarchy(pcmdat2, output = "dataframe")
-}
-#>   Item ItemLabel Threshold ThresholdLocation ThresholdSE ItemLocation
-#> 1   I1        I1        T1        -0.4581328   0.1545659    0.6840543
-#> 2   I1        I1        T2         1.8262414   0.1815586    0.6840543
-#> 3   I2        I2        T1         0.2175018   0.1496752    0.9295949
-#> 4   I2        I2        T2         1.6416881   0.1907856    0.9295949
-#> 5   I3        I3        T1        -2.6684648   0.3556982   -1.2127668
-#> 6   I3        I3        T2         0.2429311   0.1419154   -1.2127668
-#> 7   I4        I4        T1        -1.3370901   0.2126350   -0.4008824
-#> 8   I4        I4        T2         0.5353253   0.1476954   -0.4008824
+# 95% CI instead of 84%
+RMitemHierarchy(items, sem_multiplier = 1.96)
+
+
+# Underlying data.frame
+RMitemHierarchy(items, output = "dataframe")
+#>    Item ItemLabel Threshold ThresholdLocation ThresholdSE ItemLocation
+#> 1    q2        q2        T1       -1.17689503   0.2234479   0.20239345
+#> 2    q2        q2        T2        0.66005918   0.1742329   0.20239345
+#> 3    q2        q2        T3        1.12401621   0.1936526   0.20239345
+#> 4    q3        q3        T1       -0.79661557   0.2192252   0.07459888
+#> 5    q3        q3        T2        0.49663309   0.1903906   0.07459888
+#> 6    q3        q3        T3        0.52377911   0.1849042   0.07459888
+#> 7    q4        q4        T1       -2.17684321   0.3770136  -0.58502009
+#> 8    q4        q4        T2        0.09669536   0.1879272  -0.58502009
+#> 9    q4        q4        T3        0.32508759   0.1684813  -0.58502009
+#> 10   q5        q5        T1       -0.61556927   0.2088210   0.30802776
+#> 11   q5        q5        T2        0.31416178   0.1788837   0.30802776
+#> 12   q5        q5        T3        1.22549078   0.1892585   0.30802776
 # }
 ```

@@ -15,7 +15,7 @@ spacing test of thresholds needs no anchor."><meta name="robots" content="noinde
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,10 @@ spacing test of thresholds needs no anchor."><meta name="robots" content="noinde
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -58,7 +62,7 @@ spacing test of thresholds needs no anchor.</p>
 <span>  anchor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forward"</span>, <span class="st">"gini"</span><span class="op">)</span>,</span>
 <span>  level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"item"</span>, <span class="st">"spacing"</span>, <span class="st">"threshold"</span><span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kable"</span>, <span class="st">"dataframe"</span>, <span class="st">"ggplot"</span>, <span class="st">"list"</span><span class="op">)</span>,</span>
-<span>  plot_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"differences"</span>, <span class="st">"criterion"</span><span class="op">)</span>,</span>
+<span>  plot_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"differences"</span>, <span class="st">"criterion"</span>, <span class="st">"groups"</span><span class="op">)</span>,</span>
 <span>  correction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fwer"</span>, <span class="st">"holm"</span>, <span class="st">"fdr_bh"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
@@ -108,7 +112,11 @@ settings and sample sizes, see Value).</p></dd>
 confidence intervals. <code>"criterion"</code> plots each item's location
 difference and the Gini criterion of Strobl et al. (2021) when the
 groups are aligned at that item. It is available with either anchor
-and at any level.</p></dd>
+and at any level. <code>"groups"</code> (with <code>level = "spacing"</code>
+only) plots each group's distances between adjacent thresholds side by
+side, so a difference can be read as a category that is wider or
+narrower in one group, and a distance at or below 0 as disordered
+thresholds in that group.</p></dd>
 
 
 <dt id="arg-correction">correction<a class="anchor" aria-label="anchor" href="#arg-correction"></a></dt>
@@ -189,9 +197,14 @@ column per group.</p></dd>
 
 <dt><code>distances</code></dt>
 <dd><p>at spacing level, one row per pair of
-adjacent thresholds with <code>Item</code>, <code>Distance</code>,
-<code>Difference</code>, <code>SE</code>, <code>lower</code> and <code>upper</code>;
-<code>NULL</code> at the other levels.</p></dd>
+adjacent thresholds with <code>Item</code>, <code>Distance</code> (e.g.
+<code>"c2 - c1"</code>, the width of category 1 on the latent scale),
+<code>Difference</code> (the other group minus <code>reference</code>),
+<code>SE</code>, <code>lower</code> and <code>upper</code>, and each group's own
+distance with its SE: <code>Reference_distance</code>,
+<code>Reference_SE</code>, <code>Other_distance</code> and <code>Other_SE</code>.
+A group's distances need no anchor. <code>NULL</code> at the other
+levels.</p></dd>
 
 <dt><code>criterion</code></dt>
 <dd><p>one row per item with <code>Item</code>,
@@ -250,6 +263,17 @@ item's thresholds). Shifting a group's scale moves all its thresholds
 equally, so the distances need no anchor and cannot show artificial DIF.
 A spacing difference is differential step functioning (DSF; Henninger
 et al., 2025). Uniform DIF does not change the spacing.</p>
+<p><strong>Reading the spacing results.</strong> The distance between thresholds
+\(k\) and \(k + 1\) is the width of the latent range in which
+category \(k\) is the most likely response. A negative difference
+means that category is narrower in the other group than in the
+reference group. The table gives one joint test per item; the distances
+behind it, signed and with each group's own values, are in the
+<code>distances</code> element of <code>output = "list"</code> and in the plots
+(<code>plot_type = "differences"</code> or <code>"groups"</code>). The plots show
+uncorrected intervals per distance and the item's flag in its panel
+label, since the flag comes from the joint test, not from the
+intervals.</p>
 <p><strong>Correction.</strong> <code>"fwer"</code> is the single-step adjustment
 (Hothorn et al., 2008), which takes the correlation between the tests
 into account: max-|z| for items and thresholds, min-p for spacing. It is
@@ -319,27 +343,50 @@ of flagged items, <code><a href="RMdifGamma.html">RMdifGamma</a></code> and
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"eRm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span> <span class="co"># for the example data</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"pcmdat2"</span>, package <span class="op">=</span> <span class="st">"eRm"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pcmdat2</span><span class="op">)</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q2-q5 (0-3)</span></span></span>
+<span class="r-in"><span><span class="va">gender</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span><span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Item locations, forward anchor, single-step correction</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">pcmdat2</span>, dif_var <span class="op">=</span> <span class="va">grp</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Spacing of thresholds (no anchor needed)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">pcmdat2</span>, dif_var <span class="op">=</span> <span class="va">grp</span>, level <span class="op">=</span> <span class="st">"spacing"</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Thresholds, as a plot of differences</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">pcmdat2</span>, dif_var <span class="op">=</span> <span class="va">grp</span>, level <span class="op">=</span> <span class="st">"threshold"</span>,</span></span>
-<span class="r-in"><span>              output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Gini criterion plot (Strobl et al., 2021)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">pcmdat2</span>, dif_var <span class="op">=</span> <span class="va">grp</span>, output <span class="op">=</span> <span class="st">"ggplot"</span>,</span></span>
-<span class="r-in"><span>              plot_type <span class="op">=</span> <span class="st">"criterion"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Item locations, forward anchor, single-step correction</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">gender</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `dif_var` dropped.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Loading required namespace: multcomp</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: DIF in item locations, partial credit model, 'Male' minus 'Female'. n = 290 of 300 respondents (Female: 213, Male: 77), 4 items. Anchor: iterative forward method (MTT), items in at least half of 100 tie-break orderings: q2, q3, q4, q5. Wald tests, single-step correction (max-|z|, family-wise error rate). Intervals are not corrected for multiple testing. **Bold** = padj &lt; 0.05.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item |    DIF|    SE|  lower| upper|     z|      p|   padj|Flagged |Anchor | Inclusion|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:----|------:|-----:|------:|-----:|-----:|------:|------:|:-------|:------|---------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   | -0.312| 0.179| -0.662| 0.039| -1.74| 0.0812| 0.2537|no      |yes    |      0.63|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q3   | -0.192| 0.175| -0.535| 0.151| -1.10| 0.2715| 0.6479|no      |yes    |      0.62|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q4   |  0.297| 0.227| -0.149| 0.742|  1.30| 0.1922| 0.5096|no      |yes    |      0.79|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q5   |  0.208| 0.178| -0.141| 0.556|  1.17| 0.2427| 0.6018|no      |yes    |      0.78|</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Spacing of thresholds (no anchor needed)</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `dif_var` dropped.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: DIF in threshold spacing (distances between adjacent thresholds), partial credit model, 'Male' minus 'Female'. n = 290 of 300 respondents (Female: 213, Male: 77), 4 items. No anchor is needed for spacing. Wald chi-square per item, single-step correction (min-p, family-wise error rate). **Bold** = padj &lt; 0.05.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item | Chisq| df|      p|   padj|Flagged | MaxSpacingDiff|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:----|-----:|--:|------:|------:|:-------|--------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q2   |  3.23|  2| 0.1988| 0.5916|no      |          1.061|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q3   |  0.86|  2| 0.6515| 0.9860|no      |          0.655|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q4   |  3.26|  2| 0.1956| 0.5842|no      |          1.532|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |q5   |  3.44|  2| 0.1793| 0.5463|no      |          1.319|</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Thresholds, as a plot of differences</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">gender</span>, level <span class="op">=</span> <span class="st">"threshold"</span>,</span></span>
+<span class="r-in"><span>            output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `dif_var` dropped.</span>
 <span class="r-plt img"><img src="RMdifAnchor-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Gini criterion plot (Strobl et al., 2021)</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifAnchor</span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">gender</span>, output <span class="op">=</span> <span class="st">"ggplot"</span>,</span></span>
+<span class="r-in"><span>            plot_type <span class="op">=</span> <span class="st">"criterion"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `dif_var` dropped.</span>
+<span class="r-plt img"><img src="RMdifAnchor-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

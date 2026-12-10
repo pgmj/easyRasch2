@@ -17,7 +17,7 @@ RMUreliability()) from plausible values drawn with mirt::fscores()."><meta name=
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,6 +26,10 @@ RMUreliability()) from plausible values drawn with mirt::fscores()."><meta name=
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -268,26 +272,27 @@ from Complex Samples. <em>Psychometrika, 56</em>(2), 177-196.
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"eRm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q1-q5 (0-3)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="fu">eRm</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/eRm/man/eRm.data.html" class="external-link">raschdat1</a></span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">]</span>, draws <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Bootstrap intervals for alpha, PSI and the marginal reliability</span></span></span>
 <span class="r-in"><span>  <span class="co"># (use 200 or more bootstrap samples in real analyses)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="fu">eRm</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/eRm/man/eRm.data.html" class="external-link">raschdat1</a></span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">]</span>, draws <span class="op">=</span> <span class="fl">1000</span>,</span></span>
+<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span>,</span></span>
 <span class="r-in"><span>                boot <span class="op">=</span> <span class="cn">TRUE</span>, boot_iter <span class="op">=</span> <span class="fl">25</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Reliability for 20 items, n = 100 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Reliability for 5 items, n = 300 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |Metric                | Estimate| Lower (95% HDCI)| Upper (95% HDCI)|Notes                       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |:---------------------|--------:|----------------:|----------------:|:---------------------------|</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Cronbach's alpha      |    0.754|            0.701|            0.813|25 bootstrap resamples      |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |PSI                   |    0.725|            0.673|            0.768|25 bootstrap resamples      |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |Marginal (curve mean) |    0.748|            0.699|            0.798|25 bootstrap resamples      |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |RMU (WLE)             |    0.753|            0.684|            0.817|1000 PVs, 50 RMU iterations |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Cronbach's alpha      |    0.830|            0.798|            0.864|25 bootstrap resamples      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |PSI                   |    0.633|            0.544|            0.676|25 bootstrap resamples      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Marginal (curve mean) |    0.802|            0.780|            0.819|25 bootstrap resamples      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |RMU (WLE)             |    0.814|            0.782|            0.845|1000 PVs, 50 RMU iterations |</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -291,9 +291,14 @@ if (requireNamespace("mice", quietly = TRUE) &&
   # Corrected p-values with RMitemInfitMI()
   RMitemInfitMI(imp, cutoff = cutoff_mi)
 }
+#> Bootstrap p-values are based on 20 iterations, below the recommended 400.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
+#> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
+#> ℹ Raise `iterations` in RMitemInfitCutoffMI().
+#> This message is displayed once per session.
 #> 
 #> 
-#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Two-sided bootstrap p-values from 20 simulated datasets, each imputed again with the same mice settings and pooled. Multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(20+1) = 0.048. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Decisions depend on the seed. Flagged: underfit (infit > 1) / overfit (infit < 1).
+#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Two-sided bootstrap p-values from 20 simulated datasets, each imputed again with the same mice settings and pooled. Multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(20+1) = 0.048. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit > 1) / overfit (infit < 1).
 #> 
 #> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
 #> |:-----|---------:|--------:|---------:|----------:|------:|-------:|:-------|-----------------:|

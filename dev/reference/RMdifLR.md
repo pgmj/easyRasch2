@@ -126,17 +126,26 @@ and
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) { # for the example data
-  set.seed(1)
-  data("pcmdat2", package = "eRm")
-  grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  RMdifLR(pcmdat2, dif_var = grp)
-  RMdifLR(pcmdat2, dif_var = grp, output = "dataframe")
-}
+RMdifLR(items, dif_var = gender)
 #> RMdifLR() now reports Andersen's LR test only, without the per-group location table and plots. For DIF in single items, thresholds and threshold spacing, use RMdifAnchor().
 #> This message is displayed once per session.
-#>      Chisq df         p Model Items Groups   N N_excluded N_incomplete n_A n_B
-#> 1 4.063775  7 0.7724031   PCM     4      2 300          0            0 146 154
+#> 10 row(s) with NA in `dif_var` dropped.
+#> 
+#> 
+#> Table: Andersen's likelihood-ratio test of DIF, partial credit model fitted by CML in each of 2 groups. n = 290 of 300 respondents (Female: 213, Male: 77), 4 items. A significant test means that some item parameters differ between groups. RMdifAnchor() tests single items and thresholds.
+#> 
+#> |  Chisq| df|p      |Model | Items| Groups|   N| N_excluded| N_incomplete| n_Female| n_Male|
+#> |------:|--:|:------|:-----|-----:|------:|---:|----------:|------------:|--------:|------:|
+#> | 14.017| 11|0.2321 |PCM   |     4|      2| 290|         10|            0|      213|     77|
+RMdifLR(items, dif_var = gender, output = "dataframe")
+#> 10 row(s) with NA in `dif_var` dropped.
+#>     Chisq df         p Model Items Groups   N N_excluded N_incomplete n_Female
+#> 1 14.0166 11 0.2320763   PCM     4      2 290         10            0      213
+#>   n_Male
+#> 1     77
 # }
 ```

@@ -204,18 +204,27 @@ for the plots behind the test.
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
-  fit <- RMitemCatFit(pcmdat2, iterations = 200, parallel = FALSE,
-                      seed = 1, output = "list")
-  fit$table
-  RMitemCatFitPlot(pcmdat2, fit = fit)  # calibration plot
-}
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+fit <- RMitemCatFit(items, iterations = 200, parallel = FALSE,
+                    seed = 1, output = "list")
 #> Bootstrap p-values are based on 200 iterations, below the recommended 400.
-#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are coarse, and which comparisons get flagged depends on the seed.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMitemCatFit().
 #> This message is displayed once per session.
+fit$table
+#>   item        mcb_1       mcb_2       mcb_3         p_1       p_2         p_3
+#> 1   q2 0.0050929076 0.006763785 0.012443724 0.104477612 0.1492537 0.004975124
+#> 2   q3 0.0095222751 0.000823270 0.007241530 0.009950249 0.9850746 0.094527363
+#> 3   q4 0.0009884005 0.010674462 0.006055244 0.452736318 0.0199005 0.303482587
+#> 4   q5 0.0051016878 0.002831162 0.005469824 0.213930348 0.7661692 0.159203980
+#>             p       padj
+#> 1 0.004975124 0.01492537
+#> 2 0.009950249 0.04477612
+#> 3 0.054726368 0.09950249
+#> 4 0.398009950 0.39800995
+RMitemCatFitPlot(items, fit = fit)  # calibration plot
 
 # }
 ```

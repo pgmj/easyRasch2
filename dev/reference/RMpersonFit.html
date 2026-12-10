@@ -21,7 +21,7 @@ person's observed responses, so missing responses are handled directly."><meta n
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,6 +30,10 @@ person's observed responses, so missing responses are handled directly."><meta n
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -70,7 +74,7 @@ person's observed responses, so missing responses are handled directly.</p>
 <span>  flag_alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  flag <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"both"</span>, <span class="st">"underfit"</span><span class="op">)</span>,</span>
 <span>  zstd <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  parallel <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kable"</span>, <span class="st">"dataframe"</span>, <span class="st">"ggplot"</span>, <span class="st">"list"</span><span class="op">)</span></span>
@@ -131,8 +135,10 @@ They are not used for inference (Müller, 2020). Default <code>FALSE</code>.</p>
 
 <dt id="arg-parallel-n-cores">parallel, n_cores<a class="anchor" aria-label="anchor" href="#arg-parallel-n-cores"></a></dt>
 <dd><p>Logical / integer. Run the simulations in
-parallel over persons via <span class="pkg">mirai</span> when available. Default
-sequential. When <code>n_cores</code> is <code>NULL</code>, <code>getOption("mc.cores")</code> is used.
+parallel over persons via <span class="pkg">mirai</span> when available. Default <code>TRUE</code>,
+as in the other simulation functions. Results do not depend on it or
+on the number of workers. When <code>n_cores</code> is <code>NULL</code>,
+<code>getOption("mc.cores")</code> is used.
 If that is unset too, a warning is given and the simulations run
 sequentially.</p></dd>
 
@@ -269,7 +275,8 @@ statistics with estimated person parameter. <em>Psychometrika, 66</em>(3),
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Item"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Conditional infit and outfit MSQ and lz, with simulated p-values</span></span></span>
-<span class="r-in"><span><span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>            output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   id n_answered sum_score infit_msq outfit_msq          lz   p_infit  p_outfit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  1          8         5 1.3900179  1.3988496  0.06189744 0.2786070 0.2885572</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  2          8         6 0.7271090  0.7334992 -0.06110551 0.4079602 0.4477612</span>
@@ -287,13 +294,14 @@ statistics with estimated person parameter. <em>Psychometrika, 66</em>(3),
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Person-fit maps: a named list with one plot per statistic</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">plots</span> <span class="op">&lt;-</span> <span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>                       output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">plots</span><span class="op">$</span><span class="va">infit</span>    <span class="co"># infit map (each plot's caption reports the % flagged)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-plt img"><img src="RMpersonFit-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Flag only underfit (noisy responding), the validity-relevant direction</span></span></span>
-<span class="r-in"><span><span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, flag <span class="op">=</span> <span class="st">"underfit"</span>,</span></span>
+<span class="r-in"><span><span class="fu">RMpersonFit</span><span class="op">(</span><span class="va">dat</span>, iterations <span class="op">=</span> <span class="fl">200</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>, flag <span class="op">=</span> <span class="st">"underfit"</span>,</span></span>
 <span class="r-in"><span>            output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   id n_answered sum_score infit_msq outfit_msq          lz    p_infit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  1          8         5 1.3900179  1.3988496  0.06189744 0.14925373</span>

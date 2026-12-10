@@ -99,13 +99,16 @@ simulated datasets, so it can be no smaller than `1 / (B + 1)`.
 `correction = "fwer"` uses the Westfall-Young step-down on the
 studentised maximum, which uses the dependence between the statistics
 (Westfall & Young, 1993; Ferreira, 2024). It controls the family-wise
-error rate at any number of iterations, but small p-values are imprecise
-and decisions depend on the seed when there are few simulations. Use at
-least 1000 `iterations` in
-[`RMdimCFACutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFACutoff.md).
-A warning says so below that. The p-values depend on the model and the
-sample size, and are reported with the simulated ranges, not instead of
-them.
+error rate at any number of iterations, but with few simulations a flag
+whose corrected p-value is close to the alpha level may change with the
+seed (see
+[easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)).
+Use 1000 to 2000 `iterations` in
+[`RMdimCFACutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFACutoff.md)
+for a final analysis. Below 400 a message says so once per session for
+each correction, and below 1000 the table captions note it. The p-values
+depend on the model and the sample size, and are reported with the
+simulated ranges, not instead of them.
 
 ## Multiple comparisons
 
@@ -143,46 +146,47 @@ for the figures.
 
 ``` r
 # \donttest{
-if (requireNamespace("lavaan", quietly = TRUE) &&
-    requireNamespace("eRm", quietly = TRUE)) {
-  data("raschdat1", package = "eRm")
-  sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+if (requireNamespace("lavaan", quietly = TRUE)) {
+  data(phq9)
+  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+  sim <- RMdimCFACutoff(items, iterations = 50,
                         parallel = FALSE, seed = 1)
-  tabs <- RMdimCFA(raschdat1[, 1:8], cutoff = sim)
+  tabs <- RMdimCFA(items, cutoff = sim)
   tabs$fit
   tabs$loadings
 
   # Bootstrap p-values with family-wise (Westfall-Young) correction
   # (use iterations >= 1000 in real analyses for stable p-values)
-  RMdimCFA(raschdat1[, 1:8], cutoff = sim, p_value = TRUE)
+  RMdimCFA(items, cutoff = sim, p_value = TRUE)
 }
-#> Warning: Bootstrap p-values are based on only 50 simulation iterations. With few iterations small p-values are imprecise and decisions depend on the seed; use iterations >= 1000 in RMdimCFACutoff() for reliable p-values.
+#> Bootstrap p-values are based on 50 iterations, below the recommended 400.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for fit indices and loadings whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
+#> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
+#> ℹ Raise `iterations` in RMdimCFACutoff().
+#> This message is displayed once per session.
 #> $fit
 #> 
 #> 
-#> Table: Rasch Model posterior-predictive CFA fit-index check. Observed CFA fit (one-factor, lavaan WLSMV, ordered = TRUE) vs simulated null under RM unidimensionality (50 iterations at n = 100 simulees). n = 100 respondents. Cutoffs shown at the 99th percentile for reference. One-sided bootstrap p-values in the unfavourable direction (CFI low; RMSEA/SRMR high); multiplicity correction: Westfall-Young step-down (FWER); flagged at padj < 0.05. p-values cannot be smaller than 1/(50+1) = 0.02.
+#> Table: Partial Credit Model posterior-predictive CFA fit-index check. Observed CFA fit (one-factor, lavaan WLSMV, ordered = TRUE) vs simulated null under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Cutoffs shown at the 99th percentile for reference. One-sided bootstrap p-values in the unfavourable direction (CFI low; RMSEA/SRMR high); multiplicity correction: Westfall-Young step-down (FWER); flagged at padj < 0.05. p-values cannot be smaller than 1/(50+1) = 0.02. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for fit indices whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
 #> 
 #> |Index | Observed| Cutoff|Direction  |      p| p (adj)|Flagged |
 #> |:-----|--------:|------:|:----------|------:|-------:|:-------|
-#> |CFI   |   0.9894| 0.8380|< 1st pct  | 0.5098|  0.5294|        |
-#> |RMSEA |   0.0162| 0.0916|> 99th pct | 0.5098|  0.5294|        |
-#> |SRMR  |   0.1158| 0.1417|> 99th pct | 0.2941|  0.3333|        |
+#> |CFI   |   0.9671| 0.9911|< 1st pct  | 0.0196|  0.0196|TRUE    |
+#> |RMSEA |   0.1910| 0.0771|> 99th pct | 0.0196|  0.0196|TRUE    |
+#> |SRMR  |   0.0634| 0.0335|> 99th pct | 0.0196|  0.0196|TRUE    |
 #> 
 #> $loadings
 #> 
 #> 
-#> Table: Standardized factor loadings (one-factor, lavaan WLSMV) vs the simulated expected range under RM unidimensionality (50 iterations at n = 100 simulees). n = 100 respondents. Expected range shown for reference (two-sided central 99% interval). p/p (adj): two-sided bootstrap p-values; multiplicity correction: Westfall-Young step-down (FWER); flagged at padj < 0.05 (below / above = direction of the deviation).
+#> Table: Standardized factor loadings (one-factor, lavaan WLSMV) vs the simulated expected range under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Expected range shown for reference (two-sided central 99% interval). p/p (adj): two-sided bootstrap p-values; multiplicity correction: Westfall-Young step-down (FWER); flagged at padj < 0.05 (below / above = direction of the deviation). This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for loadings whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
 #> 
 #> |Item | Observed| Expected low| Expected high|      p| p (adj)|Flagged |
 #> |:----|--------:|------------:|-------------:|------:|-------:|:-------|
-#> |I1   |    0.520|        0.272|         0.938| 0.7255|  0.9804|        |
-#> |I2   |    0.441|        0.245|         0.850| 0.4510|  0.8627|        |
-#> |I3   |    0.641|        0.249|         0.833| 0.6471|  0.9608|        |
-#> |I4   |    0.718|        0.075|         0.873| 0.2941|  0.7843|        |
-#> |I5   |    0.303|        0.215|         0.857| 0.0588|  0.3137|        |
-#> |I6   |    0.182|        0.209|         0.747| 0.0196|  0.0588|        |
-#> |I7   |    0.419|        0.291|         0.815| 0.2745|  0.7647|        |
-#> |I8   |    0.582|        0.250|         0.745| 0.8627|  0.9804|        |
+#> |q1   |    0.822|        0.695|         0.840| 0.1176|  0.1176|        |
+#> |q2   |    0.880|        0.680|         0.860| 0.0196|  0.0588|        |
+#> |q3   |    0.678|        0.715|         0.872| 0.0392|  0.0392|below   |
+#> |q4   |    0.843|        0.672|         0.825| 0.0196|  0.0980|        |
+#> |q5   |    0.677|        0.668|         0.857| 0.0588|  0.0980|        |
 #> 
 # }
 ```

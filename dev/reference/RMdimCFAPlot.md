@@ -68,12 +68,12 @@ item and not corrected for testing several items.
 ``` r
 # \donttest{
 if (requireNamespace("lavaan", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("eRm", quietly = TRUE)) {
-  data("raschdat1", package = "eRm")
-  sim <- RMdimCFACutoff(raschdat1[, 1:8], iterations = 50,
+    requireNamespace("ggplot2", quietly = TRUE)) {
+  data(phq9)
+  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+  sim <- RMdimCFACutoff(items, iterations = 50,
                         parallel = FALSE, seed = 1)
-  plots <- RMdimCFAPlot(sim, data = raschdat1[, 1:8])
+  plots <- RMdimCFAPlot(sim, data = items)
   plots$loadings
   plots$fit
 }

@@ -158,12 +158,14 @@ smaller than `1 / (B + 1)`. The interval still shows both bounds.
 which uses the dependence between them (Westfall & Young, 1993,
 Ferreira, 2024). It controls the family-wise error rate at any number of
 iterations in
-[`RMlocdepGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaCutoff.md),
-but below 400 decisions depend on the seed and a message says so. Use
-1000 to 2000 for a final analysis. Unlike the asymptotic p-values, these
-are calibrated against simulations from the Rasch model. They depend on
-the model and the sample size, and are reported with the simulated
-interval, not instead of it.
+[`RMlocdepGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaCutoff.md).
+Below 400 iterations a flag whose corrected p-value is close to the
+alpha level may change with the seed (see
+[easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)),
+and a message says so. Use 1000 to 2000 for a final analysis. Unlike the
+asymptotic p-values, these are calibrated against simulations from the
+Rasch model. They depend on the model and the sample size, and are
+reported with the simulated interval, not instead of it.
 
 ## Multiple comparisons
 
@@ -238,7 +240,7 @@ if (requireNamespace("iarm", quietly = TRUE)) {
   }
 }
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
-#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are coarse, and which comparisons get flagged depends on the seed.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for item pairs whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMlocdepGammaCutoff().
 #> This message is displayed once per session.

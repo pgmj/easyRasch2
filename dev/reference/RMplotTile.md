@@ -149,54 +149,67 @@ for DIF tests.
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data("pcmdat2", package = "eRm")
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  # Basic tile plot
-  RMplotTile(pcmdat2)
+# Basic tile plot
+RMplotTile(items)
 
-  # With percentages
-  RMplotTile(pcmdat2, percent = TRUE)
 
-  # Faceted by an external grouping variable
-  set.seed(1)
-  grp <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)
-  RMplotTile(pcmdat2, group = grp)
+# With percentages
+RMplotTile(items, percent = TRUE)
 
-  # With custom labels and tighter cutoff
-  RMplotTile(pcmdat2,
-             group = grp,
-             group_labels = c("Female", "Male"),
-             cutoff = 5,
-             facet_ncol = 2)
 
-  # Underlying counts as a data.frame
-  RMplotTile(pcmdat2, group = grp, output = "dataframe")
-}
-#>    group item item_label category  n percentage
-#> 1      A   I1         I1        0 44       30.1
-#> 2      A   I1         I1        1 64       43.8
-#> 3      A   I1         I1        2 38       26.0
-#> 4      A   I2         I2        0 55       37.7
-#> 5      A   I2         I2        1 57       39.0
-#> 6      A   I2         I2        2 34       23.3
-#> 7      A   I3         I3        0  8        5.5
-#> 8      A   I3         I3        1 59       40.4
-#> 9      A   I3         I3        2 79       54.1
-#> 10     A   I4         I4        0 17       11.6
-#> 11     A   I4         I4        1 63       43.2
-#> 12     A   I4         I4        2 66       45.2
-#> 13     B   I1         I1        0 32       20.8
-#> 14     B   I1         I1        1 80       51.9
-#> 15     B   I1         I1        2 42       27.3
-#> 16     B   I2         I2        0 53       34.4
-#> 17     B   I2         I2        1 55       35.7
-#> 18     B   I2         I2        2 46       29.9
-#> 19     B   I3         I3        0  6        3.9
-#> 20     B   I3         I3        1 55       35.7
-#> 21     B   I3         I3        2 93       60.4
-#> 22     B   I4         I4        0 17       11.0
-#> 23     B   I4         I4        1 55       35.7
-#> 24     B   I4         I4        2 82       53.2
+# Faceted by an external grouping variable
+RMplotTile(items, group = gender)
+#> 10 row(s) with NA in `group` dropped.
+
+
+# With custom labels and tighter cutoff
+RMplotTile(items,
+           group = gender,
+           group_labels = c("Women", "Men"),
+           cutoff = 5,
+           facet_ncol = 2)
+#> 10 row(s) with NA in `group` dropped.
+
+
+# Underlying counts as a data.frame
+RMplotTile(items, group = gender, output = "dataframe")
+#> 10 row(s) with NA in `group` dropped.
+#>     group item item_label category   n percentage
+#> 1  Female   q2         q2        0  22       10.3
+#> 2  Female   q2         q2        1  63       29.6
+#> 3  Female   q2         q2        2  55       25.8
+#> 4  Female   q2         q2        3  73       34.3
+#> 5  Female   q3         q3        0  27       12.7
+#> 6  Female   q3         q3        1  51       23.9
+#> 7  Female   q3         q3        2  41       19.2
+#> 8  Female   q3         q3        3  94       44.1
+#> 9  Female   q4         q4        0   8        3.8
+#> 10 Female   q4         q4        1  45       21.1
+#> 11 Female   q4         q4        2  51       23.9
+#> 12 Female   q4         q4        3 109       51.2
+#> 13 Female   q5         q5        0  25       11.7
+#> 14 Female   q5         q5        1  52       24.4
+#> 15 Female   q5         q5        2  55       25.8
+#> 16 Female   q5         q5        3  81       38.0
+#> 17   Male   q2         q2        0   9       11.7
+#> 18   Male   q2         q2        1  20       26.0
+#> 19   Male   q2         q2        2  13       16.9
+#> 20   Male   q2         q2        3  35       45.5
+#> 21   Male   q3         q3        0   9       11.7
+#> 22   Male   q3         q3        1  16       20.8
+#> 23   Male   q3         q3        2  18       23.4
+#> 24   Male   q3         q3        3  34       44.2
+#> 25   Male   q4         q4        0   6        7.8
+#> 26   Male   q4         q4        1  14       18.2
+#> 27   Male   q4         q4        2  16       20.8
+#> 28   Male   q4         q4        3  41       53.2
+#> 29   Male   q5         q5        0  14       18.2
+#> 30   Male   q5         q5        1  14       18.2
+#> 31   Male   q5         q5        2  23       29.9
+#> 32   Male   q5         q5        3  26       33.8
 # }
 ```

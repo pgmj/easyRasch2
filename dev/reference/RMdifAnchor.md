@@ -15,7 +15,7 @@ RMdifAnchor(
   anchor = c("forward", "gini"),
   level = c("item", "spacing", "threshold"),
   output = c("kable", "dataframe", "ggplot", "list"),
-  plot_type = c("differences", "criterion"),
+  plot_type = c("differences", "criterion", "groups"),
   correction = c("fwer", "holm", "fdr_bh", "none"),
   alpha = 0.05,
   conf = 0.95,
@@ -62,7 +62,11 @@ RMdifAnchor(
   differences at the chosen `level` with confidence intervals.
   `"criterion"` plots each item's location difference and the Gini
   criterion of Strobl et al. (2021) when the groups are aligned at that
-  item. It is available with either anchor and at any level.
+  item. It is available with either anchor and at any level. `"groups"`
+  (with `level = "spacing"` only) plots each group's distances between
+  adjacent thresholds side by side, so a difference can be read as a
+  category that is wider or narrower in one group, and a distance at or
+  below 0 as disordered thresholds in that group.
 
 - correction:
 
@@ -144,8 +148,11 @@ With `output = "list"`: a list with
 - `distances`:
 
   at spacing level, one row per pair of adjacent thresholds with `Item`,
-  `Distance`, `Difference`, `SE`, `lower` and `upper`; `NULL` at the
-  other levels.
+  `Distance` (e.g. `"c2 - c1"`, the width of category 1 on the latent
+  scale), `Difference` (the other group minus `reference`), `SE`,
+  `lower` and `upper`, and each group's own distance with its SE:
+  `Reference_distance`, `Reference_SE`, `Other_distance` and `Other_SE`.
+  A group's distances need no anchor. `NULL` at the other levels.
 
 - `criterion`:
 
@@ -207,6 +214,17 @@ item's thresholds). Shifting a group's scale moves all its thresholds
 equally, so the distances need no anchor and cannot show artificial DIF.
 A spacing difference is differential step functioning (DSF; Henninger et
 al., 2025). Uniform DIF does not change the spacing.
+
+**Reading the spacing results.** The distance between thresholds \\k\\
+and \\k + 1\\ is the width of the latent range in which category \\k\\
+is the most likely response. A negative difference means that category
+is narrower in the other group than in the reference group. The table
+gives one joint test per item; the distances behind it, signed and with
+each group's own values, are in the `distances` element of
+`output = "list"` and in the plots (`plot_type = "differences"` or
+`"groups"`). The plots show uncorrected intervals per distance and the
+item's flag in its panel label, since the flag comes from the joint
+test, not from the intervals.
 
 **Correction.** `"fwer"` is the single-step adjustment (Hothorn et al.,
 2008), which takes the correlation between the tests into account:
@@ -292,26 +310,49 @@ and
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) { # for the example data
-  set.seed(1)
-  data("pcmdat2", package = "eRm")
-  grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  # Item locations, forward anchor, single-step correction
-  RMdifAnchor(pcmdat2, dif_var = grp)
-
-  # Spacing of thresholds (no anchor needed)
-  RMdifAnchor(pcmdat2, dif_var = grp, level = "spacing")
-
-  # Thresholds, as a plot of differences
-  RMdifAnchor(pcmdat2, dif_var = grp, level = "threshold",
-              output = "ggplot")
-
-  # Gini criterion plot (Strobl et al., 2021)
-  RMdifAnchor(pcmdat2, dif_var = grp, output = "ggplot",
-              plot_type = "criterion")
-}
+# Item locations, forward anchor, single-step correction
+RMdifAnchor(items, dif_var = gender)
+#> 10 row(s) with NA in `dif_var` dropped.
 #> Loading required namespace: multcomp
+#> 
+#> 
+#> Table: DIF in item locations, partial credit model, 'Male' minus 'Female'. n = 290 of 300 respondents (Female: 213, Male: 77), 4 items. Anchor: iterative forward method (MTT), items in at least half of 100 tie-break orderings: q2, q3, q4, q5. Wald tests, single-step correction (max-|z|, family-wise error rate). Intervals are not corrected for multiple testing. **Bold** = padj < 0.05.
+#> 
+#> |Item |    DIF|    SE|  lower| upper|     z|      p|   padj|Flagged |Anchor | Inclusion|
+#> |:----|------:|-----:|------:|-----:|-----:|------:|------:|:-------|:------|---------:|
+#> |q2   | -0.312| 0.179| -0.662| 0.039| -1.74| 0.0812| 0.2537|no      |yes    |      0.63|
+#> |q3   | -0.192| 0.175| -0.535| 0.151| -1.10| 0.2715| 0.6479|no      |yes    |      0.62|
+#> |q4   |  0.297| 0.227| -0.149| 0.742|  1.30| 0.1922| 0.5096|no      |yes    |      0.79|
+#> |q5   |  0.208| 0.178| -0.141| 0.556|  1.17| 0.2427| 0.6018|no      |yes    |      0.78|
+
+# Spacing of thresholds (no anchor needed)
+RMdifAnchor(items, dif_var = gender, level = "spacing")
+#> 10 row(s) with NA in `dif_var` dropped.
+#> 
+#> 
+#> Table: DIF in threshold spacing (distances between adjacent thresholds), partial credit model, 'Male' minus 'Female'. n = 290 of 300 respondents (Female: 213, Male: 77), 4 items. No anchor is needed for spacing. Wald chi-square per item, single-step correction (min-p, family-wise error rate). **Bold** = padj < 0.05.
+#> 
+#> |Item | Chisq| df|      p|   padj|Flagged | MaxSpacingDiff|
+#> |:----|-----:|--:|------:|------:|:-------|--------------:|
+#> |q2   |  3.23|  2| 0.1988| 0.5916|no      |          1.061|
+#> |q3   |  0.86|  2| 0.6515| 0.9860|no      |          0.655|
+#> |q4   |  3.26|  2| 0.1956| 0.5842|no      |          1.532|
+#> |q5   |  3.44|  2| 0.1793| 0.5463|no      |          1.319|
+
+# Thresholds, as a plot of differences
+RMdifAnchor(items, dif_var = gender, level = "threshold",
+            output = "ggplot")
+#> 10 row(s) with NA in `dif_var` dropped.
+
+
+# Gini criterion plot (Strobl et al., 2021)
+RMdifAnchor(items, dif_var = gender, output = "ggplot",
+            plot_type = "criterion")
+#> 10 row(s) with NA in `dif_var` dropped.
 
 # }
 ```

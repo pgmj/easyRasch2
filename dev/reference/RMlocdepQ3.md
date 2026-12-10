@@ -155,9 +155,12 @@ and simulated values together, divided by their SD. The uncorrected p is
 `(1 + #{Q3* >= Q3}) / (B + 1)` for B simulated datasets, and
 `correction` adjusts across the \\k(k-1)/2\\ pairs (Westfall-Young
 step-down, Ferreira, 2024, or FDR). As for item fit, the family-wise
-error rate is controlled at any number of iterations, but decisions
-depend on the seed. Below 400 iterations a message says so once per
-session, and between 400 and 1000 the caption notes it. A false
+error rate is controlled at any number of iterations, but a flag whose
+corrected p-value is close to the alpha level can change with the seed
+(see
+[easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)).
+Below 400 iterations a message says so once per session for each
+correction, and between 400 and 1000 the caption notes it. A false
 discovery rate correction needs far more iterations than the family-wise
 one, since a bootstrap p-value cannot fall below `1/(B + 1)` and
 Benjamini-Hochberg compares the smallest with `alpha/m`. Over the 36
@@ -259,6 +262,11 @@ if (requireNamespace("ggdist", quietly = TRUE)) {
   RMlocdepQ3(sim_data, cutoff = cutoff_res, n_pairs = 5, p_value = TRUE,
              output = "dataframe")$pairs
 }
+#> Bootstrap p-values are based on 50 iterations, below the recommended 400.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for item pairs whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
+#> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
+#> ℹ Raise `iterations` in RMlocdepQ3Cutoff().
+#> This message is displayed once per session.
 #>   Item1  Item2      Observed        Low         High       p_q3   padj_q3
 #> 1 Item4  Item8 -0.2765225048 -0.2377678  0.009937381 1.00000000 1.0000000
 #> 2 Item4  Item7  0.0285193666 -0.2183735  0.016194476 0.01960784 0.6274510

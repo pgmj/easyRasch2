@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -16,6 +16,10 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -37,43 +41,67 @@
 <h2 class="pkg-version" data-toc-text="development version" id="easyrasch2-development-version">easyRasch2 (development version)<a class="anchor" aria-label="anchor" href="#easyrasch2-development-version"></a></h2>
 <div class="section level3">
 <h3 id="new-functions-development-version">New functions<a class="anchor" aria-label="anchor" href="#new-functions-development-version"></a></h3>
-<ul><li><p><code><a href="../reference/RMitemCatFit.html">RMitemCatFit()</a></code> tests whether each item’s categories work as the partial credit model predicts given the total score, with p-values corrected across items. <code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code> shows category functioning in four plots, optionally by group with <code>dif_var</code>.</p></li>
-<li><p><code><a href="../reference/RMitemSX2.html">RMitemSX2()</a></code>: S-X2 item fit from CML estimates, with p-values from datasets simulated given the total scores and corrected across items.</p></li>
-<li><p><code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>: anchored Wald tests of DIF and DSF between two groups, with corrected p-values. The anchor is the forward method or the Gini anchor point (Strobl et al., 2021).</p></li>
-<li><p><code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>: the practical size of DIF in given items (bias in group differences and person scores, classification at a cut-off, projection to a target population), with delta-method intervals.</p></li>
+<ul><li>
+<code><a href="../reference/RMitemCatFit.html">RMitemCatFit()</a></code> and <code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code>: category functioning given the total score, with corrected p-values, optionally by group (<code>dif_var</code>).</li>
+<li>
+<code><a href="../reference/RMitemSX2.html">RMitemSX2()</a></code>: S-X2 item fit with simulation-based, corrected p-values.</li>
+<li>
+<code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>: anchored Wald tests of DIF and DSF between two groups (forward or Gini anchor, Strobl et al., 2021).</li>
+<li>
+<code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>: the practical size of DIF in group differences, person scores, classification and a target population.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changes-development-version">Changes<a class="anchor" aria-label="anchor" href="#changes-development-version"></a></h3>
-<ul><li><p><strong><code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code> defaults to per-respondent critical values</strong> (<code>crit_scope = "respondent"</code>). Pooled values control the Type I error rate only on average over the sample. <code>crit_scope = "pooled"</code> gives the old results, and suits group summaries. <strong>Flagged respondents change.</strong> The figure’s no-change band is now exact under per-respondent critical values. <code>conditional_crit</code> is renamed <code>crit_scope</code>. The old name still works, with a deprecation warning. With <code>critical = "simulate"</code>, a message says when fewer than 100 draws per respondent fall in a tail.</p></li>
-<li><p><code>RMpersonChange(critical = "conditional")</code>: exact test conditional on the respondent’s total over both occasions (Fischer, 2003), with mid-P p-values. Needs no estimate of the respondent’s location. Measurement null only.</p></li>
-<li><p><strong><code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code> no longer flags respondents tied with the critical value.</strong> Mirror-image score pairs with the same RCI could be classified differently because of rounding, and a flagged respondent could have p &gt; <code>alpha</code>. Affects only respondents whose RCI equals the critical value.</p></li>
-<li><p><strong><code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> flags on corrected p-values.</strong> <code><a href="../reference/RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()</a></code> re-imputes each simulated dataset with the mice settings of the <code>mids</code> object, so the null includes the imputation. <code>iterations</code> (default 400) counts simulated datasets, <code>hdci_width</code> defaults to 0.95, and a run takes minutes. <code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> gains <code>p_value</code>, <code>correction</code>, <code>alpha</code> and <code>statistic</code>. <code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code> and <code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> refuse each other’s cutoff objects. <strong>Flagged items change.</strong> Cutoff objects from earlier versions give interval flags only.</p></li>
-<li><p><strong>The flag column is <code>Flagged</code> everywhere.</strong> <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimMartinLofResiduals.html">RMdimMartinLofResiduals()</a></code> and <code><a href="../reference/RMpersonFit.html">RMpersonFit()</a></code> called it <code>flagged</code>. <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> gives it as logical (<code>NA</code> when not tested).</p></li>
-<li><p><strong><code><a href="../reference/RMdifLR.html">RMdifLR()</a></code> reports Andersen’s LR test only</strong>, by CML with psychotools. The location table, Wald tests and plots are removed in favour of <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>. The LR test does not change.</p></li>
-<li><p><strong><code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> defaults to <code>purification = "iterative"</code> and, for partial gamma, <code>p_adj = "fdr"</code></strong> (Henninger et al., 2025). Item classes change. <code>purification = "none", p_adj = "none"</code> gives the old results.</p></li>
-<li><p><strong>Bootstrap p-values studentize the observed and simulated values together</strong>, which keeps the Westfall-Young family-wise error rate nominal (<code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>, <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code>, <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepQ3.html">RMlocdepQ3()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code>). Corrected p-values change slightly, mostly below 1000 iterations.</p></li>
-<li><p><strong><code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code> bootstrap p-values are equal-tailed</strong>, giving fewer false underfit flags when other items overfit. <code>p_restscore</code>, <code>padj_restscore</code> and <code>Flagged</code> change. Without a <code>cutoff</code> it flags at <code>alpha</code>, not a fixed .05.</p></li>
-<li><p><strong><code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> and <code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code> with <code>dif_var</code> drop iarm’s asymptotic p-values and intervals</strong>, which rejected too often without DIF. Test DIF with <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> and a <code><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code> result.</p></li>
-<li><p><code><a href="../reference/RMitemInfitCutoff.html">RMitemInfitCutoff()</a></code> no longer rounds the simulated values. Intervals and p-values in <code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code> move slightly.</p></li>
-<li><p>The simulation plots (<code><a href="../reference/RMitemInfitPlot.html">RMitemInfitPlot()</a></code>, <code><a href="../reference/RMitemRestscorePlot.html">RMitemRestscorePlot()</a></code>, <code><a href="../reference/RMdimCFAPlot.html">RMdimCFAPlot()</a></code>, <code><a href="../reference/RMlocdepQ3plot.html">RMlocdepQ3Plot()</a></code>, <code><a href="../reference/RMlocdepGammaPlot.html">RMlocdepGammaPlot()</a></code>, <code><a href="../reference/RMdifGammaPlot.html">RMdifGammaPlot()</a></code>) draw the interval the table uses instead of fixed quantiles. Tables do not change.</p></li>
-<li><p><code><a href="../reference/RMdimCFACutoff.html">RMdimCFACutoff()</a></code> uses only the scaled CFI and RMSEA, refuses <code>"DWLS"</code>, <code>"ULS"</code> and <code>"WLS"</code>, and needs at least 4 items. Results with <code>"WLSMV"</code> do not change in practice.</p></li>
-<li><p><code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code> reports the median SEM instead of the average.</p></li>
-<li><p><code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> warns that its flags come from the miscalibrated asymptotic test.</p></li>
-<li><p><code>output = "list"</code> ends with <code>kable</code>, and results that were only attributes are also list elements (<code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>, <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>, <code><a href="../reference/RMdimResidualPCA.html">RMdimResidualPCA()</a></code>, <code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code>, <code><a href="../reference/RMpersonFit.html">RMpersonFit()</a></code>, <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code>, <code><a href="../reference/RMdifTree.html">RMdifTree()</a></code>).</p></li>
-<li><p><code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code>: the grouping argument is now <code>grouping</code> (<code>method</code> still works).</p></li>
-<li><p>Plot accessibility and dependencies: <code><a href="../reference/RMitemCatProb.html">RMitemCatProb()</a></code> gains <code>vary_linetype</code> and no longer needs <code>eRm</code>. <code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code>, <code><a href="../reference/RMdimCFAPlot.html">RMdimCFAPlot()</a></code> and <code><a href="../reference/RMplotTile.html">RMplotTile()</a></code> no longer rely on colour alone.</p></li>
-<li><p>Help pages reviewed throughout, with links to the simulation studies in the book <em>Rasch Measurement Explorations</em>.</p></li>
+<ul><li>
+<strong><code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code> defaults to per-respondent critical values</strong> (<code>crit_scope = "respondent"</code>, renamed from <code>conditional_crit</code>). <strong>Flagged respondents change.</strong> <code>crit_scope = "pooled"</code> gives the old results. New <code>critical = "conditional"</code>: exact test given the total over both occasions (Fischer, 2003).</li>
+<li>
+<strong><code><a href="../reference/RMitemInfitMI.html">RMitemInfitMI()</a></code> flags on corrected p-values</strong>, and <code><a href="../reference/RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()</a></code> re-imputes each simulated dataset. <strong>Flagged items change.</strong>
+</li>
+<li>
+<strong><code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> defaults to <code>purification = "iterative"</code> and, for partial gamma, <code>p_adj = "fdr"</code>.</strong> <strong>Item classes change.</strong> <code>output = "list"</code> gains <code>membership</code>.</li>
+<li>
+<strong>Bootstrap p-values studentize observed and simulated values together</strong> (<code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>, <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code>, <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepQ3.html">RMlocdepQ3()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code>). <strong>Corrected p-values change slightly.</strong>
+</li>
+<li>
+<strong><code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code> bootstrap p-values are equal-tailed</strong> and flag at <code>alpha</code>. <strong>p-values and flags change.</strong>
+</li>
+<li>
+<strong><code><a href="../reference/RMdifLR.html">RMdifLR()</a></code> reports only Andersen’s LR test.</strong> Use <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code> for item-level tests.</li>
+<li>
+<strong><code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> and <code>RMitemICCPlot(dif_var = )</code> drop iarm’s asymptotic p-values and intervals.</strong> Use a <code><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code> result.</li>
+<li>
+<strong>The flag column is <code>Flagged</code> everywhere</strong> (<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimMartinLofResiduals.html">RMdimMartinLofResiduals()</a></code>, <code><a href="../reference/RMpersonFit.html">RMpersonFit()</a></code>).</li>
+<li>
+<code><a href="../reference/RMitemInfitCutoff.html">RMitemInfitCutoff()</a></code> no longer rounds simulated values. <strong>Intervals and p-values move slightly.</strong>
+</li>
+<li>
+<code><a href="../reference/RMdimCFACutoff.html">RMdimCFACutoff()</a></code> uses only scaled CFI and RMSEA, and needs a robust estimator and at least 4 items.</li>
+<li>
+<code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code> reports the median SEM, not the mean.</li>
+<li>Simulation plots draw the interval their table uses.</li>
+<li>
+<code>output = "list"</code> ends with <code>kable</code> and holds everything that was only an attribute.</li>
+<li>Smaller changes: <code><a href="../reference/RMpersonFit.html">RMpersonFit()</a></code> runs in parallel by default, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> notes few iterations as the other bootstrap functions do, <code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> warns that its test is miscalibrated, <code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code> takes <code>grouping</code> (was <code>method</code>), and plots no longer rely on colour alone.</li>
+<li>Help pages reviewed throughout. New <code><a href="../articles/dif.html">vignette("dif")</a></code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li><p><strong>Simulation cutoff functions and <code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> could return cutoffs from the few simulations that worked</strong> when a category was used only by respondents with a zero or perfect total score. They now stop.</p></li>
-<li><p>Bootstrap p-values with missing simulated values were too small (<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code>).</p></li>
-<li><p><code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>, <code><a href="../reference/RMitemInfitPlot.html">RMitemInfitPlot()</a></code>, <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code> and <code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> stop when a category, or an item’s highest category, occurs only in incomplete responses. Infit returned 0, or the item was analysed with fewer categories. <strong>Data that ran before can now give an error.</strong></p></li>
-<li><p>Supplied <code>item_params</code> are matched to <code>data</code> by name (<code><a href="../reference/RMpersonParameters.html">RMpersonParameters()</a></code>, <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code>, <code><a href="../reference/RMretestSD.html">RMretestSD()</a></code>, <code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code>). Items could get another item’s thresholds.</p></li>
-<li><p><code>RMitemParameters(estimator = "MML")</code> SEs and intervals refer to the centred thresholds. <strong>MML SEs and CIs usually get 2-19% smaller.</strong></p></li>
-<li><p><code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> leaves an untestable item out of a resample instead of dropping it, and reports <code>n_tested</code>.</p></li>
-<li><p>Clearer errors and messages: a single item, duplicated item names, non-numeric or infinite values, and a single or empty lowest or interior category (which used to pair thresholds with the wrong items), unused categories in <code><a href="../reference/RMdifLR.html">RMdifLR()</a></code>, label-valued imputed factors in the MI functions, invalid cutoffs in <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code>, and left-out simulations or resamples, which are now reported. <code>iterations</code> is validated everywhere.</p></li>
-<li><p>Smaller fixes: <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code> stops on an invalid <code>items</code>, iteration messages are corrected, EAP gives <code>NA</code> with no answered items, WLE beyond <code>theta_range</code> goes to the correct boundary, and prior weights are normalised (results move by at most about 1e-4).</p></li>
+<ul><li>
+<strong><code>RMitemParameters(estimator = "MML")</code> SEs and CIs are 2-19% smaller</strong>, now referring to the centred thresholds.</li>
+<li>
+<strong><code><a href="../reference/RMiteminfit.html">RMitemInfit()</a></code>, <code><a href="../reference/RMitemrestscore.html">RMitemRestscore()</a></code> and related functions stop when a category occurs only in incomplete responses.</strong> <strong>Data that ran before can now give an error.</strong>
+</li>
+<li>Simulation cutoff functions stop instead of returning cutoffs from the few simulations that worked.</li>
+<li>Bootstrap p-values with missing simulated values were too small (<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>, <code><a href="../reference/RMlocdepGamma.html">RMlocdepGamma()</a></code>, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code>).</li>
+<li>
+<code><a href="../reference/RMpersonChange.html">RMpersonChange()</a></code> no longer flags respondents tied with the critical value.</li>
+<li>Supplied <code>item_params</code> are matched to <code>data</code> by name.</li>
+<li>
+<code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> runs with missing item responses and character covariates, labels ordered and repeated factor splits correctly, and summarises stability cutpoints per original cutpoint. <strong>With Mantel-Haenszel purification, splits where most items have large DIF are now classified and not pruned. Results change for such splits.</strong>
+</li>
+<li>
+<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code> no longer silences console output after an error.</li>
+<li>Clearer errors and messages, and smaller numerical fixes (at most about 1e-4).</li>
 </ul></div>
 </div>
     <div class="section level2">

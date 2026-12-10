@@ -15,7 +15,7 @@ they can stop the model from being fitted in a group."><meta name="robots" conte
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,10 @@ they can stop the model from being fitted in a group."><meta name="robots" conte
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -189,55 +193,68 @@ counts the responses to that item.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"eRm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"pcmdat2"</span>, package <span class="op">=</span> <span class="st">"eRm"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q2-q5 (0-3)</span></span></span>
+<span class="r-in"><span><span class="va">gender</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span><span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Basic tile plot</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotTile</span><span class="op">(</span><span class="va">pcmdat2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Basic tile plot</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotTile</span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="RMplotTile-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># With percentages</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotTile</span><span class="op">(</span><span class="va">pcmdat2</span>, percent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># With percentages</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotTile</span><span class="op">(</span><span class="va">items</span>, percent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="RMplotTile-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Faceted by an external grouping variable</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pcmdat2</span><span class="op">)</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotTile</span><span class="op">(</span><span class="va">pcmdat2</span>, group <span class="op">=</span> <span class="va">grp</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Faceted by an external grouping variable</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotTile</span><span class="op">(</span><span class="va">items</span>, group <span class="op">=</span> <span class="va">gender</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `group` dropped.</span>
+<span class="r-plt img"><img src="RMplotTile-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># With custom labels and tighter cutoff</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotTile</span><span class="op">(</span><span class="va">pcmdat2</span>,</span></span>
-<span class="r-in"><span>             group <span class="op">=</span> <span class="va">grp</span>,</span></span>
-<span class="r-in"><span>             group_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Female"</span>, <span class="st">"Male"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>             cutoff <span class="op">=</span> <span class="fl">5</span>,</span></span>
-<span class="r-in"><span>             facet_ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># With custom labels and tighter cutoff</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotTile</span><span class="op">(</span><span class="va">items</span>,</span></span>
+<span class="r-in"><span>           group <span class="op">=</span> <span class="va">gender</span>,</span></span>
+<span class="r-in"><span>           group_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Women"</span>, <span class="st">"Men"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>           cutoff <span class="op">=</span> <span class="fl">5</span>,</span></span>
+<span class="r-in"><span>           facet_ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `group` dropped.</span>
+<span class="r-plt img"><img src="RMplotTile-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Underlying counts as a data.frame</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotTile</span><span class="op">(</span><span class="va">pcmdat2</span>, group <span class="op">=</span> <span class="va">grp</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    group item item_label category  n percentage</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A   I1         I1        0 44       30.1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      A   I1         I1        1 64       43.8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      A   I1         I1        2 38       26.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      A   I2         I2        0 55       37.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      A   I2         I2        1 57       39.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      A   I2         I2        2 34       23.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7      A   I3         I3        0  8        5.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8      A   I3         I3        1 59       40.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9      A   I3         I3        2 79       54.1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10     A   I4         I4        0 17       11.6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11     A   I4         I4        1 63       43.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12     A   I4         I4        2 66       45.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13     B   I1         I1        0 32       20.8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14     B   I1         I1        1 80       51.9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15     B   I1         I1        2 42       27.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16     B   I2         I2        0 53       34.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17     B   I2         I2        1 55       35.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18     B   I2         I2        2 46       29.9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19     B   I3         I3        0  6        3.9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20     B   I3         I3        1 55       35.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21     B   I3         I3        2 93       60.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22     B   I4         I4        0 17       11.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23     B   I4         I4        1 55       35.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24     B   I4         I4        2 82       53.2</span>
+<span class="r-in"><span><span class="co"># Underlying counts as a data.frame</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotTile</span><span class="op">(</span><span class="va">items</span>, group <span class="op">=</span> <span class="va">gender</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 10 row(s) with NA in `group` dropped.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     group item item_label category   n percentage</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Female   q2         q2        0  22       10.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Female   q2         q2        1  63       29.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Female   q2         q2        2  55       25.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Female   q2         q2        3  73       34.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  Female   q3         q3        0  27       12.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  Female   q3         q3        1  51       23.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Female   q3         q3        2  41       19.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  Female   q3         q3        3  94       44.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  Female   q4         q4        0   8        3.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Female   q4         q4        1  45       21.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 Female   q4         q4        2  51       23.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 Female   q4         q4        3 109       51.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 Female   q5         q5        0  25       11.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 Female   q5         q5        1  52       24.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 Female   q5         q5        2  55       25.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 Female   q5         q5        3  81       38.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17   Male   q2         q2        0   9       11.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18   Male   q2         q2        1  20       26.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19   Male   q2         q2        2  13       16.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20   Male   q2         q2        3  35       45.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21   Male   q3         q3        0   9       11.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22   Male   q3         q3        1  16       20.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23   Male   q3         q3        2  18       23.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24   Male   q3         q3        3  34       44.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25   Male   q4         q4        0   6        7.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26   Male   q4         q4        1  14       18.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27   Male   q4         q4        2  16       20.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28   Male   q4         q4        3  41       53.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29   Male   q5         q5        0  14       18.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30   Male   q5         q5        1  14       18.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31   Male   q5         q5        2  23       29.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32   Male   q5         q5        3  26       33.8</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

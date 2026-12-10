@@ -167,6 +167,12 @@ distribution. When a minority group differed from the majority by 1 SD,
 that was too narrow and flagged at least one item in about 14% of
 datasets without DIF, against a nominal 5%.
 
+The simulated datasets have no DIF in any item. The p-values therefore
+test whether the data are consistent with no DIF anywhere, and when some
+items have DIF, items without DIF can be flagged too (see Real and
+artificial DIF in
+[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)).
+
 In each iteration one dataset is simulated (see `dgp`) and the partial
 gamma of every item computed. The computation reproduces
 [`iarm::partgam_DIF()`](https://rdrr.io/pkg/iarm/man/partgam_DIF.html)

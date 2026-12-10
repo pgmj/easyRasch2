@@ -29,7 +29,7 @@ with stablelearner::stabletree() (Philipp et al., 2018)."><meta name="robots" co
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,10 @@ with stablelearner::stabletree() (Philipp et al., 2018)."><meta name="robots" co
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -106,8 +110,10 @@ with <code><a href="https://rdrr.io/pkg/stablelearner/man/stabletree.html" class
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
 <dd><p>A data.frame with <code>nrow(data)</code> rows and at least one
 column of DIF covariates. Columns can be numeric (continuous), factor,
-ordered factor or logical. Rows with a missing covariate are dropped
-with a message, and at least 30 rows must remain.</p></dd>
+ordered factor or logical. Character columns are used as factors.
+Rows with a missing covariate or a missing item response are dropped
+with a message (psychotree fits the tree to complete responses), and
+at least 30 rows must remain.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -225,7 +231,7 @@ or C), <code>Flagged</code> (<code>TRUE</code> for B or C), <code>n_left</code> 
 
 <dt><code>"plot"</code></dt>
 <dd><p>The partykit tree plotted, with item names on the
-x-axis of the terminal nodes (<code>tp_args = list(names = TRUE)</code>).</p></dd>
+x-axis of the terminal nodes.</p></dd>
 
 <dt><code>"list"</code></dt>
 <dd><p>Both views from one fit and the analysis details:
@@ -234,7 +240,15 @@ x-axis of the terminal nodes (<code>tp_args = list(names = TRUE)</code>).</p></d
 <code>stability</code> (the stability summary as a data.frame, <code>NULL</code> unless
 <code>stability = TRUE</code>) and <code>rescaled_terminal_items</code> (a data.frame of
 <code>NodeID</code> and <code>Item</code> for items that psychotree rescaled within a
-terminal node, see <code>on_rescale</code>, <code>NULL</code> if none).</p></dd>
+terminal node, see <code>on_rescale</code>, <code>NULL</code> if none) and <code>membership</code>
+(a data.frame with one row per row of <code>data</code>: <code>Row</code>, <code>Node</code>, the
+terminal node the respondent ends in, and <code>Rule</code>, the splits that
+lead to it, e.g. <code>"age &gt; 49 &amp; age &lt;= 62"</code> or, after splits on two
+covariates, <code>"age &lt;= 30 &amp; site = A"</code>; both <code>NA</code> for rows dropped for
+a missing covariate or item response). <code>membership$Node</code> or
+<code>membership$Rule</code> can be passed as <code>dif_var</code> to <code><a href="RMdifAnchor.html">RMdifAnchor()</a></code> or
+<code><a href="RMdifImpact.html">RMdifImpact()</a></code> to follow up a split, after setting the nodes not
+compared to <code>NA</code> when the tree has more than two terminal nodes.</p></dd>
 
 
 </dl><p>The <code>"dataframe"</code>, <code>"kable"</code> and <code>"tree"</code> results also carry these
@@ -277,7 +291,9 @@ covariates and cutpoints depend on the sample, set <code>stability = TRUE</code>
 <p><strong>Stability.</strong> With <code>stability = TRUE</code>, the same tree is fitted to
 <code>stability_B</code> resamples of the data. For each covariate, the result
 gives the share of resamples in which it was selected for a split, and
-for continuous covariates the distribution of the cutpoints. Stability
+for continuous covariates the mean and SD of the resample cutpoints,
+one row per cutpoint of the original tree (each resample cutpoint is
+assigned to the nearest original cutpoint). Stability
 is separate from the effect sizes. A stable split with a negligible
 effect is still negligible, and a large effect on an unstable split
 needs care. It takes about <code>stability_B</code> times as long as one fit.</p>
@@ -380,15 +396,15 @@ tests of items, <code><a href="RMdifGamma.html">RMdifGamma()</a></code>, <code><
 <span class="r-in"><span>  <span class="op">}</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-plt img"><img src="RMdifTree-1.png" alt="" width="700" height="433"></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Matrix is not positive semidefinite</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Matrix is not positive semidefinite</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Stability assessment notes (suppressed during fitting): 169 'minimum score not zero' rescaling warning(s); 21 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_mean Cutpoint_sd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        age numeric          TRUE                100      44.71053    10.39727</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     gender  factor          TRUE                100            NA          NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 motivation ordered         FALSE                  4            NA          NA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 1 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        age numeric          TRUE                100            40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     gender  factor          TRUE                100            NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 motivation ordered         FALSE                  0            NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Cutpoint_mean Cutpoint_sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      43.36667      8.6761</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2            NA          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3            NA          NA</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

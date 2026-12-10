@@ -11,7 +11,7 @@ A descriptive plot for use before any model is fitted."><meta name="robots" cont
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,10 @@ A descriptive plot for use before any model is fitted."><meta name="robots" cont
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/easyRasch2.html">Get started</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/dif.html">Differential item functioning with easyRasch2</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -140,35 +144,36 @@ least 1 row.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"eRm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">pcmdat2</span>, package <span class="op">=</span> <span class="st">"eRm"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q2-q5 (0-3)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Basic response distribution plot</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotBar</span><span class="op">(</span><span class="va">pcmdat2</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">RMplotBar</span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># With custom item labels</span></span></span>
 <span class="r-in"><span>  <span class="fu">RMplotBar</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="va">pcmdat2</span>,</span></span>
-<span class="r-in"><span>    item_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mood"</span>, <span class="st">"Sleep"</span>, <span class="st">"Appetite"</span>, <span class="st">"Energy"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">items</span>,</span></span>
+<span class="r-in"><span>    item_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mood"</span>, <span class="st">"Sleep"</span>, <span class="st">"Energy"</span>, <span class="st">"Appetite"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Two-column layout with wrapped labels</span></span></span>
 <span class="r-in"><span>  <span class="fu">RMplotBar</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="va">pcmdat2</span>,</span></span>
+<span class="r-in"><span>    <span class="va">items</span>,</span></span>
 <span class="r-in"><span>    item_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      <span class="st">"General mood and emotional wellbeing"</span>,</span></span>
-<span class="r-in"><span>      <span class="st">"Quality of sleep at night"</span>,</span></span>
-<span class="r-in"><span>      <span class="st">"Appetite and eating habits"</span>,</span></span>
-<span class="r-in"><span>      <span class="st">"Overall energy level during the day"</span></span></span>
+<span class="r-in"><span>      <span class="st">"Feeling down, depressed, or hopeless"</span>,</span></span>
+<span class="r-in"><span>      <span class="st">"Trouble falling or staying asleep, or sleeping too much"</span>,</span></span>
+<span class="r-in"><span>      <span class="st">"Feeling tired or having little energy"</span>,</span></span>
+<span class="r-in"><span>      <span class="st">"Poor appetite or overeating"</span></span></span>
 <span class="r-in"><span>    <span class="op">)</span>,</span></span>
 <span class="r-in"><span>    ncol <span class="op">=</span> <span class="fl">2</span>, label_wrap <span class="op">=</span> <span class="fl">20</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># With custom category labels</span></span></span>
 <span class="r-in"><span>  <span class="fu">RMplotBar</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="va">pcmdat2</span>,</span></span>
-<span class="r-in"><span>    category_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Never"</span>, <span class="st">"Sometimes"</span>, <span class="st">"Often"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">items</span>,</span></span>
+<span class="r-in"><span>    category_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Not at all"</span>, <span class="st">"Several days"</span>,</span></span>
+<span class="r-in"><span>                        <span class="st">"More than half the days"</span>, <span class="st">"Nearly every day"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-plt img"><img src="RMplotBar-1.png" alt="" width="700" height="433"></span>

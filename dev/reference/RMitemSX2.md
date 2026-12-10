@@ -240,24 +240,23 @@ for category functioning.
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
-  RMitemSX2(pcmdat2, iterations = 200, parallel = FALSE, seed = 1)
-}
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+RMitemSX2(items, iterations = 200, parallel = FALSE, seed = 1)
 #> Bootstrap p-values are based on 200 iterations, below the recommended 400.
-#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are coarse, and which comparisons get flagged depends on the seed.
+#> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMitemSX2().
 #> This message is displayed once per session.
 #> 
 #> 
-#> Table: S-X2: observed against expected counts by total score and category, with sparse cells merged. Expected: mean S-X2 in the simulated datasets. p: share of simulated S-X2 at or above the observed. Adjusted p: corrected across items with the Westfall-Young step-down (FWER). Reference: 200 datasets simulated given each respondent's total score, with item parameters re-estimated in each. n = 256 of 300 respondents (extreme scores excluded). This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Decisions depend on the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
+#> Table: S-X2: observed against expected counts by total score and category, with sparse cells merged. Expected: mean S-X2 in the simulated datasets. p: share of simulated S-X2 at or above the observed. Adjusted p: corrected across items with the Westfall-Young step-down (FWER). Reference: 200 datasets simulated given each respondent's total score, with item parameters re-estimated in each. n = 233 of 300 respondents (extreme scores excluded). This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
 #> 
 #> |Item |S-X2  |Expected | Cells|p      |Adjusted p |
 #> |:----|:-----|:--------|-----:|:------|:----------|
-#> |I1   |23.30 |6.88     |    15|0.0050 |0.0100     |
-#> |I2   |46.00 |6.82     |    15|0.0050 |0.0050     |
-#> |I3   |14.34 |8.08     |    17|0.0945 |0.1841     |
-#> |I4   |9.04  |5.88     |    14|0.1642 |0.1841     |
+#> |q2   |30.11 |15.76    |    29|0.0149 |0.0448     |
+#> |q3   |25.01 |16.81    |    30|0.0647 |0.2438     |
+#> |q4   |24.43 |16.50    |    29|0.0995 |0.2438     |
+#> |q5   |24.44 |17.28    |    30|0.1542 |0.2438     |
 # }
 ```
