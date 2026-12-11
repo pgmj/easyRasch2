@@ -74,17 +74,22 @@ data for the Rasch tree. The main vignette,
 | Question | Function |
 |:---|:---|
 | Is there DIF in any item? | `RMdifLR()` |
-| Which items differ, in location or in the spacing of their thresholds? | `RMdifAnchor()` |
+| Which items differ, in their average location, in the locations of their thresholds, or in the spacing of their thresholds? | `RMdifAnchor()` |
 | Does the DIF matter for group comparisons and person scores? | `RMdifImpact()` |
-| Which covariates show DIF, and at which cutpoints? | `RMdifTree()` |
-| Is an item associated with the group given the total score? (screening) | `RMdifGamma()`, `RMitemICCPlot()` |
-| How do the categories differ between groups? | `RMitemCatFitPlot()` |
+| Which covariates show DIF, and at which cutpoints? Handles continuous covariates such as age in years, with no grouping chosen in advance. | `RMdifTree()` |
+| Do the groups score differently on an item within score groups? Is the DIF uniform or non-uniform? (visual check) | `RMitemICCPlot()` |
+| How do the categories differ between groups? (diagnostic) | `RMitemCatFitPlot()` |
 
 The anchored tests in section 1 are the main method for deciding which
-items have DIF and how large it is. Partial gamma and the item curves
-condition on the total score, which includes the items with DIF, so DIF
-in one item shifts the results for the others. They are used to screen
-for DIF and to describe it (section 2).
+items have DIF and how large it is, and section 2 asks whether the DIF
+matters for how the scale is used. The item curves (section 4) and the
+category plots (section 5) condition on the total score, which includes
+the items with DIF, so DIF in one item shifts the results for the others.
+They are used to see what differs, not to decide which items have DIF.
+
+The functions build on other R packages, and some of them do more than
+those packages or the papers behind them. The differences are listed in
+[Packages used in the background](#packages) at the end.
 
 The data are the nine PHQ-9 items, each with four response categories
 (0 = "Not at all" to 3 = "Nearly every day"), from 600 respondents.
@@ -106,7 +111,7 @@ estimate, and `RMdifAnchor()` stops when a category is empty in one group.
 RMplotTile(items, group = phq9$gender)
 ```
 
-## 1. Anchored tests and the size of the DIF
+## 1. Anchored tests
 
 ### Any DIF
 
@@ -135,6 +140,12 @@ mean of its thresholds) is then compared with a Wald test, and the
 *p*-values are corrected for multiple testing. The method and its defaults
 come from a
 [simulation study](https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html).
+The forward method is the default because it detected more DIF. In all
+36 conditions with DIF, it flagged a larger share of the DIF items than
+the Gini anchor point, by 11 to 34 percentage points, except with 10
+polytomous items and 600 respondents per group, where both anchors found
+at least 98%. The Gini anchor point flagged items without DIF well below
+the nominal 5%, so it misses DIF more often.
 
 ```{r anchor-item, fig.cap = "Anchored item location differences by gender", fig.height = 6}
 RMdifAnchor(items, dif_var = phq9$gender, output = "ggplot")
@@ -202,11 +213,47 @@ at `r near_txt`, about
 `r f2(min(abs(near$Location_diff - top$Location_diff)))` logits away, are
 almost as high, so different sets of items agree about equally well and
 the choice of anchor is not clear in these data. Item q1 is also the item whose threshold spacing differs
-between the groups (next section). Its location is about the same in
+between the groups (see Threshold spacing). Its location is about the same in
 both groups, which is what the anchor uses, but its thresholds are not.
-The forward method, the default, comes from the simulation study. The
-Gini anchor point is a check of how much the results depend on the
-anchor.
+Because of its lower power, the Gini anchor point is a check of how
+much the results depend on the anchor, not a replacement for the forward
+method.
+
+### Item threshold locations
+
+With `level = "threshold"`, each threshold is compared between the groups
+after linking, with the same anchor as for the item locations, and the
+*p*-values are corrected across all thresholds. The plot shows the
+difference for each threshold:
+
+```{r threshold-plot, fig.cap = "Anchored threshold differences by gender, Male minus Female", fig.height = 9}
+RMdifAnchor(items, dif_var = phq9$gender, level = "threshold",
+            output = "ggplot")
+```
+
+and the table gives the tests:
+
+```{r threshold}
+RMdifAnchor(items, dif_var = phq9$gender, level = "threshold")
+```
+
+```{r threshold-values, include = FALSE}
+th <- RMdifAnchor(items, dif_var = phq9$gender, level = "threshold",
+                  output = "dataframe")
+th_flag <- th[th$Flagged, ]
+```
+
+The test flags `r and_list(paste(th_flag$Item, th_flag$Threshold))`,
+`r if (nrow(th_flag) == 1L) "the threshold" else "thresholds"` for the
+highest category of q2, which is `r f2(abs(th_flag$DIF[1]))` logits
+lower for men (95% CI `r f2(abs(th_flag$upper[1]))` to
+`r f2(abs(th_flag$lower[1]))`). Given the same level of depression, men
+more often respond "Nearly every day" to q2. Threshold tests have
+more tests to correct for and less information per test than the item
+locations, so a difference has to be larger to be flagged. For q1, the
+first threshold is higher and the second lower for men, and neither
+difference is large enough on its own. The spacing test in the next
+section tests such a pattern jointly.
 
 ### Threshold spacing
 
@@ -229,9 +276,6 @@ sp_q2 <- sp[sp$Item == "q2" & sp$Distance == "c3 - c2", ]
 sp_c2 <- sp[sp$Distance == "c3 - c2", ]
 neg_w <- sp_c2$Item[sp_c2$Reference_distance < 0]
 neg_m <- sp_c2$Item[sp_c2$Other_distance < 0]
-th <- RMdifAnchor(items, dif_var = phq9$gender, level = "threshold",
-                  output = "dataframe")
-th_flag <- th[th$Flagged, ]
 ```
 
 The table gives one test per item. The distance between thresholds $k$
@@ -267,41 +311,20 @@ q1 is flagged. Category 2 ("More than half the days") spans at most
 either group. Its distance is below 0, so the second and third thresholds
 are disordered, for women in `r and_list(neg_w)` and for men in
 `r and_list(neg_m)`. For q2 ("Feeling down, depressed, or hopeless") it is
-`r f2(sp_q2$Other_distance)` for men. The spacing distances are available
+`r f2(sp_q2$Other_distance)` for men, in the item whose highest threshold
+the threshold test flagged. The spacing distances are available
 as a table in the `distances` element of `output = "list"`.
 
-### Single thresholds
+## 2. Impact of DIF
 
-With `level = "threshold"`, each threshold is compared between the groups
-after linking, with the same anchor as for the item locations, and the
-*p*-values are corrected across all thresholds.
-
-```{r threshold}
-RMdifAnchor(items, dif_var = phq9$gender, level = "threshold")
-```
-
-```{r threshold-plot, fig.cap = "Anchored threshold differences by gender, Male minus Female", fig.height = 9}
-RMdifAnchor(items, dif_var = phq9$gender, level = "threshold",
-            output = "ggplot")
-```
-
-The test flags `r and_list(paste(th_flag$Item, th_flag$Threshold))`,
-`r if (nrow(th_flag) == 1L) "the threshold" else "thresholds"` for the
-highest category of q2, which is `r f2(abs(th_flag$DIF[1]))` logits
-lower for men (95% CI `r f2(abs(th_flag$upper[1]))` to
-`r f2(abs(th_flag$lower[1]))`). Given the same level of depression, men
-more often respond "Nearly every day" to q2. This is also where q2's
-second and third thresholds are disordered for men. Threshold tests have
-more tests to correct for and less information per test than the item
-locations, so a difference has to be larger to be flagged. The q1 pattern
-from the spacing test is not flagged here: its first threshold is higher
-and its second lower for men, and neither difference is large enough on
-its own.
-
-### Size of the DIF
-
-A flagged item does not say whether the DIF matters for how the scale is
-used [@meade_taxonomy_2010]. `RMdifImpact()` compares two models. Under
+The anchored tests give the magnitude of the DIF, an item-level effect
+size in logits. Its impact is the difference the DIF makes at the level
+of the scale score, for comparisons of groups and for persons
+[@kleinman_dif_2016]. Some authors use impact for something else, the
+difference between the groups' latent means [@camilli_composite_2026].
+That difference is not DIF, and this vignette uses impact only for the
+consequences of DIF. A flagged item does not say whether the DIF matters
+for how the scale is used [@meade_taxonomy_2010]. `RMdifImpact()` compares two models. Under
 *keep*, the pooled model scores everyone with the same item parameters.
 Under *split*, the DIF items get their own location in the focal group,
 and the other items link the groups. The difference between the two is
@@ -414,9 +437,7 @@ the focal group. It does not model DSF, so for an item like q1, where the
 groups differ in the spacing of the thresholds and not in their location,
 the impact it reports covers only the location part.
 
-## 2. Searching for DIF: Rasch trees and item curves
-
-### Rasch trees
+## 3. Searching for DIF with Rasch trees
 
 The tests above compare groups specified in advance. A Rasch tree
 [@strobl_rasch_2015] searches for DIF across covariates. The model is
@@ -432,7 +453,20 @@ polytomous items, classified as A (negligible), B (slight to moderate) or
 C (moderate to large) [@holland_differential_1986;@zwick_review_2012].
 These boundaries are conventions from educational testing, not values
 calibrated to the sample and items, so the classes are a rough guide to
-magnitude rather than a test.
+magnitude rather than a test. When the data fit the Rasch model, no other
+item has DIF and the matching score includes the studied item, the MH odds
+ratio estimates the difference in the item's location between the groups
+[@holland_differential_1986]. When these conditions fail, the MH value and
+related observed-score indices mix the DIF with the item's discrimination,
+its location relative to the groups and the difference between the
+groups' latent means. The same shift in location can then give values
+that differ by up to an order of magnitude between items
+[@camilli_composite_2026]. Detection also weakens for items far from the
+persons. In Camilli's simulations of dichotomous items, the indices lost
+sensitivity quickly for items located more than about 1.5 SD from the
+midpoint of the two groups' latent means. Class A includes items whose
+test is not rejected, so an off-target item in class A is weak evidence
+that the item has no DIF.
 
 In the PHQ-9 data, a tree with gender, age and education splits only on
 gender. To show how a tree finds cutpoints on a continuous covariate, the
@@ -483,6 +517,16 @@ for (b in 1:3) {
 }
 ```
 
+With `output = "plot"`, the tree is drawn with the item thresholds in
+each terminal node.
+
+```{r tree-plot, fig.cap = "Partial credit tree for the simulated data", fig.width = 12, fig.height = 6.5}
+RMdifTree(sim_items, covariates = covs, output = "plot")
+```
+
+The default output is a table with the effect size of every item at
+every split:
+
 ```{r tree}
 RMdifTree(sim_items, covariates = covs)
 ```
@@ -491,20 +535,22 @@ RMdifTree(sim_items, covariates = covs)
 tree_res <- RMdifTree(sim_items, covariates = covs, output = "list")
 tree_tab <- tree_res$table
 splits <- unique(tree_tab$Split)
+inner_ids <- unique(tree_tab$NodeID)
+term_ids <- sort(unique(stats::na.omit(tree_res$membership$Node)))
 ```
+
+The table is labelled by the nodes where the tree splits
+(`r and_list(inner_ids)`), while the figure shows the subgroups it ends
+in (`r and_list(term_ids)`). Each block compares the two branches of its
+split, so node `r inner_ids[1]` compares the respondents with
+`r splits[1]` with all other respondents, pooled over the later split.
 
 The tree splits twice on age (`r and_list(splits)`), close to the
 cutpoints of 30 and 55 used in the simulation, and not on `site`. At
 each split, the item with DIF in the subgroup that the split separates
 has the largest effect size. An item can also have an effect size above
 zero at a split where it has no DIF of its own, when a later split
-separates the respondents who have it, as q4 at the first split. With
-`output = "plot"`, the tree is drawn with the item thresholds in each
-terminal node.
-
-```{r tree-plot, fig.cap = "Partial credit tree for the simulated data", fig.width = 12, fig.height = 6.5}
-RMdifTree(sim_items, covariates = covs, output = "plot")
-```
+separates the respondents who have it, as q4 at the first split.
 
 A tree fitted to one sample can depend on that sample. With
 `stability = TRUE`, the tree is refitted to 100 subsamples (by default),
@@ -547,8 +593,16 @@ groups in `RMdifAnchor()` or `RMdifImpact()`. With `output = "list"`,
 defines it.
 
 ```{r tree-membership}
+# Fit the same tree, now with all results returned as a list
+tree_res <- RMdifTree(sim_items, covariates = covs, output = "list")
+names(tree_res)  # the elements of the list
+
+# One row per respondent: row number, terminal node, and the rule
+# that defines the node
 memb <- tree_res$membership
 head(memb)
+
+# Number of respondents in each terminal node
 table(memb$Rule)
 ```
 
@@ -557,9 +611,13 @@ respondents in the third are set to missing. Here the youngest group is
 compared with the middle one:
 
 ```{r tree-anchor}
+# Keep the rule for respondents in the two nodes to compare, and set
+# everyone else to NA
 young_mid <- ifelse(memb$Rule %in% c("age <= 30", "30 < age <= 55"),
                     memb$Rule, NA)
 table(young_mid, useNA = "ifany")
+
+# The node rules are the groups, with the middle node as reference
 RMdifAnchor(sim_items, dif_var = young_mid, reference = "30 < age <= 55")
 ```
 
@@ -579,49 +637,35 @@ which items differ, in which direction, and by how much. For a test of
 the split, grow the tree in one half of the sample and test the nodes in
 the other.
 
-### Item curves and partial gamma: screening
+## 4. Item characteristic curves by group
 
 `RMitemICCPlot()` with `dif_var` plots each group's observed item mean
-within class intervals of the total score, together with the expected
-curve, and annotates each item with its partial gamma coefficient
-[@kreiner_validity_2007;@christensen_psychometric_2021]. Partial gamma is
-the association between the item and the group within strata of the total
-score, which includes the item and every other item.
+within score groups (class intervals of the total score), together with
+the expected curve. The curves are a visual check of the type of DIF.
+When one group's curve lies above the other's across the score range,
+roughly in parallel, the DIF is uniform: the item is easier for one group
+at all levels of the latent variable. When the curves converge or cross,
+the DIF is non-uniform: the size of the difference, and possibly its
+direction, depends on the level.
 
 ```{r icc, fig.cap = "Conditional item characteristic curves by gender", fig.height = 7}
 RMitemICCPlot(items, dif_var = phq9$gender, error_band = TRUE)
 ```
 
-For *p*-values, `RMdifGammaCutoff()` simulates datasets from the model
-without DIF and `RMdifGamma()` compares the observed coefficients with
-them, with a correction across items (the Westfall-Young step-down by
-default).
+Each item is annotated with its partial gamma coefficient
+[@kreiner_validity_2007;@christensen_psychometric_2021], the association
+between the item and the group within strata of the total score, as an
+effect size. A positive value means higher item scores for men.
 
-```{r gamma}
-difpg <- RMdifGammaCutoff(items, dif_var = phq9$gender, iterations = 1000,
-                          seed = 5)
-RMdifGamma(items, cutoff = difpg, dif_var = phq9$gender, p_value = TRUE)
-```
-
-```{r gamma-values, include = FALSE}
-pg <- RMdifGamma(items, cutoff = difpg, dif_var = phq9$gender,
-                 p_value = TRUE, output = "dataframe")
-pg_flag <- pg$Item[pg$Flagged]
-```
-
-Partial gamma flags `r and_list(pg_flag)`, while the anchored test
-flagged q9. The difference comes from what each item is compared with.
-The total score has no anchor and includes the items with DIF, so real
-DIF in one item induces artificial DIF of the opposite sign in the others
-[@andrich_real_2012]. The simulations behind the *p*-values have no DIF
-in any item, so a flag shows that the data differ from no DIF anywhere,
-not that the flagged item has DIF of its own. The correction across items
-does not change this.
-
-`RMdifTree()` reduces the problem with iterative purification
-[@henninger_partial_2025]. Items classified as B or C are left out of the
-total score, and the coefficients are computed again. A tree with gender
-as the only covariate shows the effect:
+The curves and partial gamma condition on the total score, which has no
+anchor and includes the items with DIF. Without purification, partial
+gamma is vulnerable to the known issues that follow from this. Real DIF
+in one item induces artificial DIF of the opposite sign in the others
+[@andrich_real_2012], so an item can appear to have DIF only because
+another item has it. `RMdifTree()` reduces the problem with iterative
+purification [@henninger_partial_2025]: items classified as B or C are
+left out of the total score, and the coefficients are computed again. A
+tree with gender as the only covariate shows the effect:
 
 ```{r gamma-purification}
 pg_none <- RMdifTree(items, covariates = phq9["gender"],
@@ -652,14 +696,12 @@ Without purification, `r and_list(bc_none)` are classified as B or C.
 With purification, `r and_list(bc_iter)` are, and `r and_list(moved)`
 moves to A. Leaving the DIF items out of the total score shifts every
 other coefficient in the same direction, which is the pattern artificial
-DIF gives. A screen can also miss DIF: q9, which the anchored test flags,
-has a partial gamma of `r f3(pg_q9$Gamma_iterative)` (class
-`r pg_q9$Class_iterative`) and is not flagged by `RMdifGamma()`. Partial
-gamma and the item curves are useful to screen for
-DIF and to show what differs, without fitting a model. To decide which
-items have DIF and how large it is, use the anchored tests in section 1.
+DIF gives. Partial gamma can also miss DIF: q9, which the anchored test
+flags, has a partial gamma of `r f3(pg_q9$Gamma_iterative)` (class
+`r pg_q9$Class_iterative`). Use the curves to see the type of DIF, and
+the anchored tests in section 1 to decide which items have it.
 
-## 3. Category functioning by group
+## 5. Category functioning by group
 
 `RMitemCatFitPlot()` with `dif_var` draws each group's category curves
 against predictions from one fit to all respondents. Under the Rasch model
@@ -671,7 +713,9 @@ the item for everyone. Each curve gets a simultaneous 95% band from
 permutations of the group labels within total scores, and points outside
 their band are ringed. The bands are not corrected across curves, so some
 points fall outside by chance. The plots show where items differ between
-groups and do not give *p*-values. They are three views of the same data.
+groups and do not give *p*-values. They are three views of the same data,
+and a diagnostic tool: use them to see how an item with DIF differs
+between the groups, not to decide which items have DIF.
 
 The calibration plot shows, for each step $X \ge k$ (a response in
 category $k$ or higher), the observed probability of the step against the
@@ -711,13 +755,13 @@ since those simulations do not include groups.
 
 ## When the methods disagree
 
-The anchored test flags the location of q9, the spacing test q1, the
-threshold test the highest threshold of q2, and partial gamma
-`r and_list(pg_flag)`. The methods measure DIF against
-different references. The anchored tests compare each item with the anchor
-items, while partial gamma conditions on the total score, which includes
-the items with DIF. A partial gamma flag without an anchored flag, as for
-q5, may be artificial DIF. Purification moved q5 to A, but its anchored
+The anchored test flags the location of q9, the spacing test q1, and the
+threshold test the highest threshold of q2, while partial gamma without
+purification classifies `r and_list(bc_none)` as B or C. The methods
+measure DIF against different references. The anchored tests compare each
+item with the anchor items, while partial gamma conditions on the total
+score, which includes the items with DIF. A partial gamma class above A
+without an anchored flag, as for q5, may be artificial DIF. Purification moved q5 to A, but its anchored
 difference of `r f2(anc_q5$DIF)` logits (unadjusted *p* =
 `r f3(anc_q5$p)`) is not flagged after the correction, so it may also be
 real DIF too small to detect here. Partial gamma
@@ -726,7 +770,23 @@ also responds to differences in threshold spacing
 leave the location unchanged, as for q1. The anchored tests decide which
 items have DIF. Read them with the category plots to see what differs,
 and with `RMdifImpact()` to judge whether it matters for how the scale is
-used. The anchored results also depend on the anchor, which the Gini
-anchor point checks.
+used. The anchored results also depend on the anchor. The Gini anchor
+point shows whether another anchor changes the estimates, but it has
+less power than the forward method (see Item locations). When the
+estimates are similar and only the flag differs, as for q9, the lower
+power of the Gini anchor point is the likely reason.
+
+## Packages used in the background {#packages}
+
+| Function | Built on | What differs |
+|:---|:---|:---|
+| `RMdifLR()` | psychotools (CML fits) | The same statistic as `eRm::LRtest()`. |
+| `RMdifAnchor()` | psychotools (`anchor()`, forward anchor selection only) | The selection is repeated over 100 random orderings of tied items, and the anchor is the consensus. psychotools and the papers that introduced the method [@kopf_framework_2015; @kopf_anchor_2015] use one random ordering. Thresholds and threshold spacing are tested as well as items. Every item is tested, the anchor items included. The single-step family-wise correction is the default at all three levels. `psychotools::anchortest()` offers it for items but does not apply it by default, and the papers tested each item at .05 without correction. |
+| `RMdifTree()` | psychotree, stablelearner, difR and iarm (effect sizes adapted from raschtreeMH and effecttree) | A stability summary per cutpoint, and each respondent's terminal node for follow-up tests. |
+| `RMdifGamma()` | iarm (`partgam_DIF()`) | Simulation-based cutoffs from `RMdifGammaCutoff()`. |
+| `RMdifImpact()`, `RMitemICCPlot()`, `RMitemCatFitPlot()` | easyRasch2 | |
+
+Results from `RMdifAnchor()` can therefore differ from those of
+`psychotools::anchortest()` on the same data.
 
 ## References

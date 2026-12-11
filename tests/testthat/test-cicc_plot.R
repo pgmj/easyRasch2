@@ -113,7 +113,7 @@ test_that("DIF annotation shows the partial gamma estimate only", {
   expect_null(.cicc_gamma_label(NULL, "I1"))
   cap <- .cicc_caption(TRUE, 0.9)
   expect_false(grepl("p-value|interval and p", cap))
-  expect_match(cap, "RMdifGamma()", fixed = TRUE)
+  expect_match(cap, "RMdifAnchor()", fixed = TRUE)
 })
 
 # ---------------------------------------------------------------------

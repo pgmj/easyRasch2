@@ -578,7 +578,7 @@
       " ")
   )
   caption <- paste0(caption, perm_note,
-                    "Test DIF with RMdifAnchor() or RMdifGamma(). ", n_clause)
+                    "Test DIF with RMdifAnchor(). ", n_clause)
 
   strip <- ggplot2::label_value
   p <- switch(

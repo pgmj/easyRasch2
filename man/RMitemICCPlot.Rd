@@ -77,9 +77,8 @@ A \code{patchwork} figure, or with \code{output = "list"} a named list of
 \code{ggplot} objects. With \code{dif_var}, the partial gamma table is also
 attached as \code{attr(., "dif_gamma")}, for convenience. It is the result
 of \code{RMdifGamma(data, dif_var, output = "dataframe")} on the same
-respondents. For a test, call \code{\link[=RMdifGamma]{RMdifGamma()}} with the result of
-\code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}} as \code{cutoff}, which gives bootstrap p-values
-corrected across items.
+respondents. To test DIF, use \code{\link[=RMdifAnchor]{RMdifAnchor()}}, which links the groups
+through anchor items instead of the total score.
 }
 \description{
 Plots one panel per item with the model-expected item score given the
@@ -154,8 +153,7 @@ association between the item score and the group given the total score,
 a non-parametric effect size, the same statistic as in \code{\link[=RMdifGamma]{RMdifGamma()}}.
 The plot shows the estimate only. Its asymptotic interval and p-value
 come from a normal approximation that rejected too often when there was
-no DIF (dichotomous items). To test DIF, use \code{\link[=RMdifGamma]{RMdifGamma()}} with the
-result of \code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}} as \code{cutoff}.
+no DIF (dichotomous items). To test DIF, use \code{\link[=RMdifAnchor]{RMdifAnchor()}}.
 }
 \examples{
 \donttest{
@@ -199,6 +197,6 @@ Rasch item fit using conditional item characteristic curves in R.
 }
 \seealso{
 \code{\link[=RMitemInfit]{RMitemInfit()}} and \code{\link[=RMitemRestscore]{RMitemRestscore()}} for item fit tests,
-\code{\link[=RMdifGamma]{RMdifGamma()}} and \code{\link[=RMdifAnchor]{RMdifAnchor()}} for DIF tests,
+\code{\link[=RMdifAnchor]{RMdifAnchor()}} for DIF tests,
 \code{\link[=RMitemCatFitPlot]{RMitemCatFitPlot()}} for category-level plots given the total score.
 }

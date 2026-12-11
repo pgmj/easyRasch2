@@ -140,7 +140,10 @@
 #'   \item{`"dataframe"`}{A data.frame with one row per split and item and
 #'     the columns `NodeID`, `Split` (a readable description of the split),
 #'     `Variable`, `Direction`, `Item`, `EffectSize`, `SE`, `Class` (A, B
-#'     or C), `Flagged` (`TRUE` for B or C), `n_left` and `n_right`.}
+#'     or C), `Flagged` (`TRUE` for B or C), `n_left` and `n_right`.
+#'     `NodeID` is the inner node where the split happens, numbered as in
+#'     the plot. The effect sizes compare that node's two branches. The
+#'     terminal nodes in the plot are the subgroups that result.}
 #'   \item{`"tree"`}{The fitted partykit tree, with class
 #'     `c("RMdifTree", ...)` and the effect sizes in
 #'     `tree$info$effectsize`.}
@@ -197,6 +200,21 @@
 #' a calibrated partial gamma DIF test, use [RMdifGamma()] with the result
 #' of [RMdifGammaCutoff()].
 #'
+#' \strong{What the MH value measures.} When the data fit the Rasch model,
+#' no other item has DIF and the matching score includes the studied item
+#' (as here), the MH odds ratio estimates the difference in the item's
+#' location between the groups (Holland & Thayer, 1986). When these
+#' conditions fail, the MH value and related observed-score indices mix
+#' the DIF with the item's discrimination, its location relative to the
+#' groups and the difference between the groups' latent means, and the
+#' same shift in location can give values that differ by up to an order of
+#' magnitude between items (Camilli, 2026). Detection also weakens for
+#' items far from the persons. In Camilli's simulations of dichotomous
+#' items, the indices lost sensitivity quickly for items more than about
+#' 1.5 SD from the midpoint of the two groups' latent means. Class A
+#' includes items whose test is not rejected, so an off-target item in
+#' class A is weak evidence that the item has no DIF.
+#'
 #' \strong{Continuous covariates and interactions.} The recursive
 #' partitioning handles continuous covariates (the test of parameter
 #' instability searches for the best cutpoint) and interactions (later
@@ -243,6 +261,10 @@
 #' P. (1998). Differential item functioning in the Danish translation
 #' of the SF-36. \emph{Journal of Clinical Epidemiology, 51}(11),
 #' 1189-1202. \doi{10.1016/S0895-4356(98)00111-5}
+#'
+#' Camilli, G. (2026). Composite indices of differential item functioning.
+#' \emph{Journal of Educational Measurement, 63}(4), e70074.
+#' \doi{10.1111/jedm.70074}
 #'
 #' Hagquist, C., & Andrich, D. (2017). Recent advances in analysis of
 #' differential item functioning in health research using the Rasch model.
@@ -306,6 +328,18 @@
 #'   # Tree object (for plotting via partykit::plot)
 #'   tree <- RMdifTree(items, covariates = covs, output = "tree")
 #'   plot(tree)
+#'
+#'   # Follow up a split with anchored tests. With output = "list",
+#'   # `membership` gives each respondent's terminal node and its rule.
+#'   res <- RMdifTree(items, covariates = covs, output = "list")
+#'   memb <- res$membership
+#'   table(memb$Rule)  # respondents per terminal node
+#'
+#'   # Keep the two nodes to compare and set everyone else to NA
+#'   women <- ifelse(memb$Rule %in% c("gender = female & age <= 40",
+#'                                     "gender = female & age > 40"),
+#'                   memb$Rule, NA)
+#'   RMdifAnchor(items, dif_var = women)
 #'
 #'   # Stability assessment refits the tree on B resamples
 #'   # (use 100 or more in real analyses)

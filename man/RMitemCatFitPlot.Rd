@@ -245,8 +245,7 @@ in ability, curves can separate without DIF, so check item fit first
 (\code{\link[=RMitemCatFit]{RMitemCatFit()}}, \code{\link[=RMitemInfit]{RMitemInfit()}}). Second, the total score includes the
 other items: DIF in several items in the same direction shifts the
 matching, and DIF-free items can then look different between groups.
-\code{\link[=RMdifAnchor]{RMdifAnchor()}} (item and threshold locations) and \code{\link[=RMdifGamma]{RMdifGamma()}} test
-DIF.
+\code{\link[=RMdifAnchor]{RMdifAnchor()}} tests DIF in item and threshold locations.
 }
 \examples{
 \donttest{

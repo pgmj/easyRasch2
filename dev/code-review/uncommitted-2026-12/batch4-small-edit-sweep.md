@@ -60,3 +60,17 @@ Tests (container, NOT_CRAN=true, LANG=C.UTF-8), all 0 fail / 0 error:
 test-partgam_ld 67, test-ld_partgam_gamma 78, test-locdep-flagging-defaults
 109, test-local_dependence 86, test-item_restscore 21,
 test-item_restscore_cutoff 46, test-infit_mi 96, test-cfa_cutoff 113.
+
+## Follow-up (2026-12-10): seed-disagreement figure
+
+The user questioned "disagree about at least one item roughly 10 percent of
+the time" in the vignette NOTE. The figure is from Johansson (2026) but holds
+only at the paper's anchored misfit level (rare under fit: 0.2% of items at
+400), is a lower bound (25 seeds), and depends on how many items sit near
+alpha (see ?`easyRasch2-reproducibility`, B1-5). Approved and applied:
+the vignette NOTE was reworded (easyRasch2.Rmd.orig, 1000 to 2000 iterations,
+qualified figure, FDR sentence). In RMitemInfit, the help text is qualified,
+and the hard-coded 400-999 caption sentence was replaced by
+`.iteration_note()`, as for SW3/SW4. man/RMitemInfit.Rd regenerated.
+Tests: infit-flagging-defaults 42, infit_pvalue 573, conditional_infit 59,
+all pass.

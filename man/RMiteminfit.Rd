@@ -120,6 +120,16 @@ mean of the item's CML thresholds minus the mean WLE person location,
 a description of targeting. The \code{iarm} package must be installed (it is
 in Suggests).
 
+\strong{Targeting.} Misfit is harder to detect in items located far from the
+person mean, where fewer persons respond in the range in which the item
+discriminates. Detection held up for items about 1 logit from the
+person mean and was clearly lower at 2 logits (Johansson, 2025). Under
+the Westfall-Young correction, detection at n = 250 was 15 to 25
+percentage points lower for items 1.4 to 1.8 logits off target than for
+items near the person mean, and the gap mostly closed at n = 600
+(Johansson, 2026). An off-target item that is not flagged is therefore
+weak evidence that it fits.
+
 \strong{Bootstrap p-values.} Each item's observed statistic is compared with
 its simulated values from \code{cutoff$results}. The test statistic is the
 deviation from the mean of the observed and simulated values together,
@@ -139,9 +149,11 @@ size, and are reported with the simulated interval, not instead of it.
 studentised by, so the observed and simulated statistics are
 exchangeable under the model, and the family-wise error rate is at the
 nominal level at any number of iterations in \code{\link[=RMitemInfitCutoff]{RMitemInfitCutoff()}}.
-More iterations make decisions reproducible. Two analysts using
-different seeds disagree about at least one item roughly 10\% of the
-time at 400 iterations and 4\% at 2000 (Johansson, 2026). A message says
+More iterations make decisions reproducible. In simulations with
+misfitting items, two analysts using different seeds disagreed about at
+least one item in about 10\% of datasets at 400 iterations and 4\% at 2000
+(Johansson, 2026); with data that fit the model it is rare (see
+\link{easyRasch2-reproducibility}). A message says
 so below 400 iterations, and the caption below 1000. Use 1000 to 2000
 for a final analysis. The uncorrected p-values are well calibrated even
 at a few hundred iterations.
@@ -220,6 +232,10 @@ if (requireNamespace("iarm", quietly = TRUE)) {
 Ferreira, J. A. (2024). Methods of testing a 'small' or 'moderate' number
 of hypotheses simultaneously. \emph{Journal of Statistical Theory and Practice,
 19}(1), 6. \doi{10.1007/s42519-024-00412-4}
+
+Johansson, M. (2025). Detecting item misfit in Rasch models.
+\emph{Educational Methods & Psychometrics, 3}(18).
+\doi{10.61186/emp.2025.5}
 
 Johansson, M. (2026). Simulation-based cutoffs for conditional item fit in
 Rasch models: Iterations, multiplicity correction, and decision stability.

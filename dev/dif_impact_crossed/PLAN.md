@@ -407,6 +407,46 @@ Output: `crossed_sim3.rds` (summary, tracked) + dated copy,
 `crossed_sim3_cells/` (ignored). After the run: update the help page's
 Intervals paragraph (it now says the new forms are unchecked).
 
+### Results (host run 2026-12-11, 8 cores, 10.3 h, 500 replications per cell)
+
+48 cells, no errors, no warnings, all truths converged. SE ratio = mean SE
+/ SD of errors; coverage of 95% intervals. Ranges over the 8 cells of
+each item type x share design (k, n, gamma):
+
+| Quantity | SE ratio | Coverage | Lowest cells |
+|---|---|---|---|
+| Impact (all estimators) | 0.95 to 1.08 | .928 to .976 | poly .5/.5 |
+| Projection | 0.95 to 1.08 | .926 to .978 | poly .5/.5, latent and WLE |
+| Per-item, central item | 0.93 to 1.08 | .912 to .972 | .5/.5, n = 200 |
+| Per-item, second item | 0.93 to 1.07 | .890 to .978 | .5/.5, n = 200 |
+| Rates, keep and split | 0.90 to 1.09 | .916 to .972 | |
+
+- Equal shares, the failure of step 4, now hold for every estimator
+  (impact .928 to .970, projection at equal target shares .926 to .962).
+- 30 of 576 impact, projection and per-item rows are below .925, all but
+  a few per-item rows at equal shares with n = 200. Their SE ratios are
+  0.93 to 1.03, so the SE has the right size and the shortfall comes from
+  heavier tails of the errors near a true value of about zero.
+- Bias up to 0.22 SD of the errors (latent and WLE, poly, .5/.5), mostly
+  below 0.15.
+- Rates keep - split, all replications: SE ratios down to 0.01 in some
+  cells but coverage .982 to 1. With two DIF items the rule differs in a
+  few replications (2.8% in cell 1), so the difference is exactly 0 in
+  most and jumps in the rest. The SE describes the jump size, not the mix.
+  Step 4 had no such rows (one DIF item, the rule never differed there).
+  Where the rule differs, with 50 or more replications: .924 to .966,
+  ratios 0.82 to 1.06. The 86 rows outside .90 coverage or 0.8 to 1.25
+  ratio there have 2 to 50 replications (.85 to .88 at 26 to 50).
+
+Docs updated 2026-12-11 (user yes): help page Intervals paragraph,
+dev/dif_impact.qmd Study 4 (first run, diagnosis, influence values, final
+run, fig-s4-coverage, tbl-s4-diag, tbl-s4-final, Implications 1/7/8,
+Limitations, Run notes), rasch_book chapter Study 4 (final run only:
+fig-dimp-s4-coverage, tbl-dimp-s4, estimation section, summary, items 1/7/9,
+Not covered, Reproduction), with scripts/dif-impact/crossed_coverage.R (=
+crossed_sim3.R adapted to the book) and results/dif-impact/crossed_coverage.rds
+(= crossed_sim3.rds).
+
 ## Log
 
 - 2026-12-09: plan, script, smoke test.
@@ -448,3 +488,6 @@ Intervals paragraph (it now says the new forms are unchecked).
 - 2026-12-10: fix 2 (IF SE) implemented, tests pass, crossed_sim2.R written and smoke-tested (step 4e). Host run pending.
 - 2026-12-10: crossed_sim2.R grid changed to poly 5/10, dich 10/20 (user), smoke-tested.
 - 2026-12-10: batch 2 review fixes DS1/DS2 (per-item IF SE, full projection SE); crossed_sim3.R written and smoke-tested (step 4f), replaces crossed_sim2.R. Host run pending.
+- 2026-12-11: crossed_sim3 host run checked (step 4f results). All intervals hold; help page update pending.
+- 2026-12-11: help page, dev qmd and book chapter updated with Study 4 (above). Renders by the user.
+- 2026-12-11: book reruns prepared for the new SEs (user yes): scripts/dif-impact/dif_impact_sim_v2.R + dif_impact_sim_analysis_v2.R (Study 2, impact SE from the package, 6-8 h) and dif_impact_ext_sim_3d.R (Study 3 per-item and projection SEs from the package, about 1 h). Run 3c records rates only and needs no rerun. Both smoke-tested; host runs pending.

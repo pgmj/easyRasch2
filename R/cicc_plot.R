@@ -56,9 +56,8 @@
 #'   `ggplot` objects. With `dif_var`, the partial gamma table is also
 #'   attached as `attr(., "dif_gamma")`, for convenience. It is the result
 #'   of `RMdifGamma(data, dif_var, output = "dataframe")` on the same
-#'   respondents. For a test, call [RMdifGamma()] with the result of
-#'   [RMdifGammaCutoff()] as `cutoff`, which gives bootstrap p-values
-#'   corrected across items.
+#'   respondents. To test DIF, use [RMdifAnchor()], which links the groups
+#'   through anchor items instead of the total score.
 #'
 #' @details
 #' \strong{Data.} Only complete cases are used, and with `dif_var` also only
@@ -123,8 +122,7 @@
 #' a non-parametric effect size, the same statistic as in [RMdifGamma()].
 #' The plot shows the estimate only. Its asymptotic interval and p-value
 #' come from a normal approximation that rejected too often when there was
-#' no DIF (dichotomous items). To test DIF, use [RMdifGamma()] with the
-#' result of [RMdifGammaCutoff()] as `cutoff`.
+#' no DIF (dichotomous items). To test DIF, use [RMdifAnchor()].
 #'
 #' @references
 #' Andersen, E. B. (1995). Polytomous Rasch models and their estimation. In
@@ -141,7 +139,7 @@
 #' *Psychological Test and Assessment Modeling, 65*(2), 206-219.
 #'
 #' @seealso [RMitemInfit()] and [RMitemRestscore()] for item fit tests,
-#'   [RMdifGamma()] and [RMdifAnchor()] for DIF tests,
+#'   [RMdifAnchor()] for DIF tests,
 #'   [RMitemCatFitPlot()] for category-level plots given the total score.
 #'
 #' @examples
@@ -585,7 +583,7 @@ RMitemICCPlot <- function(data,
   if (dif_mode) {
     cap <- paste0(cap, sprintf(paste0(
       " %s is the partial gamma DIF coefficient, an effect size. Test DIF ",
-      "with RMdifGamma() and a RMdifGammaCutoff() result."), g))
+      "with RMdifAnchor()."), g))
   }
   cap
 }

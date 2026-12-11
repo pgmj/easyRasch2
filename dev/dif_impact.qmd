@@ -847,21 +847,162 @@ With the package's rule, the focal group's rule differed between keep and split 
 
 The rates of keep and split covered `r mr(k3s$coverage)` in the sample and `r mr(k3p$coverage)` projected (@fig-s3-coverage), against `r mr(k2s$cov_delta)` and `r mr(k2p$cov_delta)` with the rule of the second run on the same cells. The SE ratio was `r mr(k3s$se_ratio, r2)` in the sample. The difference keep − split, over the replications where the rules differ, covered `r p3(pool(dz3s, "coverage"))` pooled in the sample (`r format(sum(dz3s$reps_nonzero), big.mark = " ")` replications) and `r p3(pool(dz3p, "coverage"))` projected. Per cell and quantity with at least 100 such replications the coverage was `r mr(dz3_100$coverage)` over `r nrow(dz3_100)` rows, against `r mr(dz2_100$cov_delta)` over `r nrow(dz2_100)` rows in the second run, where the rules differed far less often. The package's rule thus gives intervals about as accurate as the rule of the second run, and keep − split now shows the change in the focal rule whenever equating shifts a score by half a point or more.
 
+## Study 4: comparing groups that are not the DIF groups {#sec-s4}
+
+With `compare_var`, the DIF is estimated between the groups of the DIF variable (here gender) and the impact is the bias in the difference between the groups of `compare_var` (here two groups, A and B). The mean of each compared group is biased by the share-weighted bias of its two DIF groups, so the impact depends on how much the share of the focal DIF group differs between A and B. With equal shares it is close to zero, and with shares 0 and 1 the compared groups are the DIF groups, the comparison without `compare_var`. The population values are in `dif_impact_crossed/PLAN.md` (step 1) and in the rasch_book chapter (Study 1). Every development step below is logged in the same file, steps 4 to 4f.
+
+```{r s4-prep}
+#| include: false
+# Study 4: dif_impact_crossed/. First run crossed_sim.R (host 2026-12-10),
+# diagnostics crossed_diag.R and crossed_diag2.R (container 2026-12-10),
+# final run crossed_sim3.R (host 2026-12-11).
+cs1 <- readRDS(file.path("dif_impact_crossed", "crossed_sim.rds"))
+cs3 <- readRDS(file.path("dif_impact_crossed", "crossed_sim3.rds"))
+cd1 <- readRDS(file.path("dif_impact_crossed", "crossed_diag.rds"))$summary
+cd2 <- readRDS(file.path("dif_impact_crossed", "crossed_diag2.rds"))$summary
+s1 <- cs1$summary
+s3 <- cs3$summary
+cells_err <- function(s) {
+  u <- unique(s[, c("type", "k", "gamma", "n", "p_A", "n_errors")])
+  sum(u$n_errors)
+}
+imp1 <- pick(s1, context = "impact")
+imp1_eq <- pick(imp1, p_A = 0.5)
+imp1_ne <- imp1[imp1$p_A != 0.5, ]
+by_est <- function(d, est) pick(d, quantity = est)
+rt1 <- s1[grepl("^rates", s1$context) & !grepl("^diff", s1$quantity) &
+            s1$sd_err > 1e-8, ]
+# Final run
+q_lab <- c(impact = "Impact", projection = "Projected impact",
+           item_central = "Per-item, central item",
+           item_second = "Per-item, second item")
+main3 <- s3[s3$context %in% names(q_lab), ]
+low3 <- main3[main3$coverage < 0.925, ]
+rt3 <- s3[grepl("^rates", s3$context) & !grepl("^diff", s3$quantity) &
+            s3$sd_err > 1e-8, ]
+dz3 <- s3[grepl("^rates", s3$context) & grepl("^diff", s3$quantity) &
+            s3$subset == "rule_differs_focal" & s3$reps >= 50 &
+            s3$sd_err > 1e-8, ]
+dzall3 <- s3[grepl("^rates", s3$context) & grepl("^diff", s3$quantity) &
+               s3$subset == "all" & s3$sd_err > 1e-8, ]
+dzsmall3 <- s3[grepl("^rates", s3$context) & grepl("^diff", s3$quantity) &
+                 s3$subset == "rule_differs_focal" & s3$reps < 50 &
+                 s3$sd_err > 1e-8, ]
+bias_ratio <- abs(main3$bias) / main3$sd_err
+# Diagnostics: rows matched by type, shares and estimator
+dg <- merge(cd1[, c("type", "p_A", "estimator", "reps", "sd_err", "ratio_pkg",
+                    "cov_pkg", "ratio_shift_person", "cov_shift_person")],
+            cd2[, c("type", "p_A", "estimator", "ratio_if", "cov_if")])
+dg_sum <- pick(dg, estimator = "sum")
+dg_wle_poly <- pick(dg, estimator = "wle", type = "poly")
+dg_wle_dich <- pick(dg, estimator = "wle", type = "dich")
+dg_lat <- pick(dg, estimator = "latent")
+dgv <- function(d, p) d[d$p_A == p, ]
+mc_half <- 2 * sqrt(0.95 * 0.05 / cs3$reps)
+```
+
+### Design {#sec-s4-design}
+
+The DIF is by gender, with men as the reference group and women as the focal group. Groups A and B have a share of women of $p_A$ and $p_B$ and $n$ persons each, with fixed cell sizes (round($p n$) women). Latent values are normal with SD 1, with mean 0 in A and 0.5 in B, plus $\gamma$ for women. Each replication runs the package's internal estimation function, the code `RMdifImpact()` runs, with the A/B comparison, a sum-score cut (the rounded expected raw score of men at $\theta$ = 0.5) and a target population of 1000 persons per compared group. The impact targets are population values at the true parameters and the sample design, and the rate targets are the rates of the fitted rule under the true model, per compared group.
+
+The first run (`crossed_sim.R`) had one central DIF item of 1 logit, dichotomous and four-category items, 5 and 20 items, $\gamma$ = 0 or −0.5, $n$ = 200 or 500 and shares .5/.5, .3/.7 or 0/1. That is `r nrow(cs1$cells)` cells with `r cs1$reps` replications each. The target population had shares .2/.8 (0/1 for the 0/1 designs, since the package cannot project to a cell without respondents).
+
+The final run (`crossed_sim3.R`) had two DIF items in the same direction, the central item with DIF = 1 and the item nearest to location 1 with DIF = 0.6, so that per-item impacts exist. The test lengths were 5 and 10 four-category items and 10 and 20 dichotomous items, since 20 four-category items is an unrealistic scale and 5 dichotomous items gives only six raw scores. The other factors were as in the first run, again `r nrow(cs3$cells)` cells with `r cs3$reps` replications. Designs with equal shares projected to a target with equal shares, to test the projected impact there. The per-item targets come from the shift CML with that item common and the other DIF item split, fitted to the population statistics at the sample design, minus split.
+
+### First run: the impact interval at equal shares {#sec-s4-first}
+
+The impact SE was then the delta method on the estimated shifts, as in Studies 2 and 3. The rates held in all designs (SE ratio `r rng(rt1$se_ratio)`, coverage `r rng(rt1$coverage, p3)`). With unequal shares the impact interval was close to nominal (SE ratio `r rng(imp1_ne$se_ratio)`, coverage `r rng(imp1_ne$coverage, p3)`), lowest for the WLE and latent means with four-category items and shares .3/.7. With equal shares the impact interval was far too narrow, most of all for the sum score (@fig-s4-coverage, top row):
+
+- sum score: SE ratio `r rng(by_est(imp1_eq, "sum")$se_ratio)`, coverage `r rng(by_est(imp1_eq, "sum")$coverage, p3)`
+- WLE mean: SE ratio `r rng(by_est(imp1_eq, "wle")$se_ratio)`, coverage `r rng(by_est(imp1_eq, "wle")$coverage, p3)`
+- latent mean: SE ratio `r rng(by_est(imp1_eq, "latent")$se_ratio)`, coverage `r rng(by_est(imp1_eq, "latent")$coverage, p3)`
+
+The impact there is small, with an SD of the error of at most `r r3(max(by_est(imp1_eq, "sum")$sd_err))` raw points and `r r3(max(imp1_eq$sd_err[imp1_eq$quantity != "sum"]))` logits. With equal shares the shifts bias both compared groups by about the same amount, so the impact barely depends on them and their SE goes to zero. `r cells_err(s1)` of `r format(nrow(cs1$cells) * cs1$reps, big.mark = " ")` replications stopped on a cell whose latent distribution could not be fitted, all with 5 dichotomous items and 200 persons per group.
+
+### Diagnosis {#sec-s4-diagnosis}
+
+Two diagnostic runs (`crossed_diag.R`, `crossed_diag2.R`) used the same `r cd1$reps[1]` samples per cell for 5 items, both item types, $\gamma$ = 0, $n$ = 500 and the three share designs (@tbl-s4-diag). The first added two candidate parts to the shift SE:
+
+1. **Person sampling.** The impact of the WLE mean and sum score is the difference between the compared groups of share-weighted cell means of $D = \text{score}_\text{keep} - \text{score}_\text{split}$, a function of the raw score and the DIF group. Given the item parameters, its variance is the sum over cells of $w^2 \text{var}_\text{cell}(D) / n_\text{cell}$. The SD of the impact recomputed at the true parameters on each sample, which needs no formula, matched it in every cell. Added to the shift SE, it gave the sum-score interval the right width with equal shares (SE ratio `r rng(dgv(dg_sum, 0.5)$ratio_shift_person)`, coverage `r rng(dgv(dg_sum, 0.5)$cov_shift_person, p3)`, against SE ratios of `r rng(dgv(dg_sum, 0.5)$ratio_pkg)` and coverage of `r rng(dgv(dg_sum, 0.5)$cov_pkg, p3)` without it) and the WLE interval for dichotomous items (`r rng(dg_wle_dich$ratio_shift_person)`). For four-category items the WLE interval stayed too narrow (`r rng(dg_wle_poly$ratio_shift_person[dg_wle_poly$p_A > 0])` with shares .5/.5 and .3/.7), so the SE also lacked the error of the other item parameters.
+2. **All split-model parameters, keep held fixed.** This SE was 2.5 to 3.6 times too large with equal shares. The keep (pooled) parameters come from the same persons as the split parameters, and their errors largely cancel in the impact. Holding keep fixed leaves out that cancellation.
+
+### Influence values {#sec-s4-if}
+
+The impact is a function $F(\hat\theta_k, \hat\theta_s, \hat p)$ of the keep (pooled CML) parameters, the split (shift CML) parameters and the raw-score distributions of the four cells (compared group × DIF group). All three come from the same persons, so the SE is computed from each person's influence value,
+$$
+L_i = J_k\, \text{IF}_{k,i} + J_s\, \text{IF}_{s,i} + \frac{\partial F}{\partial p_{c(i)}}[r_i] \Big/ n_{c(i)},
+$$
+where $\text{IF} = -V \times$ the person's CML score (the category indicators minus their expectation given the raw score, from the derivatives of the elementary symmetric functions), $V$ the inverse Hessian of each CML, $J_k$ and $J_s$ the derivatives of $F$ with the cell distributions fixed, and $\partial F / \partial p$ the raw-score part (linear for the WLE mean and sum score, from the implicit function theorem on the mixture MML for the latent mean). The variance is the sum over cells of $n_c / (n_c - 1)$ times the sum of squared within-cell deviations of $L_i$, since the cell sizes are fixed by the design. The cancellation between keep and split is part of it, since both influence values come from the same persons. On the diagnostic samples it gave SE ratios of `r rng(dg$ratio_if)` and coverage of `r rng(dg$cov_if, p3)` in every cell, for all three estimators (@tbl-s4-diag).
+
+In the package, $J_k$ and $J_s$ take one Newton step from the fitted solutions for each perturbed parameter (the WLE of every raw score, the equating, the mixture MML fits) instead of solving them afresh. That is exact to first order and reduced the time of one call with 20 four-category items and 1000 persons from 29 s to 4 s. The SEs agreed with those of the diagnostic to six decimals for the sum score and WLE mean and within 0.5% for the latent mean. The same form is used without `compare_var`, where the cells are the two DIF groups.
+
+A code review then found that the per-item impacts and the projection still had SEs from the shifts alone. The per-item SE now uses the same influence values, with the model that keeps item $j$ common in place of the pooled one. The projection SE is the delta method on all split-model parameters and on the latent moments that come from the data, with the moments following the item parameters. In the projection the target population is fixed, so there is no person-sampling part.
+
+### Final run {#sec-s4-final}
+
+`r if (cells_err(s3) == 0) "No" else cells_err(s3)` replications failed, none had warnings, and all targets converged. Every interval was close to nominal (@fig-s4-coverage, @tbl-s4-final):
+
+- impact: SE ratio `r rng(pick(main3, context = "impact")$se_ratio)`, coverage `r rng(pick(main3, context = "impact")$coverage, p3)`, with equal shares `r rng(pick(main3, context = "impact", p_A = 0.5)$coverage, p3)`
+- projected impact: `r rng(pick(main3, context = "projection")$se_ratio)` and `r rng(pick(main3, context = "projection")$coverage, p3)`, with equal target shares `r rng(pick(main3, context = "projection", p_A = 0.5)$coverage, p3)`
+- per-item impacts: `r rng(main3$se_ratio[grepl("^item", main3$context)])` and `r rng(main3$coverage[grepl("^item", main3$context)], p3)`
+- rates of keep and split: `r rng(rt3$se_ratio)` and `r rng(rt3$coverage, p3)`
+
+`r nrow(low3)` of `r nrow(main3)` rows of the impact, projection and per-item impacts covered less than .925, `r sum(grepl("^item", low3$context) & low3$p_A == 0.5 & low3$n == 200)` of them per-item rows with equal shares and 200 persons per group. Their SE ratios were `r rng(low3$se_ratio)`, so the SE has the right size and the lower coverage comes from heavier tails of the error near a true value of about zero. The absolute bias was at most `r r2(max(bias_ratio))` SD of the error (median `r r2(stats::median(bias_ratio))`), largest for the latent and WLE means with four-category items and equal shares.
+
+**Keep − split rates.** With two DIF items the two fitted rules occasionally differ, so the difference is exactly zero in most replications and non-zero in the rest. Over all replications the SE ratio was as low as `r r2(min(dzall3$se_ratio))`, while the coverage was at least `r p3(min(dzall3$coverage))`. The SE describes the non-zero values, not their mixture with the zeros. The first run had no such rows, since with one DIF item the rules never differed in those cells. In the replications where the focal rule differed, rows with at least 50 such replications covered `r rng(dz3$coverage, p3)` (SE ratio `r rng(dz3$se_ratio)`). Rows with fewer replications (`r nrow(dzsmall3)` rows with `r min(dzsmall3$reps)` to `r max(dzsmall3$reps)`) vary too much to judge.
+
+```{r fig-s4-coverage}
+#| echo: false
+#| fig-height: 4.6
+#| fig-cap: "Study 4. Coverage of nominal 95% CIs (left) and SE ratio, the mean SE divided by the SD of the error (right), by the shares of the focal DIF group in the two compared groups. Each point is one estimator (impacts) or one rate in one cell, jittered vertically. Top row: the impact SE of the first run, from the shifts alone. The other rows: the final run, with the impact SE from influence values. Rates: keep and split, per compared group, in the sample and the target population. Grey band: .95 ± two Monte Carlo SEs for 500 replications. Values for the final run in @tbl-s4-final."
+lev <- c("Impact, shifts only (first run)", unname(q_lab), "Rates, keep and split")
+f_rows <- rbind(
+  data.frame(out = lev[1], p_A = imp1$p_A, coverage = imp1$coverage,
+             se_ratio = imp1$se_ratio),
+  data.frame(out = unname(q_lab[main3$context]), p_A = main3$p_A,
+             coverage = main3$coverage, se_ratio = main3$se_ratio),
+  data.frame(out = lev[6], p_A = rt3$p_A, coverage = rt3$coverage,
+             se_ratio = rt3$se_ratio))
+f_long <- rbind(
+  data.frame(f_rows[, c("out", "p_A")], what = "Coverage", value = f_rows$coverage),
+  data.frame(f_rows[, c("out", "p_A")], what = "SE ratio", value = f_rows$se_ratio))
+f_long$out <- factor(f_long$out, levels = rev(lev))
+f_long$shares <- factor(f_long$p_A, levels = c(0.5, 0.3, 0),
+                        labels = c(".5/.5", ".3/.7", "0/1"))
+band <- data.frame(what = "Coverage", ymin = 0.5, ymax = length(lev) + 0.5,
+                   xmin = 0.95 - mc_half, xmax = 0.95 + mc_half)
+ref <- data.frame(what = c("Coverage", "SE ratio"), x = c(0.95, 1))
+set.seed(20261211)
+ggplot(f_long, aes(value, out, colour = shares, shape = shares)) +
+  geom_rect(data = band, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+            inherit.aes = FALSE, fill = "grey88") +
+  geom_vline(data = ref, aes(xintercept = x), linetype = "dotted") +
+  geom_jitter(height = 0.25, width = 0, size = 1.5, alpha = 0.6) +
+  scale_colour_manual(name = "Shares of the focal group (A/B)",
+                      values = c(".5/.5" = "#D55E00", ".3/.7" = "#0072B2",
+                                 "0/1" = "#009E73")) +
+  scale_shape_manual(name = "Shares of the focal group (A/B)",
+                     values = c(".5/.5" = 16, ".3/.7" = 17, "0/1" = 15)) +
+  facet_wrap(~ what, scales = "free_x") +
+  labs(x = NULL, y = NULL)
+```
+
 ## Implications for RMdifImpact()
 
-1. **The estimation works.** With the right items split, the impact on the group difference (all three estimators), the largest local bias and the local bias at a cut-off are close to unbiased, and the delta-method CIs are close to nominal. No bootstrap is needed for them.
+1. **The estimation works.** With the right items split, the impact on the group difference (all three estimators), the largest local bias and the local bias at a cut-off are close to unbiased, and the delta-method CIs of Studies 2 and 3 are close to nominal. The package now computes the SE of the impact and the per-item impacts from per-person influence values, and that of the projected impact by the delta method on all split-model parameters and the latent moments (Study 4). Those CIs are close to nominal as well. No bootstrap is needed for them.
 2. **The item set is the weak point.** Missed DIF items are the main failure, and the function cannot detect them. With few items, a false flag can cancel part of a real impact. The output and the help page have to say that the result holds for the items given.
 3. **Relevance has to be judged by size.** After selection, an impact CI that excludes zero says nothing beyond the DIF test. The size is reported on the scales of @fig-s1-scales: the share of the group difference and the SMD for a group comparison, and the largest local bias in SEM units for individuals. The bias in SE units shows whether a CI for the group difference can be trusted, and it grows with the study size for the same DIF. The function reports all of them without a threshold or a verdict.
 4. **Report the largest local bias with its location**, and the value at a user-supplied cut-off, but not the smallest.
 5. **Split and remove are equivalent for group comparisons.** Split keeps the item's precision for individual scores.
 6. **Individual scores.** Total misclassification hides the direction of the DIF, and the false-negative and false-positive rates per group show it (@fig-s3-rates). The rates are those of the classification rule the fit gives, reported with the rule as a raw-score cut per group and strategy, with delta-method CIs. The difference keep − split is zero whenever both strategies give the same rule, and its CI is the least accurate output. On the sum-score scale, an equated focal score counts as at or above the cut when its nearest whole score is (see "Sum-score rates with the package's rule").
-7. **Per-item impacts and projection.** With several DIF items, the impact of each is reported with the SE $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times SE(\widehat{\text{DIF}}_j)$. The impact, its size in SE units and the rates can be projected to a target population with given group sizes and latent distributions.
+7. **Per-item impacts and projection.** With several DIF items, the impact of each is reported. Its SE was $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times SE(\widehat{\text{DIF}}_j)$ in Study 3 and is now computed from influence values (Study 4). The impact, its size in SE units and the rates can be projected to a target population with given group sizes and latent distributions.
+8. **Other groups.** With `compare_var`, the impact is the bias in the difference between groups that are not the DIF groups. It depends on how much the share of the focal DIF group differs between them, and with equal shares it is small and its error comes mostly from the sampling of persons, which an SE from the shifts alone leaves out (Study 4).
 
 Open decisions for the function are listed in `dif-impact-design.md`.
 
 ## Limitations
 
-The studies cover uniform DIF only, two groups, normal latent distributions with equal SDs, and in Study 2 one item type (four categories) and one focal mean. The strategies in Study 2 were linked to the true metric through the DIF-free items, which isolates the effect of the DIF from anchor error. Anchor error enters only through the flagged item sets. Study 3 used the true DIF items only. The sum-score rates of its second run used a split rule that differs from the one in RMdifImpact(), and the third run repeated them with the package's rule.
+The studies cover uniform DIF only, two groups, normal latent distributions with equal SDs, and in Study 2 one item type (four categories) and one focal mean. The strategies in Study 2 were linked to the true metric through the DIF-free items, which isolates the effect of the DIF from anchor error. Anchor error enters only through the flagged item sets. Study 3 used the true DIF items only. The sum-score rates of its second run used a split rule that differs from the one in RMdifImpact(), and the third run repeated them with the package's rule. Studies 2 and 3 checked the earlier, shift-only forms of the impact, per-item and projection SEs. Study 4 checked the present forms, with the true DIF items, DIF items in the same direction, one comparison variable with two groups and a sum-score cut only.
 
 ## Run notes
 
@@ -870,6 +1011,7 @@ The studies cover uniform DIF only, two groups, normal latent distributions with
 - Study 3, first run: `dif_impact_ext_sim.R`, host run 2026-11-18, seeds `20261120 + cell`, 1000 replications. The worker count changed at a restart, and mclapply streams depend on it, so a rerun does not reproduce the file bit for bit. `dif_impact_ext_sim_analysis.R` writes `dif_impact_ext_sim/ext_results_slim.rds`.
 - Study 3, second run: `dif_impact_ext_sim_3b.R`, host run 2026-11-18 on 10 workers, seeds `20261130 + cell`, 500 replications. `dif_impact_ext_sim_3b_analysis.R` writes `dif_impact_ext_sim/ext3b_results_slim.rds`. The full results files of both runs are not tracked.
 - Study 3, third run: `dif_impact_ext_sim_3c.R`, host run 2026-11-19 on 10 workers (1.3 h), seeds `20261140 + cell` with one L'Ecuyer-CMRG stream per replication, 500 replications, easyRasch2 `r e3$package_version`. `dif_impact_ext_sim_3c_analysis.R` writes `dif_impact_ext_sim/ext3c_results_slim.rds`.
+- Study 4: scripts and results in `dif_impact_crossed/`, log in its `PLAN.md`. First run `crossed_sim.R`, host 2026-12-10 (8 workers, 3.4 h), seeds `20261209 + cell`, 500 replications, writes `crossed_sim.rds`. Diagnostics `crossed_diag.R` and `crossed_diag2.R`, container 2026-12-10 (4 workers, 14 and 24 min), seeds `20261210 + cell` (same samples in both), 200 replications, write `crossed_diag.rds` and `crossed_diag2.rds`. Final run `crossed_sim3.R`, host 2026-12-11 (8 workers, 10.3 h), seeds `20261210 + cell`, 500 replications, easyRasch2 `r cs3$package_version`, writes `crossed_sim3.rds`. One L'Ecuyer-CMRG stream per replication. Per-cell files (`*_cells/`) are not tracked. `crossed_sim2.R` was written for an intermediate version of the SEs and not run.
 - Sum-score rule check: `dif_impact_sum_rule_check.R` (deterministic, seconds, 2026-11-19) writes `dif_impact_ext_sim/sum_rule_slim.rds`, the focal rule at the true parameters under keep, the simulated split rule and the package's.
 
 ## Appendix: tables
@@ -911,3 +1053,42 @@ kable(tab_cov, row.names = FALSE, align = "llrrr")
 kable(tab_rates, row.names = FALSE, align = "lrcccc")
 ```
 
+```{r tbl-s4-diag}
+#| echo: false
+#| tbl-cap: "Study 4, diagnostic runs. Impact SE ratio (mean SE / SD of the error) and coverage of nominal 95% CIs for three forms of the SE, on the same samples. 5 items, γ = 0, 500 persons per compared group, 200 replications per cell. Shifts: delta method on the shifts. + person: with the person-sampling part (sum score and WLE mean only). Influence: per-person influence values. SD: SD of the error (raw points for the sum score, logits otherwise)."
+dgt <- dg[order(dg$type, -dg$p_A, match(dg$estimator, c("sum", "wle", "latent"))), ]
+kable(data.frame(
+  Items = ifelse(dgt$type == "dich", "Dichotomous", "Four categories"),
+  Shares = c(`0.5` = ".5/.5", `0.3` = ".3/.7", `0` = "0/1")[as.character(dgt$p_A)],
+  Estimator = c(sum = "Sum score", wle = "WLE mean", latent = "Latent mean")[dgt$estimator],
+  SD = r3(dgt$sd_err),
+  `Ratio, shifts` = r2(dgt$ratio_pkg),
+  `Ratio, + person` = ifelse(is.na(dgt$ratio_shift_person), "", r2(dgt$ratio_shift_person)),
+  `Ratio, influence` = r2(dgt$ratio_if),
+  `Cov., shifts` = p3(dgt$cov_pkg),
+  `Cov., + person` = ifelse(is.na(dgt$cov_shift_person), "", p3(dgt$cov_shift_person)),
+  `Cov., influence` = p3(dgt$cov_if),
+  check.names = FALSE), row.names = FALSE, align = "lllrrrrrrr")
+```
+
+```{r tbl-s4-final}
+#| echo: false
+#| tbl-cap: "Study 4, final run. SE ratio (mean SE / SD of the error) and coverage of nominal 95% CIs, range over the cells of each item type and share design (two test lengths, γ = 0 or −0.5, 200 or 500 persons per compared group) and, for the impacts, the three estimators. Rates: keep and split, per compared group, in the sample and the target population (rows without variation left out). 500 replications per cell."
+fin <- rbind(
+  data.frame(q = unname(q_lab[main3$context]), type = main3$type, p_A = main3$p_A,
+             se_ratio = main3$se_ratio, coverage = main3$coverage),
+  data.frame(q = "Rates, keep and split", type = rt3$type, p_A = rt3$p_A,
+             se_ratio = rt3$se_ratio, coverage = rt3$coverage))
+fin$q <- factor(fin$q, levels = c(unname(q_lab), "Rates, keep and split"))
+agg <- do.call(rbind, lapply(split(fin, list(fin$p_A, fin$type, fin$q), drop = TRUE),
+                             function(d) data.frame(q = d$q[1], type = d$type[1], p_A = d$p_A[1],
+                                                    rows = nrow(d), ratio = rng(d$se_ratio),
+                                                    cov = rng(d$coverage, p3))))
+agg <- agg[order(agg$q, agg$type, -agg$p_A), ]
+kable(data.frame(
+  Quantity = as.character(agg$q),
+  Items = ifelse(agg$type == "dich", "Dichotomous", "Four categories"),
+  Shares = c(`0.5` = ".5/.5", `0.3` = ".3/.7", `0` = "0/1")[as.character(agg$p_A)],
+  Rows = agg$rows, `SE ratio` = agg$ratio, Coverage = agg$cov,
+  check.names = FALSE), row.names = FALSE, align = "lllrrr")
+```

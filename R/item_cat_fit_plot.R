@@ -179,8 +179,7 @@
 #' ([RMitemCatFit()], [RMitemInfit()]). Second, the total score includes the
 #' other items: DIF in several items in the same direction shifts the
 #' matching, and DIF-free items can then look different between groups.
-#' [RMdifAnchor()] (item and threshold locations) and [RMdifGamma()] test
-#' DIF.
+#' [RMdifAnchor()] tests DIF in item and threshold locations.
 #'
 #' @return
 #' * `output = "ggplot"`: a [ggplot2::ggplot] object, one row of panels
