@@ -31,17 +31,24 @@ For a more extensive treatment of Rasch analysis in R, see
 <https://pgmj.github.io/raschrvignette/RaschRvign.html>. For a Bayesian
 sibling package, see <https://pgmj.github.io/easyRaschBayes/>.
 
-> **NOTE:** use at least 1000 iterations in the simulation-based
-> functions, and more when you can. More iterations make the bootstrap
-> *p*-values more precise, so decisions about items near the decision
-> boundary depend less on the seed: at 400 iterations, two analyses with
-> different seeds disagree about at least one item roughly 10 percent of
-> the time ([Johansson 2026](#ref-johansson_simulationbased_2026)).
+> **NOTE:** use 1000 to 2000 iterations in the simulation-based
+> functions for a final analysis. Bootstrap *p*-values are estimated
+> from the simulations, so an item whose *p*-value is close to the alpha
+> level can be flagged with one seed and not with another. How often
+> this happens depends on how many items are near that boundary. When
+> the data fit the model it is rare. In simulations with misfitting
+> items, two analyses with different seeds disagreed about at least one
+> item in about 10% of datasets at 400 iterations and 4% at 2000
+> ([Johansson 2026](#ref-johansson_simulationbased_2026)). Setting
+> `seed` makes an analysis reproducible; more iterations make its
+> decisions depend less on the seed (see
+> [`?"easyRasch2-reproducibility"`](https://pgmj.github.io/easyRasch2/dev/reference/easyRasch2-reproducibility.md)).
 > Several functions default to fewer than 1000 iterations, so set
 > `iterations` in each call, as this vignette does. A false discovery
 > rate correction (`correction = "fdr_bh"` or `"fdr_by"`) needs far more
 > iterations than the default family-wise one, because a bootstrap
-> *p*-value can be no smaller than 1/(B+1).
+> *p*-value can be no smaller than 1/(B+1). Under it, flags can also
+> change with the seed when a *p*-value is not close to alpha.
 
 The simulation functions run in parallel when the `mirai` package is
 installed and `options(mc.cores)` is set. Replace `4` with the number of
@@ -468,7 +475,7 @@ mlof$p_value
 #> [1] 0.000999001
 mlof$wle_correlation
 #>   subscale_a subscale_b         r ci_lower  ci_upper      p_value   n
-#> 1          1          2 0.7174163 0.676203 0.7541533 5.994127e-96 600
+#> 1          1          2 0.7174163 0.676203 0.7541533 5.994126e-96 600
 ```
 
 The *p*-value (0.001), the smallest attainable with 1000 iterations,
@@ -498,26 +505,18 @@ in the residual correlation matrix above the cutoff flag LD
 
 q3_cut <- RMlocdepQ3Cutoff(items, iterations = 1000,
                            seed = 4)
-q3_results <- RMlocdepQ3(items, cutoff = q3_cut)
-q3_results$matrix
 ```
 
-|     | q1    | q2    | q3    | q4    | q5    | q6    | q7    | q8    | q9  | above_cutoff |
-|:----|:------|:------|:------|:------|:------|:------|:------|:------|:----|:-------------|
-| q1  |       |       |       |       |       |       |       |       |     |              |
-| q2  | 0.23  |       |       |       |       |       |       |       |     | \*           |
-| q3  | -0.19 | -0.19 |       |       |       |       |       |       |     |              |
-| q4  | 0     | -0.03 | 0.08  |       |       |       |       |       |     | \*           |
-| q5  | -0.2  | -0.25 | 0.09  | 0     |       |       |       |       |     | \*           |
-| q6  | -0.18 | 0.02  | -0.15 | -0.14 | -0.12 |       |       |       |     |              |
-| q7  | -0.13 | -0.18 | -0.2  | -0.08 | -0.13 | -0.05 |       |       |     |              |
-| q8  | -0.17 | -0.3  | -0.18 | -0.16 | -0.1  | -0.18 | 0.08  |       |     | \*           |
-| q9  | -0.12 | 0.06  | -0.23 | -0.31 | -0.24 | 0.02  | -0.19 | -0.11 |     | \*           |
+``` r
 
-Dynamic cut-off: 0.031 (mean Q3 -0.109 + 0.141). Global simulation
-cutoff (99th pctl of max-mean Q3) from 1000 iterations. Correlations
-exceeding the cut-off may indicate local dependence; see the per-pair
-table for detail. n = 600 respondents. {.table}
+RMlocdepQ3Plot(simfit = q3_cut, data = items)$matrix
+```
+
+![\*\*Figure 5.\*\* \*\$Q_3\$ residual correlation matrix, with pairs
+above the global cutoff marked\*](figures/rasch-plot_q3_matrix-1.png)
+
+**Figure 5.** *Q_3 residual correlation matrix, with pairs above the
+global cutoff marked*
 
 For a more powerful Q_3 test, supply the same cutoffs object to
 [`RMlocdepQ3()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepQ3.md).
@@ -536,10 +535,10 @@ q3_plots <- RMlocdepQ3Plot(simfit = q3_cut, data = items, n_pairs = 6)
 q3_plots$pairs
 ```
 
-![\*\*Figure 5.\*\* \*Observed and expected \$Q_3\$
+![\*\*Figure 6.\*\* \*Observed and expected \$Q_3\$
 residuals\*](figures/rasch-plot_q3-1.png)
 
-**Figure 5.** *Observed and expected Q_3 residuals*
+**Figure 6.** *Observed and expected Q_3 residuals*
 
 The pair with the strongest LD is q1-q2 (Q_3 = 0.23, against an expected
 range up to -0.04), which includes the overfit item 2. In all, the test
@@ -590,6 +589,12 @@ positive local dependence between items. Showing top 6 of 36 pairs by
 \|gamma\|. Direction 2: rest score = total - Item2 (item pairs shown in
 the reverse order to direction 1). {.table}
 
+The two tables condition on the rest score of one item of the pair at a
+time. When the two directions differ clearly for a pair, this may
+indicate response dependence in a particular direction: the response to
+one item depends on the response to the other more than the other way
+around.
+
 You can also get simulation-based thresholds for partial gamma LD, using
 [`RMlocdepGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaCutoff.md),
 which can be used with
@@ -604,12 +609,12 @@ a pair.
 
 Item pairs flagged by both Q_3 and partial gamma are the strongest
 candidates for further inspection or possible item revision. Some argue
-for creating testlets by combining a locally dependent pair into a
-single polytomous super-item rather than eliminating one in an LD pair.
-I suggest looking closely at the item content before taking any action.
-Often, one will see very similarly worded items, where one item in an LD
-pair is clearly redundant. Another solution to LD can be the Graphical
-Loglinear Rasch Model by Kreiner and Christensen ([Kreiner
+for combining a locally dependent pair into a single polytomous
+super-item rather than eliminating one item in the pair. I suggest
+looking closely at the item content before taking any action. Often, one
+will see very similarly worded items, where one item in an LD pair is
+clearly redundant. Another solution to LD can be the Graphical Loglinear
+Rasch Model by Kreiner and Christensen ([Kreiner
 2007](#ref-kreiner_validity_2007)), but that is beyond the scope of this
 vignette.
 
@@ -628,10 +633,10 @@ probability of response curves for each item and response category.
 RMitemCatProb(items, category_labels = item_resp)
 ```
 
-![\*\*Figure 6.\*\* \*Item Probability Function
+![\*\*Figure 7.\*\* \*Item Probability Function
 curves\*](figures/rasch-ipf_plot-1.png)
 
-**Figure 6.** *Item Probability Function curves*
+**Figure 7.** *Item Probability Function curves*
 
 In the plot above, each category curve should be the most likely
 response at some part of the latent continuum (x axis). Item category
@@ -655,10 +660,10 @@ locations at which its category is the most likely response.
 RMtargeting(items)
 ```
 
-![\*\*Figure 7.\*\* \*Person-item
+![\*\*Figure 8.\*\* \*Person-item
 targeting\*](figures/rasch-targeting-1.png)
 
-**Figure 7.** *Person-item targeting*
+**Figure 8.** *Person-item targeting*
 
 In the bottom panel, the band for category 2 (“More than half the days”)
 is narrow in most items. A category that is never the most likely
@@ -704,10 +709,10 @@ catfit <- RMitemCatFit(items, iterations = 1000, seed = 9,
 RMitemCatFitPlot(items, type = "calibration", fit = catfit)
 ```
 
-![\*\*Figure 8.\*\* \*Calibration of the cumulative events given the
+![\*\*Figure 9.\*\* \*Calibration of the cumulative events given the
 total score\*](figures/rasch-catfit-calibration-1.png)
 
-**Figure 8.** *Calibration of the cumulative events given the total
+**Figure 9.** *Calibration of the cumulative events given the total
 score*
 
 Each panel plots the observed probability of an event, adjusted to be
@@ -770,12 +775,12 @@ different probabilities of responding in its categories. This section
 shows three of the DIF functions, with gender and age. The [DIF
 vignette](https://pgmj.github.io/easyRasch2/dev/articles/dif.md)
 ([`vignette("dif", package = "easyRasch2")`](https://pgmj.github.io/easyRasch2/dev/articles/dif.md))
-covers all of them, including differences in the spacing of thresholds,
-the practical size of DIF with
+covers them in more detail, including differences in the spacing of
+thresholds, the impact of DIF with
 [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md),
-bootstrap *p*-values for partial gamma, and category curves by group.
-Gender is missing for 31 respondents, and the functions drop these rows
-with a message.
+uniform and non-uniform DIF in the item curves, and category curves by
+group. Gender is missing for 31 respondents, and the functions drop
+these rows with a message.
 
 ### Anchored tests
 
@@ -792,16 +797,17 @@ of anchors and corrections.
 RMdifAnchor(items, dif_var = phq9$gender, output = "ggplot")
 ```
 
-![\*\*Figure 9.\*\* \*Anchored item location differences by
+![\*\*Figure 10.\*\* \*Anchored item location differences by
 gender\*](figures/rasch-dif-anchor-1.png)
 
-**Figure 9.** *Anchored item location differences by gender*
+**Figure 10.** *Anchored item location differences by gender*
 
 Item q9 is flagged. It is easier to endorse for men than for women with
 the same level of depression. Whether the DIF matters for how the scale
 is used is a separate question, which
 [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md)
-answers (see the DIF vignette).
+answers (see the [DIF
+vignette](https://pgmj.github.io/easyRasch2/dev/articles/dif.md)).
 
 ### Conditional item characteristic curves
 
@@ -811,17 +817,20 @@ item with its partial gamma coefficient ([Kreiner
 2007](#ref-kreiner_validity_2007); [Christensen et al.
 2021](#ref-christensen_psychometric_2021)), the association between the
 item and the group given the total score. A positive value means higher
-item scores for men.
+item scores for men. The curves are also a visual check of the type of
+DIF: group curves that run roughly parallel suggest uniform DIF, while
+curves that converge or cross across the score range suggest non-uniform
+DIF.
 
 ``` r
 
 RMitemICCPlot(items, dif_var = phq9$gender, error_band = TRUE)
 ```
 
-![\*\*Figure 10.\*\* \*Partial Gamma DIF Conditional Item Characteristic
+![\*\*Figure 11.\*\* \*Partial Gamma DIF Conditional Item Characteristic
 Curves\*](figures/rasch-dif-cicc-1.png)
 
-**Figure 10.** *Partial Gamma DIF Conditional Item Characteristic
+**Figure 11.** *Partial Gamma DIF Conditional Item Characteristic
 Curves*
 
 Partial gamma is largest for q2, where men have higher item scores than
@@ -829,7 +838,9 @@ women with the same total score. The total score includes the items with
 DIF and has no anchor, so DIF in one item shifts the partial gamma of
 the others, and an item can appear to have DIF only because another item
 has it. Use the plot to screen for DIF and the anchored test to decide
-which items have it. The DIF vignette shows how to read them together.
+which items have it. The [DIF
+vignette](https://pgmj.github.io/easyRasch2/dev/articles/dif.md) shows
+how to read them together.
 
 ### Rasch tree with a continuous covariate
 
@@ -857,8 +868,9 @@ The tree finds no instability by age, so it does not split.
 [`RMdifTree()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifTree.md)
 takes several covariates at once and reports an effect size for each
 item at each split ([Henninger et al.
-2025](#ref-henninger_partial_2025)). The DIF vignette shows a tree with
-gender, age and education.
+2025](#ref-henninger_partial_2025)). The [DIF
+vignette](https://pgmj.github.io/easyRasch2/dev/articles/dif.md) shows a
+tree with gender, age and education.
 
 ## Next step
 
@@ -943,10 +955,10 @@ shows that directly.
 RMreliabilityCurve(items, statistic = "reliability", benchmark = 0.8)
 ```
 
-![\*\*Figure 11.\*\* \*Conditional reliability across the latent
+![\*\*Figure 12.\*\* \*Conditional reliability across the latent
 continuum\*](figures/rasch-relcurve-1.png)
 
-**Figure 11.** *Conditional reliability across the latent continuum*
+**Figure 12.** *Conditional reliability across the latent continuum*
 
 The `benchmark` argument shades the region where the scale reaches a
 stated level and reports the share of respondents inside it, which is
@@ -1020,10 +1032,10 @@ estimates with associated standard errors, use
 RMscoreSE(items, output = "ggplot")
 ```
 
-![\*\*Figure 12.\*\* \*Sum-score to WLE conversion with 95%
+![\*\*Figure 13.\*\* \*Sum-score to WLE conversion with 95%
 CIs\*](figures/rasch-scoreSE-1.png)
 
-**Figure 12.** *Sum-score to WLE conversion with 95% CIs*
+**Figure 13.** *Sum-score to WLE conversion with 95% CIs*
 
 ``` r
 
@@ -1078,10 +1090,10 @@ pfit <- RMpersonFit(items, iterations = 1000, output = "ggplot", seed = 7)
 pfit$lz
 ```
 
-![\*\*Figure 13.\*\* \*Person fit with the lz
+![\*\*Figure 14.\*\* \*Person fit with the lz
 statistic\*](figures/rasch-personfit-1.png)
 
-**Figure 13.** *Person fit with the lz statistic*
+**Figure 14.** *Person fit with the lz statistic*
 
 ## Where to next
 

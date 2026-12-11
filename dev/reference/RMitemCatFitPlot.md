@@ -285,9 +285,7 @@ Second, the total score includes the other items: DIF in several items
 in the same direction shifts the matching, and DIF-free items can then
 look different between groups.
 [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
-(item and threshold locations) and
-[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-test DIF.
+tests DIF in item and threshold locations.
 
 ## References
 

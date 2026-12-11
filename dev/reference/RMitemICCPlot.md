@@ -112,11 +112,9 @@ A `patchwork` figure, or with `output = "list"` a named list of `ggplot`
 objects. With `dif_var`, the partial gamma table is also attached as
 `attr(., "dif_gamma")`, for convenience. It is the result of
 `RMdifGamma(data, dif_var, output = "dataframe")` on the same
-respondents. For a test, call
-[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-with the result of
-[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md)
-as `cutoff`, which gives bootstrap p-values corrected across items.
+respondents. To test DIF, use
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md),
+which links the groups through anchor items instead of the total score.
 
 ## Details
 
@@ -189,10 +187,7 @@ a non-parametric effect size, the same statistic as in
 The plot shows the estimate only. Its asymptotic interval and p-value
 come from a normal approximation that rejected too often when there was
 no DIF (dichotomous items). To test DIF, use
-[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-with the result of
-[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md)
-as `cutoff`.
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md).
 
 ## References
 
@@ -216,8 +211,6 @@ Rasch item fit using conditional item characteristic curves in R.
 and
 [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemrestscore.md)
 for item fit tests,
-[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGamma.md)
-and
 [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifAnchor.md)
 for DIF tests,
 [`RMitemCatFitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatFitPlot.md)

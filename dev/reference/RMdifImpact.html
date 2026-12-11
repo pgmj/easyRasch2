@@ -23,7 +23,7 @@ DIF by gender in a comparison of two clinics)."><meta name="robots" content="noi
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -409,17 +409,19 @@ simulations with 5 and 10 four-category items, one or two DIF items of
 covered close to 95% when the true DIF items were split (most cells
 .92 to .97). The interval for keep - split rates was the least
 accurate, down to .84 in a few cells with a theta cut when the two
-rules differed. With <code>compare_var</code> (dichotomous and four-category
-items, 5 and 20 items, 100 to 500 persons per compared group), the
-rate intervals covered .92 to .97. An impact interval from the shifts
-alone was far too narrow when the compared groups had equal shares of
-the focal group (coverage down to .31), since the impact is then small
-and comes mostly from the sampling of persons. In a check with 5 items
-and 500 persons per compared group, the present intervals covered .92
-to .97 for all three estimators, with equal and unequal shares. Those
-simulations used earlier forms of the per-item and projected-impact
-SEs (from the shifts alone); the present forms have not yet been checked
-by simulation. The results hold for the items given: an item with DIF
+rules differed. Those simulations had the earlier forms of the impact,
+per-item and projection SEs, from the shifts alone. The present forms
+were checked with <code>compare_var</code> and two DIF items (1 and 0.6
+logits), with 5 and 10 four-category or 10 and 20 dichotomous items and
+200 or 500 persons per compared group, where the compared groups had
+shares of the focal group of .5 and .5, .3 and .7, or 0 and 1 (the
+last is the comparison without <code>compare_var</code>). The intervals
+covered .93 to .98 for the impact and the projected impact, .89 to .98
+for the per-item impacts (lowest with equal shares and 200 persons),
+and .92 to .97 for the rates. With equal shares the impact is small and
+comes mostly from the sampling of persons, and an interval from the
+shifts alone covered as little as .31 there.
+The results hold for the items given: an item with DIF
 that is not in <code>items</code> biases every estimate, and with few items a
 falsely flagged item can cancel part of a real impact. The studies are
 reported in full at

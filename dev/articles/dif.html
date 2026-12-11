@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -105,8 +105,9 @@ analysis.</p>
 <td align="left"><code><a href="../reference/RMdifLR.html">RMdifLR()</a></code></td>
 </tr>
 <tr class="even">
-<td align="left">Which items differ, in location or in the spacing of
-their thresholds?</td>
+<td align="left">Which items differ, in their average location, in the
+locations of their thresholds, or in the spacing of their
+thresholds?</td>
 <td align="left"><code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code></td>
 </tr>
 <tr class="odd">
@@ -115,28 +116,34 @@ scores?</td>
 <td align="left"><code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code></td>
 </tr>
 <tr class="even">
-<td align="left">Which covariates show DIF, and at which cutpoints?</td>
+<td align="left">Which covariates show DIF, and at which cutpoints?
+Handles continuous covariates such as age in years, with no grouping
+chosen in advance.</td>
 <td align="left"><code><a href="../reference/RMdifTree.html">RMdifTree()</a></code></td>
 </tr>
 <tr class="odd">
-<td align="left">Is an item associated with the group given the total
-score? (screening)</td>
-<td align="left">
-<code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>,
-<code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code>
-</td>
+<td align="left">Do the groups score differently on an item within score
+groups? Is the DIF uniform or non-uniform? (visual check)</td>
+<td align="left"><code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code></td>
 </tr>
 <tr class="even">
-<td align="left">How do the categories differ between groups?</td>
+<td align="left">How do the categories differ between groups?
+(diagnostic)</td>
 <td align="left"><code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code></td>
 </tr>
 </tbody>
 </table>
 <p>The anchored tests in section 1 are the main method for deciding
-which items have DIF and how large it is. Partial gamma and the item
-curves condition on the total score, which includes the items with DIF,
-so DIF in one item shifts the results for the others. They are used to
-screen for DIF and to describe it (section 2).</p>
+which items have DIF and how large it is, and section 2 asks whether the
+DIF matters for how the scale is used. The item curves (section 4) and
+the category plots (section 5) condition on the total score, which
+includes the items with DIF, so DIF in one item shifts the results for
+the others. They are used to see what differs, not to decide which items
+have DIF.</p>
+<p>The functions build on other R packages, and some of them do more
+than those packages or the papers behind them. The differences are
+listed in <a href="#packages">Packages used in the background</a> at the
+end.</p>
 <p>The data are the nine PHQ-9 items, each with four response categories
 (0 = “Not at all” to 3 = “Nearly every day”), from 600 respondents.
 Gender is missing for 31 respondents, and the functions drop these rows
@@ -159,7 +166,7 @@ empty in one group.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="anchored-tests-and-the-size-of-the-dif">1. Anchored tests and the size of the DIF<a class="anchor" aria-label="anchor" href="#anchored-tests-and-the-size-of-the-dif"></a>
+<h2 id="anchored-tests">1. Anchored tests<a class="anchor" aria-label="anchor" href="#anchored-tests"></a>
 </h2>
 <div class="section level3">
 <h3 id="any-dif">Any DIF<a class="anchor" aria-label="anchor" href="#any-dif"></a>
@@ -226,13 +233,18 @@ parameters can only be compared after their scales are linked. If each
 group’s scale is centred on its own items, DIF in one item appears as
 DIF in the opposite direction in the others <span class="citation">(<a href="#ref-andrich_real_2012">Andrich and Hagquist 2012</a>)</span>.
 <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code> links the scales through anchor items chosen
-from the data: the iterative forward method <span class="citation">(<a href="#ref-kopf_framework_2015">Kopf et al. 2015</a>)</span> by default,
-or the Gini anchor point <span class="citation">(<a href="#ref-strobl_anchor_2021">Strobl et al. 2021</a>)</span> with
+from the data: the iterative forward method <span class="citation">(<a href="#ref-kopf_framework_2015">Kopf et al. 2015a</a>)</span> by
+default, or the Gini anchor point <span class="citation">(<a href="#ref-strobl_anchor_2021">Strobl et al. 2021</a>)</span> with
 <code>anchor = "gini"</code>. Each item’s location (the mean of its
 thresholds) is then compared with a Wald test, and the <em>p</em>-values
 are corrected for multiple testing. The method and its defaults come
 from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html" class="external-link">simulation
-study</a>.</p>
+study</a>. The forward method is the default because it detected more
+DIF. In all 36 conditions with DIF, it flagged a larger share of the DIF
+items than the Gini anchor point, by 11 to 34 percentage points, except
+with 10 polytomous items and 600 respondents per group, where both
+anchors found at least 98%. The Gini anchor point flagged items without
+DIF well below the nominal 5%, so it misses DIF more often.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
@@ -383,183 +395,30 @@ points</em>
 q7 (0.403), about 0.19 logits away, are almost as high, so different
 sets of items agree about equally well and the choice of anchor is not
 clear in these data. Item q1 is also the item whose threshold spacing
-differs between the groups (next section). Its location is about the
-same in both groups, which is what the anchor uses, but its thresholds
-are not. The forward method, the default, comes from the simulation
-study. The Gini anchor point is a check of how much the results depend
-on the anchor.</p>
+differs between the groups (see Threshold spacing). Its location is
+about the same in both groups, which is what the anchor uses, but its
+thresholds are not. Because of its lower power, the Gini anchor point is
+a check of how much the results depend on the anchor, not a replacement
+for the forward method.</p>
 </div>
 <div class="section level3">
-<h3 id="threshold-spacing">Threshold spacing<a class="anchor" aria-label="anchor" href="#threshold-spacing"></a>
-</h3>
-<p>DIF can also change the spacing of an item’s thresholds, which is
-called differential step functioning <span class="citation">(DSF, <a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>.
-Shifting a group’s scale moves all its thresholds by the same amount, so
-the distances between them need no anchor. With
-<code>level = "spacing"</code>, each item’s distances are tested jointly
-(a Wald <span class="math inline">\chi^2</span> with one degree of
-freedom fewer than the item has thresholds).</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>DIF in threshold spacing (distances between adjacent
-thresholds), partial credit model, ‘Male’ minus ‘Female’. n = 569 of 600
-respondents (Female: 426, Male: 143), 9 items. No anchor is needed for
-spacing. Wald chi-square per item, single-step correction (min-p,
-family-wise error rate). <strong>Bold</strong> = padj &lt;
-0.05.</caption>
-<colgroup>
-<col width="7%">
-<col width="15%">
-<col width="9%">
-<col width="16%">
-<col width="16%">
-<col width="12%">
-<col width="22%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Item</th>
-<th align="right">Chisq</th>
-<th align="right">df</th>
-<th align="right">p</th>
-<th align="right">padj</th>
-<th align="left">Flagged</th>
-<th align="right">MaxSpacingDiff</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">q1</td>
-<td align="right"><strong>10.60</strong></td>
-<td align="right"><strong>2</strong></td>
-<td align="right"><strong>0.0050</strong></td>
-<td align="right"><strong>0.0446</strong></td>
-<td align="left"><strong>yes</strong></td>
-<td align="right"><strong>1.579</strong></td>
-</tr>
-<tr class="even">
-<td align="left">q2</td>
-<td align="right">5.08</td>
-<td align="right">2</td>
-<td align="right">0.0789</td>
-<td align="right">0.5199</td>
-<td align="left">no</td>
-<td align="right">0.569</td>
-</tr>
-<tr class="odd">
-<td align="left">q3</td>
-<td align="right">1.25</td>
-<td align="right">2</td>
-<td align="right">0.5357</td>
-<td align="right">0.9991</td>
-<td align="left">no</td>
-<td align="right">0.270</td>
-</tr>
-<tr class="even">
-<td align="left">q4</td>
-<td align="right">5.29</td>
-<td align="right">2</td>
-<td align="right">0.0711</td>
-<td align="right">0.4788</td>
-<td align="left">no</td>
-<td align="right">1.180</td>
-</tr>
-<tr class="odd">
-<td align="left">q5</td>
-<td align="right">6.09</td>
-<td align="right">2</td>
-<td align="right">0.0475</td>
-<td align="right">0.3507</td>
-<td align="left">no</td>
-<td align="right">1.245</td>
-</tr>
-<tr class="even">
-<td align="left">q6</td>
-<td align="right">3.38</td>
-<td align="right">2</td>
-<td align="right">0.1843</td>
-<td align="right">0.8393</td>
-<td align="left">no</td>
-<td align="right">0.439</td>
-</tr>
-<tr class="odd">
-<td align="left">q7</td>
-<td align="right">4.17</td>
-<td align="right">2</td>
-<td align="right">0.1243</td>
-<td align="right">0.6957</td>
-<td align="left">no</td>
-<td align="right">0.971</td>
-</tr>
-<tr class="even">
-<td align="left">q8</td>
-<td align="right">3.89</td>
-<td align="right">2</td>
-<td align="right">0.1433</td>
-<td align="right">0.7529</td>
-<td align="left">no</td>
-<td align="right">0.615</td>
-</tr>
-<tr class="odd">
-<td align="left">q9</td>
-<td align="right">3.22</td>
-<td align="right">2</td>
-<td align="right">0.1996</td>
-<td align="right">0.8652</td>
-<td align="left">no</td>
-<td align="right">0.919</td>
-</tr>
-</tbody>
-</table>
-<p>The table gives one test per item. The distance between thresholds
-<span class="math inline">k</span> and <span class="math inline">k +
-1</span> is the width of the latent range in which category <span class="math inline">k</span> is the most likely response, so the
-distances show which categories differ and in which direction. The plot
-gives the difference in each distance, with the item’s flag from the
-joint test in its panel label.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span>,</span>
-<span>            output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/dif-spacing-diff-1.png" alt="**Figure 4.** *Differences in threshold distances, Male minus Female*" width="100%"><p class="caption">
-<strong>Figure 4.</strong> <em>Differences in threshold distances, Male
-minus Female</em>
-</p>
-</div>
-<p>The intervals are not corrected for multiple testing, and the flag
-does not come from them. An item can be flagged with intervals that
-include 0, and an item that is not flagged can have an interval that
-does not, as for the first distance of q5.
-<code>plot_type = "groups"</code> plots each group’s own distances,
-which shows whether a difference is a narrower category, a category that
-is never the most likely response in one group, or both.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span>,</span>
-<span>            output <span class="op">=</span> <span class="st">"ggplot"</span>, plot_type <span class="op">=</span> <span class="st">"groups"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/dif-spacing-groups-1.png" alt="**Figure 5.** *Threshold distances by gender*" width="100%"><p class="caption">
-<strong>Figure 5.</strong> <em>Threshold distances by gender</em>
-</p>
-</div>
-<p>For q1 (“Little interest or pleasure in doing things”), category 1
-(“Several days”) spans 2.94 logits for women and 1.36 for men, so men
-move from “Several days” to “More than half the days” over a shorter
-range of depression than women. The first distance is shorter for men in
-all nine items, but only q1 is flagged. Category 2 (“More than half the
-days”) spans at most 1.00 logits in either group. Its distance is below
-0, so the second and third thresholds are disordered, for women in q9
-and for men in q2 and q3. For q2 (“Feeling down, depressed, or
-hopeless”) it is -0.15 for men. The spacing distances are available as a
-table in the <code>distances</code> element of
-<code>output = "list"</code>.</p>
-</div>
-<div class="section level3">
-<h3 id="single-thresholds">Single thresholds<a class="anchor" aria-label="anchor" href="#single-thresholds"></a>
+<h3 id="item-threshold-locations">Item threshold locations<a class="anchor" aria-label="anchor" href="#item-threshold-locations"></a>
 </h3>
 <p>With <code>level = "threshold"</code>, each threshold is compared
 between the groups after linking, with the same anchor as for the item
 locations, and the <em>p</em>-values are corrected across all
-thresholds.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+thresholds. The plot shows the difference for each threshold:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"threshold"</span>,</span>
+<span>            output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="figures/dif-threshold-plot-1.png" alt="**Figure 4.** *Anchored threshold differences by gender, Male minus Female*" width="100%"><p class="caption">
+<strong>Figure 4.</strong> <em>Anchored threshold differences by gender,
+Male minus Female</em>
+</p>
+</div>
+<p>and the table gives the tests:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"threshold"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>DIF in thresholds, partial credit model, ‘Male’ minus ‘Female’.
@@ -977,37 +836,199 @@ testing. <strong>Bold</strong> = padj &lt; 0.05.</caption>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"threshold"</span>,</span>
-<span>            output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/dif-threshold-plot-1.png" alt="**Figure 6.** *Anchored threshold differences by gender, Male minus Female*" width="100%"><p class="caption">
-<strong>Figure 6.</strong> <em>Anchored threshold differences by gender,
-Male minus Female</em>
-</p>
-</div>
 <p>The test flags q2 c3, the threshold for the highest category of q2,
 which is 0.88 logits lower for men (95% CI 0.33 to 1.44). Given the same
 level of depression, men more often respond “Nearly every day” to q2.
-This is also where q2’s second and third thresholds are disordered for
-men. Threshold tests have more tests to correct for and less information
-per test than the item locations, so a difference has to be larger to be
-flagged. The q1 pattern from the spacing test is not flagged here: its
-first threshold is higher and its second lower for men, and neither
-difference is large enough on its own.</p>
+Threshold tests have more tests to correct for and less information per
+test than the item locations, so a difference has to be larger to be
+flagged. For q1, the first threshold is higher and the second lower for
+men, and neither difference is large enough on its own. The spacing test
+in the next section tests such a pattern jointly.</p>
 </div>
 <div class="section level3">
-<h3 id="size-of-the-dif">Size of the DIF<a class="anchor" aria-label="anchor" href="#size-of-the-dif"></a>
+<h3 id="threshold-spacing">Threshold spacing<a class="anchor" aria-label="anchor" href="#threshold-spacing"></a>
 </h3>
-<p>A flagged item does not say whether the DIF matters for how the scale
-is used <span class="citation">(<a href="#ref-meade_taxonomy_2010">Meade
-2010</a>)</span>. <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code> compares two models. Under
-<em>keep</em>, the pooled model scores everyone with the same item
-parameters. Under <em>split</em>, the DIF items get their own location
-in the focal group, and the other items link the groups. The difference
-between the two is the bias that keeping the items adds to a comparison
-of the groups and to person scores. It is reported in several units and
-without a cutoff. The method and its intervals come from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-impact.html" class="external-link">simulation
+<p>DIF can also change the spacing of an item’s thresholds, which is
+called differential step functioning <span class="citation">(DSF, <a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>.
+Shifting a group’s scale moves all its thresholds by the same amount, so
+the distances between them need no anchor. With
+<code>level = "spacing"</code>, each item’s distances are tested jointly
+(a Wald <span class="math inline">\chi^2</span> with one degree of
+freedom fewer than the item has thresholds).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>DIF in threshold spacing (distances between adjacent
+thresholds), partial credit model, ‘Male’ minus ‘Female’. n = 569 of 600
+respondents (Female: 426, Male: 143), 9 items. No anchor is needed for
+spacing. Wald chi-square per item, single-step correction (min-p,
+family-wise error rate). <strong>Bold</strong> = padj &lt;
+0.05.</caption>
+<colgroup>
+<col width="7%">
+<col width="15%">
+<col width="9%">
+<col width="16%">
+<col width="16%">
+<col width="12%">
+<col width="22%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Item</th>
+<th align="right">Chisq</th>
+<th align="right">df</th>
+<th align="right">p</th>
+<th align="right">padj</th>
+<th align="left">Flagged</th>
+<th align="right">MaxSpacingDiff</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">q1</td>
+<td align="right"><strong>10.60</strong></td>
+<td align="right"><strong>2</strong></td>
+<td align="right"><strong>0.0050</strong></td>
+<td align="right"><strong>0.0446</strong></td>
+<td align="left"><strong>yes</strong></td>
+<td align="right"><strong>1.579</strong></td>
+</tr>
+<tr class="even">
+<td align="left">q2</td>
+<td align="right">5.08</td>
+<td align="right">2</td>
+<td align="right">0.0789</td>
+<td align="right">0.5199</td>
+<td align="left">no</td>
+<td align="right">0.569</td>
+</tr>
+<tr class="odd">
+<td align="left">q3</td>
+<td align="right">1.25</td>
+<td align="right">2</td>
+<td align="right">0.5357</td>
+<td align="right">0.9991</td>
+<td align="left">no</td>
+<td align="right">0.270</td>
+</tr>
+<tr class="even">
+<td align="left">q4</td>
+<td align="right">5.29</td>
+<td align="right">2</td>
+<td align="right">0.0711</td>
+<td align="right">0.4788</td>
+<td align="left">no</td>
+<td align="right">1.180</td>
+</tr>
+<tr class="odd">
+<td align="left">q5</td>
+<td align="right">6.09</td>
+<td align="right">2</td>
+<td align="right">0.0475</td>
+<td align="right">0.3507</td>
+<td align="left">no</td>
+<td align="right">1.245</td>
+</tr>
+<tr class="even">
+<td align="left">q6</td>
+<td align="right">3.38</td>
+<td align="right">2</td>
+<td align="right">0.1843</td>
+<td align="right">0.8393</td>
+<td align="left">no</td>
+<td align="right">0.439</td>
+</tr>
+<tr class="odd">
+<td align="left">q7</td>
+<td align="right">4.17</td>
+<td align="right">2</td>
+<td align="right">0.1243</td>
+<td align="right">0.6957</td>
+<td align="left">no</td>
+<td align="right">0.971</td>
+</tr>
+<tr class="even">
+<td align="left">q8</td>
+<td align="right">3.89</td>
+<td align="right">2</td>
+<td align="right">0.1433</td>
+<td align="right">0.7529</td>
+<td align="left">no</td>
+<td align="right">0.615</td>
+</tr>
+<tr class="odd">
+<td align="left">q9</td>
+<td align="right">3.22</td>
+<td align="right">2</td>
+<td align="right">0.1996</td>
+<td align="right">0.8652</td>
+<td align="left">no</td>
+<td align="right">0.919</td>
+</tr>
+</tbody>
+</table>
+<p>The table gives one test per item. The distance between thresholds
+<span class="math inline">k</span> and <span class="math inline">k +
+1</span> is the width of the latent range in which category <span class="math inline">k</span> is the most likely response, so the
+distances show which categories differ and in which direction. The plot
+gives the difference in each distance, with the item’s flag from the
+joint test in its panel label.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span>,</span>
+<span>            output <span class="op">=</span> <span class="st">"ggplot"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="figures/dif-spacing-diff-1.png" alt="**Figure 5.** *Differences in threshold distances, Male minus Female*" width="100%"><p class="caption">
+<strong>Figure 5.</strong> <em>Differences in threshold distances, Male
+minus Female</em>
+</p>
+</div>
+<p>The intervals are not corrected for multiple testing, and the flag
+does not come from them. An item can be flagged with intervals that
+include 0, and an item that is not flagged can have an interval that
+does not, as for the first distance of q5.
+<code>plot_type = "groups"</code> plots each group’s own distances,
+which shows whether a difference is a narrower category, a category that
+is never the most likely response in one group, or both.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, level <span class="op">=</span> <span class="st">"spacing"</span>,</span>
+<span>            output <span class="op">=</span> <span class="st">"ggplot"</span>, plot_type <span class="op">=</span> <span class="st">"groups"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="figures/dif-spacing-groups-1.png" alt="**Figure 6.** *Threshold distances by gender*" width="100%"><p class="caption">
+<strong>Figure 6.</strong> <em>Threshold distances by gender</em>
+</p>
+</div>
+<p>For q1 (“Little interest or pleasure in doing things”), category 1
+(“Several days”) spans 2.94 logits for women and 1.36 for men, so men
+move from “Several days” to “More than half the days” over a shorter
+range of depression than women. The first distance is shorter for men in
+all nine items, but only q1 is flagged. Category 2 (“More than half the
+days”) spans at most 1.00 logits in either group. Its distance is below
+0, so the second and third thresholds are disordered, for women in q9
+and for men in q2 and q3. For q2 (“Feeling down, depressed, or
+hopeless”) it is -0.15 for men, in the item whose highest threshold the
+threshold test flagged. The spacing distances are available as a table
+in the <code>distances</code> element of
+<code>output = "list"</code>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="impact-of-dif">2. Impact of DIF<a class="anchor" aria-label="anchor" href="#impact-of-dif"></a>
+</h2>
+<p>The anchored tests give the magnitude of the DIF, an item-level
+effect size in logits. Its impact is the difference the DIF makes at the
+level of the scale score, for comparisons of groups and for persons
+<span class="citation">(<a href="#ref-kleinman_dif_2016">Kleinman and
+Teresi 2016</a>)</span>. Some authors use impact for something else, the
+difference between the groups’ latent means <span class="citation">(<a href="#ref-camilli_composite_2026">Camilli 2026</a>)</span>. That
+difference is not DIF, and this vignette uses impact only for the
+consequences of DIF. A flagged item does not say whether the DIF matters
+for how the scale is used <span class="citation">(<a href="#ref-meade_taxonomy_2010">Meade 2010</a>)</span>.
+<code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code> compares two models. Under <em>keep</em>, the
+pooled model scores everyone with the same item parameters. Under
+<em>split</em>, the DIF items get their own location in the focal group,
+and the other items link the groups. The difference between the two is
+the bias that keeping the items adds to a comparison of the groups and
+to person scores. It is reported in several units and without a cutoff.
+The method and its intervals come from a <a href="https://pgmj.github.io/rasch_book/chapters/dif-impact.html" class="external-link">simulation
 study</a>.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifImpact.html">RMdifImpact</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, items <span class="op">=</span> <span class="st">"q9"</span><span class="op">)</span></span></code></pre></div>
@@ -1360,36 +1381,36 @@ respondents (Female: 426, Male: 143).</caption>
 <td align="left">Sum score</td>
 <td align="left">raw points</td>
 <td align="right">0.290</td>
-<td align="right">0.082</td>
-<td align="right">0.130</td>
-<td align="right">0.450</td>
+<td align="right">0.076</td>
+<td align="right">0.142</td>
+<td align="right">0.438</td>
 </tr>
 <tr class="even">
 <td align="left">q2</td>
 <td align="left">WLE mean</td>
 <td align="left">logits</td>
 <td align="right">0.061</td>
-<td align="right">0.017</td>
-<td align="right">0.027</td>
-<td align="right">0.095</td>
+<td align="right">0.016</td>
+<td align="right">0.031</td>
+<td align="right">0.092</td>
 </tr>
 <tr class="odd">
 <td align="left">q9</td>
 <td align="left">Sum score</td>
 <td align="left">raw points</td>
 <td align="right">0.265</td>
-<td align="right">0.083</td>
-<td align="right">0.102</td>
-<td align="right">0.429</td>
+<td align="right">0.105</td>
+<td align="right">0.059</td>
+<td align="right">0.471</td>
 </tr>
 <tr class="even">
 <td align="left">q9</td>
 <td align="left">WLE mean</td>
 <td align="left">logits</td>
 <td align="right">0.060</td>
-<td align="right">0.019</td>
 <td align="right">0.023</td>
-<td align="right">0.098</td>
+<td align="right">0.016</td>
+<td align="right">0.105</td>
 </tr>
 </tbody>
 </table>
@@ -1523,9 +1544,9 @@ Male: 143).</caption>
 <td align="left">Sum score</td>
 <td align="left">raw points</td>
 <td align="right">0.496</td>
-<td align="right">0.111</td>
+<td align="right">0.112</td>
 <td align="right">0.278</td>
-<td align="right">0.714</td>
+<td align="right">0.715</td>
 <td align="right">0.218</td>
 <td align="right">2.27</td>
 </tr>
@@ -1550,13 +1571,9 @@ like q1, where the groups differ in the spacing of the thresholds and
 not in their location, the impact it reports covers only the location
 part.</p>
 </div>
-</div>
 <div class="section level2">
-<h2 id="searching-for-dif-rasch-trees-and-item-curves">2. Searching for DIF: Rasch trees and item curves<a class="anchor" aria-label="anchor" href="#searching-for-dif-rasch-trees-and-item-curves"></a>
+<h2 id="searching-for-dif-with-rasch-trees">3. Searching for DIF with Rasch trees<a class="anchor" aria-label="anchor" href="#searching-for-dif-with-rasch-trees"></a>
 </h2>
-<div class="section level3">
-<h3 id="rasch-trees">Rasch trees<a class="anchor" aria-label="anchor" href="#rasch-trees"></a>
-</h3>
 <p>The tests above compare groups specified in advance. A Rasch tree
 <span class="citation">(<a href="#ref-strobl_rasch_2015">Strobl et al.
 2015</a>)</span> searches for DIF across covariates. The model is fitted
@@ -1573,7 +1590,21 @@ as A (negligible), B (slight to moderate) or C (moderate to large) <span class="
 Thayer 1986</a>; <a href="#ref-zwick_review_2012">Zwick
 2012</a>)</span>. These boundaries are conventions from educational
 testing, not values calibrated to the sample and items, so the classes
-are a rough guide to magnitude rather than a test.</p>
+are a rough guide to magnitude rather than a test. When the data fit the
+Rasch model, no other item has DIF and the matching score includes the
+studied item, the MH odds ratio estimates the difference in the item’s
+location between the groups <span class="citation">(<a href="#ref-holland_differential_1986">Holland and Thayer
+1986</a>)</span>. When these conditions fail, the MH value and related
+observed-score indices mix the DIF with the item’s discrimination, its
+location relative to the groups and the difference between the groups’
+latent means. The same shift in location can then give values that
+differ by up to an order of magnitude between items <span class="citation">(<a href="#ref-camilli_composite_2026">Camilli
+2026</a>)</span>. Detection also weakens for items far from the persons.
+In Camilli’s simulations of dichotomous items, the indices lost
+sensitivity quickly for items located more than about 1.5 SD from the
+midpoint of the two groups’ latent means. Class A includes items whose
+test is not rejected, so an off-target item in class A is weak evidence
+that the item has no DIF.</p>
 <p>In the PHQ-9 data, a tree with gender, age and education splits only
 on gender. To show how a tree finds cutpoints on a continuous covariate,
 the example below uses simulated data with known DIF by age. Responses
@@ -1620,7 +1651,19 @@ DIF. A second covariate, <code>site</code>, has no DIF.</p>
 <span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">band</span><span class="op">)</span> <span class="op">==</span> <span class="va">b</span></span>
 <span>  <span class="va">sim_items</span><span class="op">[</span><span class="va">rows</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu">sim_pcm</span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, <span class="va">thr_by_band</span><span class="op">[[</span><span class="va">b</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
+<p>With <code>output = "plot"</code>, the tree is drawn with the item
+thresholds in each terminal node.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">sim_items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"plot"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="figures/dif-tree-plot-1.png" alt="**Figure 8.** *Partial credit tree for the simulated data*" width="100%"><p class="caption">
+<strong>Figure 8.</strong> <em>Partial credit tree for the simulated
+data</em>
+</p>
+</div>
+<p>The default output is a table with the effect size of every item at
+every split:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">sim_items</span>, covariates <span class="op">=</span> <span class="va">covs</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Node 1 – age &lt;= 30 (n left = 303, n right =
 1197)</strong></p>
@@ -1780,22 +1823,18 @@ flagged.</caption>
 </tr>
 </tbody>
 </table>
+<p>The table is labelled by the nodes where the tree splits (1 and 3),
+while the figure shows the subgroups it ends in (2, 4 and 5). Each block
+compares the two branches of its split, so node 1 compares the
+respondents with age &lt;= 30 with all other respondents, pooled over
+the later split.</p>
 <p>The tree splits twice on age (age &lt;= 30 and age &lt;= 55), close
 to the cutpoints of 30 and 55 used in the simulation, and not on
 <code>site</code>. At each split, the item with DIF in the subgroup that
 the split separates has the largest effect size. An item can also have
 an effect size above zero at a split where it has no DIF of its own,
 when a later split separates the respondents who have it, as q4 at the
-first split. With <code>output = "plot"</code>, the tree is drawn with
-the item thresholds in each terminal node.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">sim_items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"plot"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="figures/dif-tree-plot-1.png" alt="**Figure 8.** *Partial credit tree for the simulated data*" width="100%"><p class="caption">
-<strong>Figure 8.</strong> <em>Partial credit tree for the simulated
-data</em>
-</p>
-</div>
+first split.</p>
 <p>A tree fitted to one sample can depend on that sample. With
 <code>stability = TRUE</code>, the tree is refitted to 100 subsamples
 (by default), and the result gives how often each covariate is
@@ -1823,7 +1862,6 @@ sample and have less power to detect DIF, so a low frequency does not
 show that there is no DIF. With the simulated design, the tree found
 both age cutpoints in 13 of 15 datasets simulated with different seeds,
 and split on <code>site</code> in 2 of them.</p>
-</div>
 <div class="section level3">
 <h3 id="from-a-tree-to-anchored-tests">From a tree to anchored tests<a class="anchor" aria-label="anchor" href="#from-a-tree-to-anchored-tests"></a>
 </h3>
@@ -1834,7 +1872,17 @@ groups in <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>
 <code>output = "list"</code>, <code>membership</code> gives each
 respondent’s terminal node and the rule that defines it.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">memb</span> <span class="op">&lt;-</span> <span class="va">tree_res</span><span class="op">$</span><span class="va">membership</span></span>
+<code class="sourceCode R"><span><span class="co"># Fit the same tree, now with all results returned as a list</span></span>
+<span><span class="va">tree_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">sim_items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tree_res</span><span class="op">)</span>  <span class="co"># the elements of the list</span></span>
+<span><span class="co">#&gt; [1] "table"                   "tree"                   </span></span>
+<span><span class="co">#&gt; [3] "model"                   "effect_size"            </span></span>
+<span><span class="co">#&gt; [5] "stability"               "rescaled_terminal_items"</span></span>
+<span><span class="co">#&gt; [7] "membership"</span></span>
+<span></span>
+<span><span class="co"># One row per respondent: row number, terminal node, and the rule</span></span>
+<span><span class="co"># that defines the node</span></span>
+<span><span class="va">memb</span> <span class="op">&lt;-</span> <span class="va">tree_res</span><span class="op">$</span><span class="va">membership</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">memb</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Row Node           Rule</span></span>
 <span><span class="co">#&gt; 1   1    4 30 &lt; age &lt;= 55</span></span>
@@ -1843,6 +1891,8 @@ respondent’s terminal node and the rule that defines it.</p>
 <span><span class="co">#&gt; 4   4    4 30 &lt; age &lt;= 55</span></span>
 <span><span class="co">#&gt; 5   5    5       age &gt; 55</span></span>
 <span><span class="co">#&gt; 6   6    5       age &gt; 55</span></span>
+<span></span>
+<span><span class="co"># Number of respondents in each terminal node</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 30 &lt; age &lt;= 55      age &lt;= 30       age &gt; 55 </span></span>
@@ -1851,12 +1901,16 @@ respondent’s terminal node and the rule that defines it.</p>
 terminal nodes the respondents in the third are set to missing. Here the
 youngest group is compared with the middle one:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">young_mid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age &lt;= 30"</span>, <span class="st">"30 &lt; age &lt;= 55"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="co"># Keep the rule for respondents in the two nodes to compare, and set</span></span>
+<span><span class="co"># everyone else to NA</span></span>
+<span><span class="va">young_mid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age &lt;= 30"</span>, <span class="st">"30 &lt; age &lt;= 55"</span><span class="op">)</span>,</span>
 <span>                    <span class="va">memb</span><span class="op">$</span><span class="va">Rule</span>, <span class="cn">NA</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">young_mid</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; young_mid</span></span>
 <span><span class="co">#&gt; 30 &lt; age &lt;= 55      age &lt;= 30           &lt;NA&gt; </span></span>
 <span><span class="co">#&gt;            595            303            602</span></span>
+<span></span>
+<span><span class="co"># The node rules are the groups, with the middle node as reference</span></span>
 <span><span class="fu"><a href="../reference/RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">sim_items</span>, dif_var <span class="op">=</span> <span class="va">young_mid</span>, reference <span class="op">=</span> <span class="st">"30 &lt; age &lt;= 55"</span><span class="op">)</span></span></code></pre></div>
 <table style="width:100%;" class="table">
 <caption>DIF in item locations, partial credit model, ‘age &lt;= 30’
@@ -2022,16 +2076,18 @@ follow-up to see which items differ, in which direction, and by how
 much. For a test of the split, grow the tree in one half of the sample
 and test the nodes in the other.</p>
 </div>
-<div class="section level3">
-<h3 id="item-curves-and-partial-gamma-screening">Item curves and partial gamma: screening<a class="anchor" aria-label="anchor" href="#item-curves-and-partial-gamma-screening"></a>
-</h3>
+</div>
+<div class="section level2">
+<h2 id="item-characteristic-curves-by-group">4. Item characteristic curves by group<a class="anchor" aria-label="anchor" href="#item-characteristic-curves-by-group"></a>
+</h2>
 <p><code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code> with <code>dif_var</code> plots each
-group’s observed item mean within class intervals of the total score,
-together with the expected curve, and annotates each item with its
-partial gamma coefficient <span class="citation">(<a href="#ref-kreiner_validity_2007">Kreiner 2007</a>; <a href="#ref-christensen_psychometric_2021">Christensen et al.
-2021</a>)</span>. Partial gamma is the association between the item and
-the group within strata of the total score, which includes the item and
-every other item.</p>
+group’s observed item mean within score groups (class intervals of the
+total score), together with the expected curve. The curves are a visual
+check of the type of DIF. When one group’s curve lies above the other’s
+across the score range, roughly in parallel, the DIF is uniform: the
+item is easier for one group at all levels of the latent variable. When
+the curves converge or cross, the DIF is non-uniform: the size of the
+difference, and possibly its direction, depends on the level.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemICCPlot.html">RMitemICCPlot</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, error_band <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
@@ -2040,148 +2096,23 @@ every other item.</p>
 gender</em>
 </p>
 </div>
-<p>For <em>p</em>-values, <code><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code> simulates
-datasets from the model without DIF and <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>
-compares the observed coefficients with them, with a correction across
-items (the Westfall-Young step-down by default).</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">difpg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>                          seed <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/RMdifGamma.html">RMdifGamma</a></span><span class="op">(</span><span class="va">items</span>, cutoff <span class="op">=</span> <span class="va">difpg</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, p_value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Partial gamma DIF analysis. n = 569 of 600 respondents
-(complete cases). Two-sided bootstrap p-values from 1000 iterations;
-multiplicity correction: Westfall-Young step-down (FWER); flagged at
-padj &lt; 0.05. p-values cannot be smaller than 1/(1000+1) = 0.001. The
-interval is shown as description and is not the decision rule. Positive
-gamma indicates higher scores in higher DIF group levels.</caption>
-<colgroup>
-<col width="7%">
-<col width="20%">
-<col width="8%">
-<col width="14%">
-<col width="15%">
-<col width="10%">
-<col width="11%">
-<col width="11%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Item</th>
-<th align="right">Partial gamma</th>
-<th align="right">SE</th>
-<th align="right">Gamma low</th>
-<th align="right">Gamma high</th>
-<th align="right">p</th>
-<th align="right">p (adj)</th>
-<th align="left">Flagged</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">q1</td>
-<td align="right">0.251</td>
-<td align="right">0.104</td>
-<td align="right">-0.178</td>
-<td align="right">0.195</td>
-<td align="right">0.0080</td>
-<td align="right">0.0639</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="even">
-<td align="left">q2</td>
-<td align="right">0.411</td>
-<td align="right">0.094</td>
-<td align="right">-0.179</td>
-<td align="right">0.175</td>
-<td align="right">0.0010</td>
-<td align="right">0.0010</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="odd">
-<td align="left">q3</td>
-<td align="right">0.064</td>
-<td align="right">0.103</td>
-<td align="right">-0.182</td>
-<td align="right">0.194</td>
-<td align="right">0.5135</td>
-<td align="right">0.7502</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="even">
-<td align="left">q4</td>
-<td align="right">-0.092</td>
-<td align="right">0.114</td>
-<td align="right">-0.185</td>
-<td align="right">0.214</td>
-<td align="right">0.3556</td>
-<td align="right">0.7502</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q5</td>
-<td align="right">-0.286</td>
-<td align="right">0.092</td>
-<td align="right">-0.170</td>
-<td align="right">0.195</td>
-<td align="right">0.0020</td>
-<td align="right">0.0110</td>
-<td align="left">TRUE</td>
-</tr>
-<tr class="even">
-<td align="left">q6</td>
-<td align="right">-0.155</td>
-<td align="right">0.105</td>
-<td align="right">-0.184</td>
-<td align="right">0.187</td>
-<td align="right">0.1069</td>
-<td align="right">0.4266</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q7</td>
-<td align="right">-0.075</td>
-<td align="right">0.102</td>
-<td align="right">-0.206</td>
-<td align="right">0.172</td>
-<td align="right">0.4496</td>
-<td align="right">0.7502</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="even">
-<td align="left">q8</td>
-<td align="right">-0.112</td>
-<td align="right">0.102</td>
-<td align="right">-0.204</td>
-<td align="right">0.195</td>
-<td align="right">0.2797</td>
-<td align="right">0.7502</td>
-<td align="left">FALSE</td>
-</tr>
-<tr class="odd">
-<td align="left">q9</td>
-<td align="right">0.180</td>
-<td align="right">0.100</td>
-<td align="right">-0.207</td>
-<td align="right">0.199</td>
-<td align="right">0.0919</td>
-<td align="right">0.4266</td>
-<td align="left">FALSE</td>
-</tr>
-</tbody>
-</table>
-<p>Partial gamma flags q2 and q5, while the anchored test flagged q9.
-The difference comes from what each item is compared with. The total
-score has no anchor and includes the items with DIF, so real DIF in one
-item induces artificial DIF of the opposite sign in the others <span class="citation">(<a href="#ref-andrich_real_2012">Andrich and Hagquist
-2012</a>)</span>. The simulations behind the <em>p</em>-values have no
-DIF in any item, so a flag shows that the data differ from no DIF
-anywhere, not that the flagged item has DIF of its own. The correction
-across items does not change this.</p>
-<p><code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> reduces the problem with iterative
-purification <span class="citation">(<a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>.
-Items classified as B or C are left out of the total score, and the
+<p>Each item is annotated with its partial gamma coefficient <span class="citation">(<a href="#ref-kreiner_validity_2007">Kreiner 2007</a>;
+<a href="#ref-christensen_psychometric_2021">Christensen et al.
+2021</a>)</span>, the association between the item and the group within
+strata of the total score, as an effect size. A positive value means
+higher item scores for men.</p>
+<p>The curves and partial gamma condition on the total score, which has
+no anchor and includes the items with DIF. Without purification, partial
+gamma is vulnerable to the known issues that follow from this. Real DIF
+in one item induces artificial DIF of the opposite sign in the others
+<span class="citation">(<a href="#ref-andrich_real_2012">Andrich and
+Hagquist 2012</a>)</span>, so an item can appear to have DIF only
+because another item has it. <code><a href="../reference/RMdifTree.html">RMdifTree()</a></code> reduces the
+problem with iterative purification <span class="citation">(<a href="#ref-henninger_partial_2025">Henninger et al. 2025</a>)</span>:
+items classified as B or C are left out of the total score, and the
 coefficients are computed again. A tree with gender as the only
 covariate shows the effect:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pg_none</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">phq9</span><span class="op">[</span><span class="st">"gender"</span><span class="op">]</span>,</span>
 <span>                     purification <span class="op">=</span> <span class="st">"none"</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span>
 <span><span class="va">pg_iter</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/RMdifTree.html">RMdifTree</a></span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">phq9</span><span class="op">[</span><span class="st">"gender"</span><span class="op">]</span>,</span>
@@ -2265,16 +2196,13 @@ purification. Both with the false discovery rate correction.</caption>
 <p>Without purification, q1, q2 and q5 are classified as B or C. With
 purification, q1 and q2 are, and q5 moves to A. Leaving the DIF items
 out of the total score shifts every other coefficient in the same
-direction, which is the pattern artificial DIF gives. A screen can also
-miss DIF: q9, which the anchored test flags, has a partial gamma of
-0.220 (class A) and is not flagged by <code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code>. Partial
-gamma and the item curves are useful to screen for DIF and to show what
-differs, without fitting a model. To decide which items have DIF and how
-large it is, use the anchored tests in section 1.</p>
-</div>
+direction, which is the pattern artificial DIF gives. Partial gamma can
+also miss DIF: q9, which the anchored test flags, has a partial gamma of
+0.220 (class A). Use the curves to see the type of DIF, and the anchored
+tests in section 1 to decide which items have it.</p>
 </div>
 <div class="section level2">
-<h2 id="category-functioning-by-group">3. Category functioning by group<a class="anchor" aria-label="anchor" href="#category-functioning-by-group"></a>
+<h2 id="category-functioning-by-group">5. Category functioning by group<a class="anchor" aria-label="anchor" href="#category-functioning-by-group"></a>
 </h2>
 <p><code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code> with <code>dif_var</code> draws each
 group’s category curves against predictions from one fit to all
@@ -2287,13 +2215,14 @@ everyone. Each curve gets a simultaneous 95% band from permutations of
 the group labels within total scores, and points outside their band are
 ringed. The bands are not corrected across curves, so some points fall
 outside by chance. The plots show where items differ between groups and
-do not give <em>p</em>-values. They are three views of the same
-data.</p>
+do not give <em>p</em>-values. They are three views of the same data,
+and a diagnostic tool: use them to see how an item with DIF differs
+between the groups, not to decide which items have DIF.</p>
 <p>The calibration plot shows, for each step <span class="math inline">X
 \ge k</span> (a response in category <span class="math inline">k</span>
 or higher), the observed probability of the step against the probability
 the model predicts given the total score <span class="citation">(<a href="#ref-dimitriadis2021">Dimitriadis et al. 2021</a>; <a href="#ref-sailynoja2025">Säilynoja et al. 2025</a>)</span>.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot</a></span><span class="op">(</span><span class="va">items</span>, type <span class="op">=</span> <span class="st">"calibration"</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>,</span>
 <span>                 seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
@@ -2309,7 +2238,7 @@ the spacing test. For q2, men are above the band at <span class="math inline">X 
 anchored test flagged.</p>
 <p>The adjacent-category plot shows, among respondents in either of two
 adjacent categories, the share in the upper one at each total score.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot</a></span><span class="op">(</span><span class="va">items</span>, type <span class="op">=</span> <span class="st">"adjacent"</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/dif-catfit-adjacent-1.png" alt="**Figure 11.** *Adjacent categories by gender*" width="100%"><p class="caption">
@@ -2319,7 +2248,7 @@ adjacent categories, the share in the upper one at each total score.</p>
 <p>The residual plot shows, within groups of total scores, observed
 minus expected counts in each category, standardized, for each
 group.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot</a></span><span class="op">(</span><span class="va">items</span>, type <span class="op">=</span> <span class="st">"residuals"</span>, dif_var <span class="op">=</span> <span class="va">phq9</span><span class="op">$</span><span class="va">gender</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="figures/dif-catfit-residuals-1.png" alt="**Figure 12.** *Category residuals by gender*" width="100%"><p class="caption">
@@ -2336,12 +2265,13 @@ simulations do not include groups.</p>
 <div class="section level2">
 <h2 id="when-the-methods-disagree">When the methods disagree<a class="anchor" aria-label="anchor" href="#when-the-methods-disagree"></a>
 </h2>
-<p>The anchored test flags the location of q9, the spacing test q1, the
-threshold test the highest threshold of q2, and partial gamma q2 and q5.
-The methods measure DIF against different references. The anchored tests
-compare each item with the anchor items, while partial gamma conditions
-on the total score, which includes the items with DIF. A partial gamma
-flag without an anchored flag, as for q5, may be artificial DIF.
+<p>The anchored test flags the location of q9, the spacing test q1, and
+the threshold test the highest threshold of q2, while partial gamma
+without purification classifies q1, q2 and q5 as B or C. The methods
+measure DIF against different references. The anchored tests compare
+each item with the anchor items, while partial gamma conditions on the
+total score, which includes the items with DIF. A partial gamma class
+above A without an anchored flag, as for q5, may be artificial DIF.
 Purification moved q5 to A, but its anchored difference of 0.36 logits
 (unadjusted <em>p</em> = 0.013) is not flagged after the correction, so
 it may also be real DIF too small to detect here. Partial gamma also
@@ -2350,8 +2280,71 @@ and a DIF pattern that changes the spacing can leave the location
 unchanged, as for q1. The anchored tests decide which items have DIF.
 Read them with the category plots to see what differs, and with
 <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code> to judge whether it matters for how the scale
-is used. The anchored results also depend on the anchor, which the Gini
-anchor point checks.</p>
+is used. The anchored results also depend on the anchor. The Gini anchor
+point shows whether another anchor changes the estimates, but it has
+less power than the forward method (see Item locations). When the
+estimates are similar and only the flag differs, as for q9, the lower
+power of the Gini anchor point is the likely reason.</p>
+</div>
+<div class="section level2">
+<h2 id="packages">Packages used in the background<a class="anchor" aria-label="anchor" href="#packages"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Function</th>
+<th align="left">Built on</th>
+<th align="left">What differs</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code><a href="../reference/RMdifLR.html">RMdifLR()</a></code></td>
+<td align="left">psychotools (CML fits)</td>
+<td align="left">The same statistic as <code><a href="https://rdrr.io/pkg/eRm/man/LRtest.html" class="external-link">eRm::LRtest()</a></code>.</td>
+</tr>
+<tr class="even">
+<td align="left"><code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code></td>
+<td align="left">psychotools (<code>anchor()</code>, forward anchor
+selection only)</td>
+<td align="left">The selection is repeated over 100 random orderings of
+tied items, and the anchor is the consensus. psychotools and the papers
+that introduced the method <span class="citation">(<a href="#ref-kopf_framework_2015">Kopf et al. 2015a</a>, <a href="#ref-kopf_anchor_2015">2015b</a>)</span> use one random ordering.
+Thresholds and threshold spacing are tested as well as items. Every item
+is tested, the anchor items included. The single-step family-wise
+correction is the default at all three levels.
+<code><a href="https://rdrr.io/pkg/psychotools/man/anchortest.html" class="external-link">psychotools::anchortest()</a></code> offers it for items but does not
+apply it by default, and the papers tested each item at .05 without
+correction.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code><a href="../reference/RMdifTree.html">RMdifTree()</a></code></td>
+<td align="left">psychotree, stablelearner, difR and iarm (effect sizes
+adapted from raschtreeMH and effecttree)</td>
+<td align="left">A stability summary per cutpoint, and each respondent’s
+terminal node for follow-up tests.</td>
+</tr>
+<tr class="even">
+<td align="left"><code><a href="../reference/RMdifGamma.html">RMdifGamma()</a></code></td>
+<td align="left">iarm (<code>partgam_DIF()</code>)</td>
+<td align="left">Simulation-based cutoffs from
+<code><a href="../reference/RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code>.</td>
+</tr>
+<tr class="odd">
+<td align="left">
+<code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>,
+<code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code>, <code><a href="../reference/RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code>
+</td>
+<td align="left">easyRasch2</td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+<p>Results from <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code> can therefore differ from
+those of <code><a href="https://rdrr.io/pkg/psychotools/man/anchortest.html" class="external-link">psychotools::anchortest()</a></code> on the same data.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -2366,6 +2359,12 @@ Andersen, Erling B. 1973. <span>“A Goodness of Fit Test for the
 Andrich, David, and Curt Hagquist. 2012. <span>“Real and Artificial
 Differential Item Functioning.”</span> <em>Journal of Educational and
 Behavioral Statistics</em> 37 (3): 387–416. <a href="https://doi.org/10.3102/1076998611411913" class="external-link">https://doi.org/10.3102/1076998611411913</a>.
+</div>
+<div id="ref-camilli_composite_2026" class="csl-entry">
+Camilli, Gregory. 2026. <span>“Composite <span>Indices</span> of
+<span>Differential</span> <span>Item</span>
+<span>Functioning</span>.”</span> <em>Journal of Educational
+Measurement</em> 63 (4): e70074. <a href="https://doi.org/10.1111/jedm.70074" class="external-link">https://doi.org/10.1111/jedm.70074</a>.
 </div>
 <div id="ref-christensen_psychometric_2021" class="csl-entry">
 Christensen, Karl Bang, Jonathan D. Comins, Michael R. Krogsgaard, et
@@ -2392,11 +2391,23 @@ Holland, Paul W., and Dorothy T. Thayer. 1986. <span>“Differential
 <span>Procedure</span>.”</span> <em>ETS Research Report Series</em> 1986
 (2): i–24. <a href="https://doi.org/10.1002/j.2330-8516.1986.tb00186.x" class="external-link">https://doi.org/10.1002/j.2330-8516.1986.tb00186.x</a>.
 </div>
+<div id="ref-kleinman_dif_2016" class="csl-entry">
+Kleinman, Marjorie, and Jeanne A. Teresi. 2016. <span>“Differential Item
+Functioning Magnitude and Impact Measures from Item Response Theory
+Models.”</span> <em>Psychological Test and Assessment Modeling</em> 58
+(1): 79–98.
+</div>
 <div id="ref-kopf_framework_2015" class="csl-entry">
-Kopf, Julia, Achim Zeileis, and Carolin Strobl. 2015. <span>“A Framework
-for Anchor Methods and an Iterative Forward Approach for
+Kopf, Julia, Achim Zeileis, and Carolin Strobl. 2015a. <span>“A
+Framework for Anchor Methods and an Iterative Forward Approach for
 <span>DIF</span> Detection.”</span> <em>Applied Psychological
 Measurement</em> 39 (2): 83–103. <a href="https://doi.org/10.1177/0146621614544195" class="external-link">https://doi.org/10.1177/0146621614544195</a>.
+</div>
+<div id="ref-kopf_anchor_2015" class="csl-entry">
+Kopf, Julia, Achim Zeileis, and Carolin Strobl. 2015b. <span>“Anchor
+Selection Strategies for <span>DIF</span> Analysis: Review, Assessment,
+and New Approaches.”</span> <em>Educational and Psychological
+Measurement</em> 75 (1): 22–56. <a href="https://doi.org/10.1177/0013164414529792" class="external-link">https://doi.org/10.1177/0013164414529792</a>.
 </div>
 <div id="ref-kreiner_validity_2007" class="csl-entry">
 Kreiner, Svend. 2007. <span>“Validity and Objectivity:

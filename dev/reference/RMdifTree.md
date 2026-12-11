@@ -168,7 +168,10 @@ By `output`:
   A data.frame with one row per split and item and the columns `NodeID`,
   `Split` (a readable description of the split), `Variable`,
   `Direction`, `Item`, `EffectSize`, `SE`, `Class` (A, B or C),
-  `Flagged` (`TRUE` for B or C), `n_left` and `n_right`.
+  `Flagged` (`TRUE` for B or C), `n_left` and `n_right`. `NodeID` is the
+  inner node where the split happens, numbered as in the plot. The
+  effect sizes compare that node's two branches. The terminal nodes in
+  the plot are the subgroups that result.
 
 - `"tree"`:
 
@@ -246,6 +249,21 @@ partial gamma DIF test, use
 with the result of
 [`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaCutoff.md).
 
+**What the MH value measures.** When the data fit the Rasch model, no
+other item has DIF and the matching score includes the studied item (as
+here), the MH odds ratio estimates the difference in the item's location
+between the groups (Holland & Thayer, 1986). When these conditions fail,
+the MH value and related observed-score indices mix the DIF with the
+item's discrimination, its location relative to the groups and the
+difference between the groups' latent means, and the same shift in
+location can give values that differ by up to an order of magnitude
+between items (Camilli, 2026). Detection also weakens for items far from
+the persons. In Camilli's simulations of dichotomous items, the indices
+lost sensitivity quickly for items more than about 1.5 SD from the
+midpoint of the two groups' latent means. Class A includes items whose
+test is not rejected, so an off-target item in class A is weak evidence
+that the item has no DIF.
+
 **Continuous covariates and interactions.** The recursive partitioning
 handles continuous covariates (the test of parameter instability
 searches for the best cutpoint) and interactions (later splits are
@@ -294,6 +312,10 @@ Bjorner, J. B., Kreiner, S., Ware, J. E., Damsgaard, M. T., & Bech, P.
 (1998). Differential item functioning in the Danish translation of the
 SF-36. *Journal of Clinical Epidemiology, 51*(11), 1189-1202.
 [doi:10.1016/S0895-4356(98)00111-5](https://doi.org/10.1016/S0895-4356%2898%2900111-5)
+
+Camilli, G. (2026). Composite indices of differential item functioning.
+*Journal of Educational Measurement, 63*(4), e70074.
+[doi:10.1111/jedm.70074](https://doi.org/10.1111/jedm.70074)
 
 Hagquist, C., & Andrich, D. (2017). Recent advances in analysis of
 differential item functioning in health research using the Rasch model.
@@ -368,6 +390,18 @@ if (requireNamespace("psychotree", quietly = TRUE) &&
   tree <- RMdifTree(items, covariates = covs, output = "tree")
   plot(tree)
 
+  # Follow up a split with anchored tests. With output = "list",
+  # `membership` gives each respondent's terminal node and its rule.
+  res <- RMdifTree(items, covariates = covs, output = "list")
+  memb <- res$membership
+  table(memb$Rule)  # respondents per terminal node
+
+  # Keep the two nodes to compare and set everyone else to NA
+  women <- ifelse(memb$Rule %in% c("gender = female & age <= 40",
+                                    "gender = female & age > 40"),
+                  memb$Rule, NA)
+  RMdifAnchor(items, dif_var = women)
+
   # Stability assessment refits the tree on B resamples
   # (use 100 or more in real analyses)
   if (requireNamespace("stablelearner", quietly = TRUE)) {
@@ -379,13 +413,15 @@ if (requireNamespace("psychotree", quietly = TRUE) &&
   }
 }
 
-#> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 1 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+#> 239 row(s) with NA in `dif_var` dropped.
+#> Inclusion in the forward anchor is between .4 and .6 for I1, I6. These items are in the anchor under about half of the tie-break orderings, so the anchor and some flags can depend on how ties are broken. Compare with anchor = "gini", or rerun with another `seed`.
+#> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 2 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
 #>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig
 #> 1        age numeric          TRUE                100            40
 #> 2     gender  factor          TRUE                100            NA
 #> 3 motivation ordered         FALSE                  0            NA
 #>   Cutpoint_mean Cutpoint_sd
-#> 1      43.36667      8.6761
+#> 1      42.51724    7.452807
 #> 2            NA          NA
 #> 3            NA          NA
 # }

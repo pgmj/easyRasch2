@@ -15,7 +15,7 @@ check, and the partial gamma DIF coefficient is shown per item."><meta name="rob
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9016</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -158,9 +158,8 @@ The model is always fitted on all items. Default <code>NULL</code>, all items.</
 <code>ggplot</code> objects. With <code>dif_var</code>, the partial gamma table is also
 attached as <code>attr(., "dif_gamma")</code>, for convenience. It is the result
 of <code>RMdifGamma(data, dif_var, output = "dataframe")</code> on the same
-respondents. For a test, call <code><a href="RMdifGamma.html">RMdifGamma()</a></code> with the result of
-<code><a href="RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code> as <code>cutoff</code>, which gives bootstrap p-values
-corrected across items.</p>
+respondents. To test DIF, use <code><a href="RMdifAnchor.html">RMdifAnchor()</a></code>, which links the groups
+through anchor items instead of the total score.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -222,8 +221,7 @@ association between the item score and the group given the total score,
 a non-parametric effect size, the same statistic as in <code><a href="RMdifGamma.html">RMdifGamma()</a></code>.
 The plot shows the estimate only. Its asymptotic interval and p-value
 come from a normal approximation that rejected too often when there was
-no DIF (dichotomous items). To test DIF, use <code><a href="RMdifGamma.html">RMdifGamma()</a></code> with the
-result of <code><a href="RMdifGammaCutoff.html">RMdifGammaCutoff()</a></code> as <code>cutoff</code>.</p>
+no DIF (dichotomous items). To test DIF, use <code><a href="RMdifAnchor.html">RMdifAnchor()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -241,7 +239,7 @@ Rasch item fit using conditional item characteristic curves in R.
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="RMiteminfit.html">RMitemInfit()</a></code> and <code><a href="RMitemrestscore.html">RMitemRestscore()</a></code> for item fit tests,
-<code><a href="RMdifGamma.html">RMdifGamma()</a></code> and <code><a href="RMdifAnchor.html">RMdifAnchor()</a></code> for DIF tests,
+<code><a href="RMdifAnchor.html">RMdifAnchor()</a></code> for DIF tests,
 <code><a href="RMitemCatFitPlot.html">RMitemCatFitPlot()</a></code> for category-level plots given the total score.</p></div>
     </div>
 
