@@ -370,58 +370,156 @@ for anchored tests of items,
 
 ``` r
 # \donttest{
-if (requireNamespace("psychotree", quietly = TRUE) &&
-    requireNamespace("partykit", quietly = TRUE) &&
-    requireNamespace("difR", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE)) {
-  data("DIFSimPC", package = "psychotree")
+data("DIFSimPC", package = "psychotree")
 
-  items <- as.data.frame(as.matrix(DIFSimPC$resp))
-  covs  <- DIFSimPC[, c("age", "gender", "motivation")]
+items <- as.data.frame(as.matrix(DIFSimPC$resp))
+covs  <- DIFSimPC[, c("age", "gender", "motivation")]
 
-  # Default: kable of per-split effect sizes
-  RMdifTree(items, covariates = covs)
+# Default: kable of per-split effect sizes
+RMdifTree(items, covariates = covs)
+#> 
+#> 
+#> **Node 1 -- gender: male vs female  (n left = 239, n right = 261)**
+#> 
+#> | Item | EffectSize | SE | Class | Flagged |
+#> |:-----|-----------:|---:|:------|:--------|
+#> |**I1** |**-0.249** |**0.091** |**B** |**yes** |
+#> |**I2** |**0.833**  |**0.039** |**C** |**yes** |
+#> |**I3** |**0.793**  |**0.046** |**C** |**yes** |
+#> |I4     |0.032      |0.093     |A     |no      |
+#> |**I5** |**-0.215** |**0.093** |**B** |**yes** |
+#> |**I6** |**-0.554** |**0.076** |**C** |**yes** |
+#> |**I7** |**-0.394** |**0.088** |**B** |**yes** |
+#> |**I8** |**-0.333** |**0.089** |**B** |**yes** |
+#> 
+#> **Node 3 -- age <= 40  (n left = 95, n right = 166)**
+#> 
+#> | Item | EffectSize | SE | Class | Flagged |
+#> |:-----|-----------:|---:|:------|:--------|
+#> |I1     |-0.113     |0.136     |A     |no      |
+#> |I2     |0.117      |0.128     |A     |no      |
+#> |I3     |-0.103     |0.130     |A     |no      |
+#> |**I4** |**-0.544** |**0.101** |**C** |**yes** |
+#> |I5     |-0.288     |0.126     |A     |no      |
+#> |I6     |0.194      |0.128     |A     |no      |
+#> |I7     |-0.103     |0.135     |A     |no      |
+#> |I8     |0.081      |0.139     |A     |no      |
+#> 
+#> 
+#> : Partial Credit Tree (8 items). n = 500 respondents. Effect size: partial gamma (B/C thresholds = 0.21 / 0.31). alpha = 0.05. Iterative purification applied (Bjorner et al. 1998). p-values adjusted by Benjamini-Hochberg (false discovery rate). Flagged (Class B or C): 8 / 16 (item x split combinations). **Bold** rows are flagged.
 
-  # data.frame with one row per split and item
-  df <- RMdifTree(items, covariates = covs, output = "dataframe")
-  df[df$Flagged, ]
+# data.frame with one row per split and item
+df <- RMdifTree(items, covariates = covs, output = "dataframe")
+df[df$Flagged, ]
+#>    NodeID                  Split Variable Direction Item EffectSize         SE
+#> 1       1 gender: male vs female   gender    = male   I1 -0.2494321 0.09084790
+#> 2       1 gender: male vs female   gender    = male   I2  0.8329027 0.03945099
+#> 3       1 gender: male vs female   gender    = male   I3  0.7930736 0.04586312
+#> 5       1 gender: male vs female   gender    = male   I5 -0.2152381 0.09252337
+#> 6       1 gender: male vs female   gender    = male   I6 -0.5542857 0.07560387
+#> 7       1 gender: male vs female   gender    = male   I7 -0.3936862 0.08763582
+#> 8       1 gender: male vs female   gender    = male   I8 -0.3330202 0.08899585
+#> 12      3              age <= 40      age     <= 40   I4 -0.5440415 0.10132493
+#>    Class Flagged Rescaled n_left n_right
+#> 1      B    TRUE    FALSE    239     261
+#> 2      C    TRUE    FALSE    239     261
+#> 3      C    TRUE    FALSE    239     261
+#> 5      B    TRUE    FALSE    239     261
+#> 6      C    TRUE    FALSE    239     261
+#> 7      B    TRUE    FALSE    239     261
+#> 8      B    TRUE    FALSE    239     261
+#> 12     C    TRUE    FALSE     95     166
 
-  # Tree object (for plotting via partykit::plot)
-  tree <- RMdifTree(items, covariates = covs, output = "tree")
-  plot(tree)
+# Tree object (for plotting via partykit::plot)
+tree <- RMdifTree(items, covariates = covs, output = "tree")
+plot(tree)
 
-  # Follow up a split with anchored tests. With output = "list",
-  # `membership` gives each respondent's terminal node and its rule.
-  res <- RMdifTree(items, covariates = covs, output = "list")
-  memb <- res$membership
-  table(memb$Rule)  # respondents per terminal node
 
-  # Keep the two nodes to compare and set everyone else to NA
-  women <- ifelse(memb$Rule %in% c("gender = female & age <= 40",
-                                    "gender = female & age > 40"),
-                  memb$Rule, NA)
-  RMdifAnchor(items, dif_var = women)
+# Follow up a split with anchored tests. With output = "list",
+# `membership` gives each respondent's terminal node and its rule.
+res <- RMdifTree(items, covariates = covs, output = "list")
+memb <- res$membership
+table(memb$Rule)  # respondents per terminal node
+#> 
+#> gender = female & age <= 40  gender = female & age > 40 
+#>                          95                         166 
+#>               gender = male 
+#>                         239 
 
-  # Stability assessment refits the tree on B resamples
-  # (use 100 or more in real analyses)
-  if (requireNamespace("stablelearner", quietly = TRUE)) {
-    res <- RMdifTree(items, covariates = covs,
-                     stability = TRUE, stability_B = 25,
-                     output = "list")
-    res$table     # effect sizes per split and item
-    res$stability # selection frequency per covariate
-  }
-}
-
+# Keep the two nodes to compare and set everyone else to NA
+women <- ifelse(memb$Rule %in% c("gender = female & age <= 40",
+                                  "gender = female & age > 40"),
+                memb$Rule, NA)
+RMdifAnchor(items, dif_var = women)
 #> 239 row(s) with NA in `dif_var` dropped.
 #> Inclusion in the forward anchor is between .4 and .6 for I1, I6. These items are in the anchor under about half of the tie-break orderings, so the anchor and some flags can depend on how ties are broken. Compare with anchor = "gini", or rerun with another `seed`.
-#> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 2 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+#> 
+#> 
+#> Table: DIF in item locations, partial credit model, 'gender = female & age > 40' minus 'gender = female & age <= 40'. n = 261 of 500 respondents (gender = female & age <= 40: 95, gender = female & age > 40: 166), 8 items. Anchor: iterative forward method (MTT), items in at least half of 100 tie-break orderings: I2, I3, I6, I7, I8. Wald tests, single-step correction (max-|z|, family-wise error rate). Intervals are not corrected for multiple testing. **Bold** = padj < 0.05.
+#> 
+#> |Item |       DIF|        SE|     lower|     upper|        z|            p|       padj|Flagged |Anchor | Inclusion|
+#> |:----|---------:|---------:|---------:|---------:|--------:|------------:|----------:|:-------|:------|---------:|
+#> |I1   |     0.201|     0.215|    -0.222|     0.623|     0.93|       0.3516|     0.9572|no      |       |      0.44|
+#> |I2   |    -0.029|     0.178|    -0.377|     0.319|    -0.16|       0.8699|     1.0000|no      |yes    |      0.74|
+#> |I3   |     0.198|     0.179|    -0.152|     0.549|     1.11|       0.2675|     0.9002|no      |yes    |      0.71|
+#> |I4   | **1.710**| **0.315**| **1.093**| **2.328**| **5.43**| **< 0.0001**| **0.0001**|**yes** |       |  **0.00**|
+#> |I5   | **2.242**| **0.547**| **1.169**| **3.314**| **4.10**| **< 0.0001**| **0.0002**|**yes** |       |  **0.00**|
+#> |I6   |    -0.206|     0.180|    -0.558|     0.146|    -1.15|       0.2508|     0.8819|no      |yes    |      0.56|
+#> |I7   |     0.121|     0.182|    -0.235|     0.477|     0.66|       0.5067|     0.9933|no      |yes    |      0.79|
+#> |I8   |    -0.084|     0.174|    -0.425|     0.258|    -0.48|       0.6315|     0.9990|no      |yes    |      0.76|
+# }
+# \donttest{
+# Stability assessment refits the tree on B resamples
+# (use 100 or more in real analyses)
+res <- RMdifTree(items, covariates = covs,
+                 stability = TRUE, stability_B = 25,
+                 output = "list")
+#> Warning: There were unidentified items (only one category used, 3).
+#> Warning: There were unidentified items (only one category used, 3).
+#> Warning: There were unidentified items (only one category used, 3).
+#> Stability assessment notes (suppressed during fitting): 173 'minimum score not zero' rescaling warning(s); 14 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+res$table     # effect sizes per split and item
+#>    NodeID                  Split Variable Direction Item  EffectSize         SE
+#> 1       1 gender: male vs female   gender    = male   I1 -0.24943208 0.09084790
+#> 2       1 gender: male vs female   gender    = male   I2  0.83290267 0.03945099
+#> 3       1 gender: male vs female   gender    = male   I3  0.79307359 0.04586312
+#> 4       1 gender: male vs female   gender    = male   I4  0.03249097 0.09267657
+#> 5       1 gender: male vs female   gender    = male   I5 -0.21523810 0.09252337
+#> 6       1 gender: male vs female   gender    = male   I6 -0.55428571 0.07560387
+#> 7       1 gender: male vs female   gender    = male   I7 -0.39368617 0.08763582
+#> 8       1 gender: male vs female   gender    = male   I8 -0.33302020 0.08899585
+#> 9       3              age <= 40      age     <= 40   I1 -0.11301860 0.13609934
+#> 10      3              age <= 40      age     <= 40   I2  0.11677852 0.12752227
+#> 11      3              age <= 40      age     <= 40   I3 -0.10326087 0.13029987
+#> 12      3              age <= 40      age     <= 40   I4 -0.54404145 0.10132493
+#> 13      3              age <= 40      age     <= 40   I5 -0.28849028 0.12627251
+#> 14      3              age <= 40      age     <= 40   I6  0.19373219 0.12792562
+#> 15      3              age <= 40      age     <= 40   I7 -0.10334789 0.13471952
+#> 16      3              age <= 40      age     <= 40   I8  0.08099688 0.13850991
+#>    Class Flagged Rescaled n_left n_right
+#> 1      B    TRUE    FALSE    239     261
+#> 2      C    TRUE    FALSE    239     261
+#> 3      C    TRUE    FALSE    239     261
+#> 4      A   FALSE    FALSE    239     261
+#> 5      B    TRUE    FALSE    239     261
+#> 6      C    TRUE    FALSE    239     261
+#> 7      B    TRUE    FALSE    239     261
+#> 8      B    TRUE    FALSE    239     261
+#> 9      A   FALSE    FALSE     95     166
+#> 10     A   FALSE    FALSE     95     166
+#> 11     A   FALSE    FALSE     95     166
+#> 12     C    TRUE    FALSE     95     166
+#> 13     A   FALSE    FALSE     95     166
+#> 14     A   FALSE    FALSE     95     166
+#> 15     A   FALSE    FALSE     95     166
+#> 16     A   FALSE    FALSE     95     166
+res$stability # selection frequency per covariate
 #>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig
 #> 1        age numeric          TRUE                100            40
 #> 2     gender  factor          TRUE                100            NA
-#> 3 motivation ordered         FALSE                  0            NA
+#> 3 motivation ordered         FALSE                  4            NA
 #>   Cutpoint_mean Cutpoint_sd
-#> 1      42.51724    7.452807
+#> 1      43.58974    9.416441
 #> 2            NA          NA
 #> 3            NA          NA
 # }

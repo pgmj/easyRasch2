@@ -247,15 +247,16 @@ RMpersonFit(dat, iterations = 200, parallel = FALSE,
 #> 4 0.7860697   FALSE
 #> 5 0.7064677   FALSE
 #> 6 0.6119403   FALSE
+# }
 
+# \donttest{
 # Person-fit maps: a named list with one plot per statistic
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
-                       output = "ggplot")
-  plots$infit    # infit map (each plot's caption reports the % flagged)
-}
+plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
+                     output = "ggplot")
+plots$infit    # infit map (each plot's caption reports the % flagged)
 
-
+# }
+# \donttest{
 # Flag only underfit (noisy responding), the validity-relevant direction
 RMpersonFit(dat, iterations = 200, parallel = FALSE, flag = "underfit",
             output = "dataframe") |> head()

@@ -232,43 +232,79 @@ for the size of the impact.
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
-  dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
+dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
 
-  # Default kable output
-  RMdifGamma(sim_data, dif_group)
+# Default kable output
+RMdifGamma(sim_data, dif_group)
+#> 
+#> 
+#> Table: Partial gamma DIF analysis. n = 200 respondents. Positive gamma indicates higher scores in higher DIF group levels. No interval or p-value is shown, since the asymptotic test rejects too often without DIF. To test DIF, simulate with RMdifGammaCutoff() and pass the result as cutoff.
+#> 
+#> |Item   | Partial gamma|    SE|
+#> |:------|-------------:|-----:|
+#> |Item1  |         0.029| 0.161|
+#> |Item2  |        -0.168| 0.156|
+#> |Item3  |         0.111| 0.168|
+#> |Item4  |        -0.030| 0.155|
+#> |Item5  |         0.076| 0.159|
+#> |Item6  |         0.042| 0.156|
+#> |Item7  |        -0.146| 0.160|
+#> |Item8  |         0.019| 0.162|
+#> |Item9  |        -0.141| 0.161|
+#> |Item10 |         0.178| 0.156|
 
-  # Return as data.frame
-  RMdifGamma(sim_data, dif_group, output = "dataframe")
-
-  # Simulation-based cutoffs (100 iterations to keep the example quick)
-  if (requireNamespace("ggdist", quietly = TRUE)) {
-    cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
-                                   iterations = 100, parallel = FALSE,
-                                   seed = 42)
-    RMdifGamma(sim_data, dif_group, cutoff = cutoff_res)
-
-    # The full cutoff object switches on bootstrap p-values with the
-    # family-wise (Westfall-Young) correction. Use 1000 or more
-    # iterations in real analyses.
-    RMdifGamma(sim_data, dif_group, cutoff = cutoff_res,
-               output = "dataframe")
-  }
-}
-#> Registered S3 methods overwritten by 'vcdExtra':
-#>   method      from
-#>   pairs.table vcd 
-#>   print.Kappa vcd 
+# Return as data.frame
+RMdifGamma(sim_data, dif_group, output = "dataframe")
+#>      Item       gamma        se
+#> 1   Item1  0.02929936 0.1612158
+#> 2   Item2 -0.16753927 0.1561349
+#> 3   Item3  0.11111111 0.1681747
+#> 4   Item4 -0.03045685 0.1545831
+#> 5   Item5  0.07616708 0.1587018
+#> 6   Item6  0.04239401 0.1562001
+#> 7   Item7 -0.14560440 0.1603616
+#> 8   Item8  0.01897019 0.1618599
+#> 9   Item9 -0.14088398 0.1614016
+#> 10 Item10  0.17777778 0.1556159
+# }
+# \donttest{
+# Simulation-based cutoffs (100 iterations to keep the example quick)
+cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
+                               iterations = 100, parallel = FALSE,
+                               seed = 42)
+RMdifGamma(sim_data, dif_group, cutoff = cutoff_res)
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
 #> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
 #> ℹ Raise `iterations` in RMdifGammaCutoff().
 #> This message is displayed once per session.
+#> 
+#> 
+#> Table: Partial gamma DIF analysis. n = 200 respondents. Two-sided bootstrap p-values from 100 iterations; multiplicity correction: Westfall-Young step-down (FWER); flagged at padj < 0.05. p-values cannot be smaller than 1/(100+1) = 0.0099. The interval is shown as description and is not the decision rule. Positive gamma indicates higher scores in higher DIF group levels. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026).
+#> 
+#> |Item   | Partial gamma|    SE| Gamma low| Gamma high|      p| p (adj)|Flagged |
+#> |:------|-------------:|-----:|---------:|----------:|------:|-------:|:-------|
+#> |Item1  |         0.029| 0.161|    -0.279|      0.348| 1.0000|  1.0000|FALSE   |
+#> |Item2  |        -0.168| 0.156|    -0.267|      0.337| 0.2871|  0.9505|FALSE   |
+#> |Item3  |         0.111| 0.168|    -0.417|      0.278| 0.5248|  1.0000|FALSE   |
+#> |Item4  |        -0.030| 0.155|    -0.328|      0.272| 0.9010|  1.0000|FALSE   |
+#> |Item5  |         0.076| 0.159|    -0.337|      0.191| 0.5248|  1.0000|FALSE   |
+#> |Item6  |         0.042| 0.156|    -0.273|      0.344| 0.8416|  1.0000|FALSE   |
+#> |Item7  |        -0.146| 0.160|    -0.311|      0.340| 0.2970|  0.9703|FALSE   |
+#> |Item8  |         0.019| 0.162|    -0.247|      0.372| 0.9208|  1.0000|FALSE   |
+#> |Item9  |        -0.141| 0.161|    -0.328|      0.287| 0.3960|  0.9703|FALSE   |
+#> |Item10 |         0.178| 0.156|    -0.286|      0.304| 0.2970|  0.9505|FALSE   |
+
+# The full cutoff object switches on bootstrap p-values with the
+# family-wise (Westfall-Young) correction. Use 1000 or more
+# iterations in real analyses.
+RMdifGamma(sim_data, dif_group, cutoff = cutoff_res,
+           output = "dataframe")
 #>      Item       gamma        se  gamma_low gamma_high   p_gamma padj_gamma
 #> 1   Item1  0.02929936 0.1612158 -0.2791519  0.3475936 1.0000000   1.000000
 #> 2   Item2 -0.16753927 0.1561349 -0.2672522  0.3369713 0.2871287   0.950495

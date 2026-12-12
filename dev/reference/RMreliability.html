@@ -17,7 +17,7 @@ RMUreliability()) from plausible values drawn with mirt::fscores()."><meta name=
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -272,17 +272,25 @@ from Complex Samples. <em>Psychometrika, 56</em>(2), 177-196.
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q1-q5 (0-3)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q1-q5 (0-3)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Reliability for 5 items, n = 300 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Metric                | Estimate| Lower (95% HDCI)| Upper (95% HDCI)|Notes                       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:---------------------|--------:|----------------:|----------------:|:---------------------------|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Cronbach's alpha      |    0.830|               NA|               NA|no bootstrap                |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |PSI                   |    0.633|               NA|               NA|no bootstrap                |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Marginal (curve mean) |    0.802|               NA|               NA|no bootstrap                |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |RMU (WLE)             |    0.815|            0.784|            0.845|1000 PVs, 50 RMU iterations |</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Bootstrap intervals for alpha, PSI and the marginal reliability</span></span></span>
-<span class="r-in"><span>  <span class="co"># (use 200 or more bootstrap samples in real analyses)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span>,</span></span>
-<span class="r-in"><span>                boot <span class="op">=</span> <span class="cn">TRUE</span>, boot_iter <span class="op">=</span> <span class="fl">25</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Bootstrap intervals for alpha, PSI and the marginal reliability</span></span></span>
+<span class="r-in"><span><span class="co"># (use 200 or more bootstrap samples in real analyses)</span></span></span>
+<span class="r-in"><span><span class="fu">RMreliability</span><span class="op">(</span><span class="va">items</span>, draws <span class="op">=</span> <span class="fl">1000</span>,</span></span>
+<span class="r-in"><span>              boot <span class="op">=</span> <span class="cn">TRUE</span>, boot_iter <span class="op">=</span> <span class="fl">25</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Table: Reliability for 5 items, n = 300 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).</span>

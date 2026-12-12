@@ -194,22 +194,30 @@ for multiply imputed data.
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run 100 iterations sequentially for a quick demo
-  cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
-                                  parallel = FALSE, seed = 42)
-  cutoff_res$item_cutoffs
+# Run 100 iterations sequentially for a quick demo
+cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
+                                parallel = FALSE, seed = 42)
+cutoff_res$item_cutoffs
+#>      Item infit_low infit_high outfit_low outfit_high
+#> 1   Item1 0.9119726   1.117239  0.8631430    1.171491
+#> 2   Item2 0.9276361   1.111570  0.8850585    1.183837
+#> 3   Item3 0.8877764   1.108928  0.8459746    1.125111
+#> 4   Item4 0.9374429   1.121582  0.8819290    1.148764
+#> 5   Item5 0.9170536   1.110665  0.8541120    1.146595
+#> 6   Item6 0.8823075   1.087114  0.8351584    1.121959
+#> 7   Item7 0.9017847   1.127421  0.8635187    1.190283
+#> 8   Item8 0.8845691   1.097650  0.8580444    1.154930
+#> 9   Item9 0.9020206   1.125201  0.8527253    1.165896
+#> 10 Item10 0.9097885   1.111884  0.8777715    1.214379
 
-  # Use the simulations in RMitemInfit()
-  RMitemInfit(sim_data, cutoff = cutoff_res)
-}
+# Use the simulations in RMitemInfit()
+RMitemInfit(sim_data, cutoff = cutoff_res)
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
 #> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.

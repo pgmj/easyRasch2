@@ -340,26 +340,26 @@ delta-method intervals on the estimated shifts. The rates and the
 projected impact have delta-method intervals on all parameters of the
 split model and on the latent means and SDs that come from the data
 (those `target` leaves at their defaults, or with `compare_var` those of
-each combination of groups). In simulations with 5 and 10 four-category
-items, one or two DIF items of 0.5 or 0.8 logits and 250 to 800 persons
-per group, these intervals covered close to 95% when the true DIF items
-were split (most cells .92 to .97). The interval for keep - split rates
-was the least accurate, down to .84 in a few cells with a theta cut when
-the two rules differed. Those simulations had the earlier forms of the
-impact, per-item and projection SEs, from the shifts alone. The present
-forms were checked with `compare_var` and two DIF items (1 and 0.6
-logits), with 5 and 10 four-category or 10 and 20 dichotomous items and
-200 or 500 persons per compared group, where the compared groups had
-shares of the focal group of .5 and .5, .3 and .7, or 0 and 1 (the last
-is the comparison without `compare_var`). The intervals covered .93 to
-.98 for the impact and the projected impact, .89 to .98 for the per-item
-impacts (lowest with equal shares and 200 persons), and .92 to .97 for
-the rates. With equal shares the impact is small and comes mostly from
-the sampling of persons, and an interval from the shifts alone covered
-as little as .31 there. The results hold for the items given: an item
-with DIF that is not in `items` biases every estimate, and with few
-items a falsely flagged item can cancel part of a real impact. The
-studies are reported in full at
+each combination of groups). In simulations with the true DIF items
+split, these intervals covered close to 95%. With 5 and 10 four-category
+items, one or two DIF items of 0.5 or 0.8 logits (two in the same or in
+opposite directions) and 250 to 800 persons per group, they covered .92
+to .97 for the impact, the per-item impacts and the impact projected to
+a target population with other means and SDs, and .92 to .98 for the
+rates. The interval for keep - split rates was the least accurate, down
+to .84 in a few cells with a theta cut when the two rules differed. With
+`compare_var` and two DIF items (1 and 0.6 logits), 5 and 10
+four-category or 10 and 20 dichotomous items and 200 or 500 persons per
+compared group, where the compared groups had shares of the focal group
+of .5 and .5, .3 and .7, or 0 and 1 (the last is the comparison without
+`compare_var`), they covered .93 to .98 for the impact and the projected
+impact, .89 to .98 for the per-item impacts (lowest with equal shares
+and 200 persons), and .92 to .97 for the rates. With equal shares the
+impact is small, and an interval from the shifts alone, without the
+sampling of persons, covered as little as .31 there. The results hold
+for the items given: an item with DIF that is not in `items` biases
+every estimate, and with few items a falsely flagged item can cancel
+part of a real impact. The studies are reported in full at
 <https://pgmj.github.io/rasch_book/chapters/dif-impact.html>.
 
 **Data.** Respondents with missing responses are dropped (with a
@@ -492,12 +492,12 @@ RMdifImpact(items, dif_var = phq9$gender, items = "q9",
 #> |:---------|:----------|------:|-----:|-----:|-----:|--------:|------------:|
 #> |Sum score |raw points |  0.211| 0.078| 0.058| 0.364|    0.218|         0.97|
 #> |WLE mean  |logits     |  0.048| 0.017| 0.014| 0.082|    0.044|         1.10|
+# }
 
+# \donttest{
 # Local bias curve
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  RMdifImpact(items, dif_var = phq9$gender, items = "q9",
-              output = "ggplot")
-}
+RMdifImpact(items, dif_var = phq9$gender, items = "q9",
+            output = "ggplot")
 #> 31 row(s) with NA in `dif_var` dropped.
 
 # }

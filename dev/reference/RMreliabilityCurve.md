@@ -304,16 +304,16 @@ for the coefficients,
 
 ``` r
 # \donttest{
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  # Conditional SEM across the scale
-  RMreliabilityCurve(phq9[, 1:9])
-
-  # Conditional reliability, with the region reaching .8 shaded
-  RMreliabilityCurve(phq9[, 1:9], statistic = "reliability",
-                     benchmark = 0.8)
-}
+# Conditional SEM across the scale
+RMreliabilityCurve(phq9[, 1:9])
 
 
+# Conditional reliability, with the region reaching .8 shaded
+RMreliabilityCurve(phq9[, 1:9], statistic = "reliability",
+                   benchmark = 0.8)
+
+# }
+# \donttest{
 # Summary quantities
 RMreliabilityCurve(phq9[, 1:9], benchmark = 0.8, output = "kable")
 #> 

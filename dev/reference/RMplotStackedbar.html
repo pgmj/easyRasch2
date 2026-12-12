@@ -11,7 +11,7 @@ for use before any model is fitted."><meta name="robots" content="noindex"></hea
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -160,31 +160,30 @@ least 1 row.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q2-q5 (0-3)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">phq9</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="va">phq9</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>  <span class="co"># 300 respondents, PHQ-9 items q2-q5 (0-3)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Basic stacked bar chart</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotStackedbar</span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># With custom item and category labels</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotStackedbar</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="va">items</span>,</span></span>
-<span class="r-in"><span>    item_labels     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mood"</span>, <span class="st">"Sleep"</span>, <span class="st">"Energy"</span>, <span class="st">"Appetite"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    category_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Not at all"</span>, <span class="st">"Several days"</span>,</span></span>
-<span class="r-in"><span>                        <span class="st">"More than half the days"</span>, <span class="st">"Nearly every day"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Show percentages, suppress small segments</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMplotStackedbar</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="va">items</span>,</span></span>
-<span class="r-in"><span>    show_percent <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    show_n       <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>    min_label_n  <span class="op">=</span> <span class="fl">5</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Basic stacked bar chart</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotStackedbar</span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="RMplotStackedbar-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># With custom item and category labels</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotStackedbar</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">items</span>,</span></span>
+<span class="r-in"><span>  item_labels     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mood"</span>, <span class="st">"Sleep"</span>, <span class="st">"Energy"</span>, <span class="st">"Appetite"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  category_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Not at all"</span>, <span class="st">"Several days"</span>,</span></span>
+<span class="r-in"><span>                      <span class="st">"More than half the days"</span>, <span class="st">"Nearly every day"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="RMplotStackedbar-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Show percentages, suppress small segments</span></span></span>
+<span class="r-in"><span><span class="fu">RMplotStackedbar</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">items</span>,</span></span>
+<span class="r-in"><span>  show_percent <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  show_n       <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>  min_label_n  <span class="op">=</span> <span class="fl">5</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="RMplotStackedbar-3.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

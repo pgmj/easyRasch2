@@ -254,34 +254,59 @@ for a second item fit test.
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
-  # Simulate binary item response data (8 items, 200 persons)
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-  )
-  colnames(sim_data) <- paste0("Item", 1:8)
+# Simulate binary item response data (8 items, 200 persons)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+)
+colnames(sim_data) <- paste0("Item", 1:8)
 
-  # Default kable output
-  RMitemRestscore(sim_data)
-
-  # Sorted by absolute difference
-  RMitemRestscore(sim_data, sort = "diff")
-
-  # Return as data.frame for further processing
-  df <- RMitemRestscore(sim_data, output = "dataframe")
-
-  # Bootstrap null distribution, flagging on Westfall-Young corrected
-  # p-values (use 1000 or more iterations in a final analysis)
-  if (requireNamespace("ggdist", quietly = TRUE)) {
-    cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-                                        parallel = FALSE, seed = 42)
-    RMitemRestscore(sim_data, cutoff = cutoff_res)
-  }
-}
+# Default kable output
+RMitemRestscore(sim_data)
 #> 
 #> 
 #> 
+#> Table: Item-restscore associations. n = 200 respondents. Flagged (adj. p < 0.05): overfit = observed above expected (over-discrimination, often local dependence); underfit = below (under-discrimination, often multidimensionality/noise). The asymptotic p-values are miscalibrated under the Rasch model, flagging too many items as overfit in small samples and too few as underfit at any sample size. Use RMitemRestscoreCutoff() for simulation-based p-values.
+#> 
+#> |Item  | Observed| Expected| Difference| Adj. p-value (BH)|Flagged | Rel. location|
+#> |:-----|--------:|--------:|----------:|-----------------:|:-------|-------------:|
+#> |Item1 |     0.00|     0.01|     -0.006|             0.955|        |         -0.23|
+#> |Item2 |     0.00|     0.01|     -0.016|             0.955|        |          0.13|
+#> |Item3 |    -0.01|     0.01|     -0.026|             0.955|        |         -0.01|
+#> |Item4 |    -0.05|     0.01|     -0.061|             0.955|        |         -0.05|
+#> |Item5 |     0.07|     0.01|      0.058|             0.955|        |          0.09|
+#> |Item6 |    -0.04|     0.01|     -0.049|             0.955|        |         -0.09|
+#> |Item7 |     0.15|     0.01|      0.136|             0.955|        |         -0.05|
+#> |Item8 |    -0.01|     0.01|     -0.021|             0.955|        |         -0.03|
+
+# Sorted by absolute difference
+RMitemRestscore(sim_data, sort = "diff")
+#> 
+#> 
+#> 
+#> Table: Item-restscore associations. n = 200 respondents. Flagged (adj. p < 0.05): overfit = observed above expected (over-discrimination, often local dependence); underfit = below (under-discrimination, often multidimensionality/noise). The asymptotic p-values are miscalibrated under the Rasch model, flagging too many items as overfit in small samples and too few as underfit at any sample size. Use RMitemRestscoreCutoff() for simulation-based p-values.
+#> 
+#> |Item  | Observed| Expected| Difference| Adj. p-value (BH)|Flagged | Rel. location|
+#> |:-----|--------:|--------:|----------:|-----------------:|:-------|-------------:|
+#> |Item7 |     0.15|     0.01|      0.136|             0.955|        |         -0.05|
+#> |Item4 |    -0.05|     0.01|     -0.061|             0.955|        |         -0.05|
+#> |Item5 |     0.07|     0.01|      0.058|             0.955|        |          0.09|
+#> |Item6 |    -0.04|     0.01|     -0.049|             0.955|        |         -0.09|
+#> |Item3 |    -0.01|     0.01|     -0.026|             0.955|        |         -0.01|
+#> |Item8 |    -0.01|     0.01|     -0.021|             0.955|        |         -0.03|
+#> |Item2 |     0.00|     0.01|     -0.016|             0.955|        |          0.13|
+#> |Item1 |     0.00|     0.01|     -0.006|             0.955|        |         -0.23|
+
+# Return as data.frame for further processing
+df <- RMitemRestscore(sim_data, output = "dataframe")
+#> 
+# }
+# \donttest{
+# Bootstrap null distribution, flagging on Westfall-Young corrected
+# p-values (use 1000 or more iterations in a final analysis)
+cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+                                    parallel = FALSE, seed = 42)
+RMitemRestscore(sim_data, cutoff = cutoff_res)
 #> 
 #> 
 #> 

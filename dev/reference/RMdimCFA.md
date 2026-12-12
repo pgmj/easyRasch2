@@ -146,19 +146,37 @@ for the figures.
 
 ``` r
 # \donttest{
-if (requireNamespace("lavaan", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-  sim <- RMdimCFACutoff(items, iterations = 50,
-                        parallel = FALSE, seed = 1)
-  tabs <- RMdimCFA(items, cutoff = sim)
-  tabs$fit
-  tabs$loadings
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+sim <- RMdimCFACutoff(items, iterations = 50,
+                      parallel = FALSE, seed = 1)
+tabs <- RMdimCFA(items, cutoff = sim)
+tabs$fit
+#> 
+#> 
+#> Table: Partial Credit Model posterior-predictive CFA fit-index check. Observed CFA fit (one-factor, lavaan WLSMV, ordered = TRUE) vs simulated null under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Cutoffs one-sided at the 99th percentile; flagged when the observed value lies in the worst 1% of the null in the unfavourable direction.
+#> 
+#> |Index | Observed| Cutoff|Direction  |Flagged |
+#> |:-----|--------:|------:|:----------|:-------|
+#> |CFI   |   0.9671| 0.9911|< 1st pct  |TRUE    |
+#> |RMSEA |   0.1910| 0.0771|> 99th pct |TRUE    |
+#> |SRMR  |   0.0634| 0.0335|> 99th pct |TRUE    |
+tabs$loadings
+#> 
+#> 
+#> Table: Standardized factor loadings (one-factor, lavaan WLSMV) vs the simulated expected range under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Expected range is the two-sided central 99% interval of the simulated loadings; Flagged = below / above that range.
+#> 
+#> |Item | Observed| Expected low| Expected high|Flagged |
+#> |:----|--------:|------------:|-------------:|:-------|
+#> |q1   |    0.822|        0.695|         0.840|        |
+#> |q2   |    0.880|        0.680|         0.860|above   |
+#> |q3   |    0.678|        0.715|         0.872|below   |
+#> |q4   |    0.843|        0.672|         0.825|above   |
+#> |q5   |    0.677|        0.668|         0.857|        |
 
-  # Bootstrap p-values with family-wise (Westfall-Young) correction
-  # (use iterations >= 1000 in real analyses for stable p-values)
-  RMdimCFA(items, cutoff = sim, p_value = TRUE)
-}
+# Bootstrap p-values with family-wise (Westfall-Young) correction
+# (use iterations >= 1000 in real analyses for stable p-values)
+RMdimCFA(items, cutoff = sim, p_value = TRUE)
 #> Bootstrap p-values are based on 50 iterations, below the recommended 400.
 #> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for fit indices and loadings whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.

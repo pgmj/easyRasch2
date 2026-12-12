@@ -198,6 +198,6 @@ RMpersonParameters(dat, method = "EAP", prior_sd = 1, output = "dataframe") |>
 # Write the person-location table to a CSV (also returned invisibly)
 RMpersonParameters(dat, output = "file",
                    filename = tempfile(fileext = ".csv"))
-#> Wrote 200 row(s) to '/tmp/RtmpBxBASH/file1f223fd79b04.csv'.
+#> Wrote 200 row(s) to '/tmp/RtmpA9EO3v/file1e392c17033b.csv'.
 # }
 ```

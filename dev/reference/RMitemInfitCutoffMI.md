@@ -268,29 +268,34 @@ for complete data.
 
 ``` r
 # \donttest{
-if (requireNamespace("mice", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  # Example data with about 10% of responses missing completely at random
-  set.seed(42)
-  mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-  mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
-  sim_data <- as.data.frame(mat)
-  colnames(sim_data) <- paste0("Item", 1:8)
+# Example data with about 10% of responses missing completely at random
+set.seed(42)
+mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
+sim_data <- as.data.frame(mat)
+colnames(sim_data) <- paste0("Item", 1:8)
 
-  # Impute (use m = 5 or more in real analyses)
-  imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
-                    printFlag = FALSE)
+# Impute (use m = 5 or more in real analyses)
+imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
+                  printFlag = FALSE)
 
-  # Null of the pooled statistic. Each iteration runs mice() once, so
-  # this is slow. Use the default 400 iterations in real analyses.
-  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
-                                   seed = 42)
-  cutoff_mi$item_cutoffs
+# Null of the pooled statistic. Each iteration runs mice() once, so
+# this is slow. Use the default 400 iterations in real analyses.
+cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+                                 seed = 42)
+cutoff_mi$item_cutoffs
+#>    Item infit_low infit_high outfit_low outfit_high
+#> 1 Item1 0.8409434   1.093099  0.7917679    1.134667
+#> 2 Item2 0.8431684   1.211548  0.7977358    1.252624
+#> 3 Item3 0.8457963   1.137114  0.8200061    1.192359
+#> 4 Item4 0.8950624   1.150449  0.8717908    1.156629
+#> 5 Item5 0.9374692   1.088286  0.8689555    1.178315
+#> 6 Item6 0.8816757   1.090294  0.8350272    1.113038
+#> 7 Item7 0.9396191   1.153335  0.9062446    1.216095
+#> 8 Item8 0.8637153   1.093609  0.8231685    1.116565
 
-  # Corrected p-values with RMitemInfitMI()
-  RMitemInfitMI(imp, cutoff = cutoff_mi)
-}
+# Corrected p-values with RMitemInfitMI()
+RMitemInfitMI(imp, cutoff = cutoff_mi)
 #> Bootstrap p-values are based on 20 iterations, below the recommended 400.
 #> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.
@@ -302,13 +307,13 @@ if (requireNamespace("mice", quietly = TRUE) &&
 #> 
 #> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
 #> |:-----|---------:|--------:|---------:|----------:|------:|-------:|:-------|-----------------:|
-#> |Item1 |     0.935|    0.063|     0.872|      1.084| 0.5238|  1.0000|        |             -0.27|
-#> |Item2 |     1.047|    0.052|     0.870|      1.189| 0.8571|  1.0000|        |              0.14|
-#> |Item3 |     1.009|    0.054|     0.832|      1.145| 0.7619|  1.0000|        |             -0.06|
-#> |Item4 |     1.029|    0.076|     0.872|      1.081| 0.4762|  0.9524|        |             -0.01|
-#> |Item5 |     0.996|    0.060|     0.914|      1.099| 0.6667|  1.0000|        |              0.05|
-#> |Item6 |     1.023|    0.049|     0.863|      1.124| 0.8571|  1.0000|        |             -0.12|
-#> |Item7 |     0.929|    0.048|     0.932|      1.151| 0.1429|  0.6667|        |             -0.09|
-#> |Item8 |     1.029|    0.056|     0.874|      1.097| 0.4286|  1.0000|        |              0.03|
+#> |Item1 |     0.990|    0.047|     0.841|      1.093| 0.6667|       1|        |             -0.19|
+#> |Item2 |     0.992|    0.048|     0.843|      1.212| 0.6667|       1|        |              0.09|
+#> |Item3 |     1.013|    0.064|     0.846|      1.137| 0.7619|       1|        |             -0.03|
+#> |Item4 |     1.025|    0.052|     0.895|      1.150| 0.6190|       1|        |             -0.01|
+#> |Item5 |     0.993|    0.072|     0.937|      1.088| 0.6667|       1|        |              0.09|
+#> |Item6 |     1.024|    0.057|     0.882|      1.090| 0.7143|       1|        |             -0.11|
+#> |Item7 |     0.948|    0.049|     0.940|      1.153| 0.4762|       1|        |             -0.05|
+#> |Item8 |     1.013|    0.048|     0.864|      1.094| 0.7619|       1|        |              0.02|
 # }
 ```

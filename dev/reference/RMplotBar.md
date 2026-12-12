@@ -99,37 +99,37 @@ least 1 row.
 ## Examples
 
 ``` r
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 
-  # Basic response distribution plot
-  RMplotBar(items)
+# Basic response distribution plot
+RMplotBar(items)
 
-  # With custom item labels
-  RMplotBar(
-    items,
-    item_labels = c("Mood", "Sleep", "Energy", "Appetite")
-  )
 
-  # Two-column layout with wrapped labels
-  RMplotBar(
-    items,
-    item_labels = c(
-      "Feeling down, depressed, or hopeless",
-      "Trouble falling or staying asleep, or sleeping too much",
-      "Feeling tired or having little energy",
-      "Poor appetite or overeating"
-    ),
-    ncol = 2, label_wrap = 20
-  )
+# With custom item labels
+RMplotBar(
+  items,
+  item_labels = c("Mood", "Sleep", "Energy", "Appetite")
+)
 
-  # With custom category labels
-  RMplotBar(
-    items,
-    category_labels = c("Not at all", "Several days",
-                        "More than half the days", "Nearly every day")
-  )
-}
 
+# Two-column layout with wrapped labels
+RMplotBar(
+  items,
+  item_labels = c(
+    "Feeling down, depressed, or hopeless",
+    "Trouble falling or staying asleep, or sleeping too much",
+    "Feeling tired or having little energy",
+    "Poor appetite or overeating"
+  ),
+  ncol = 2, label_wrap = 20
+)
+
+
+# With custom category labels
+RMplotBar(
+  items,
+  category_labels = c("Not at all", "Several days",
+                      "More than half the days", "Nearly every day")
+)
 ```

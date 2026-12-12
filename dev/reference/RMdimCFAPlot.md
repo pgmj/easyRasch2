@@ -67,16 +67,14 @@ item and not corrected for testing several items.
 
 ``` r
 # \donttest{
-if (requireNamespace("lavaan", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-  sim <- RMdimCFACutoff(items, iterations = 50,
-                        parallel = FALSE, seed = 1)
-  plots <- RMdimCFAPlot(sim, data = items)
-  plots$loadings
-  plots$fit
-}
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+sim <- RMdimCFACutoff(items, iterations = 50,
+                      parallel = FALSE, seed = 1)
+plots <- RMdimCFAPlot(sim, data = items)
+plots$loadings
+
+plots$fit
 
 # }
 ```

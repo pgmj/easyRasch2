@@ -184,37 +184,43 @@ for conditional ICCs.
 
 ``` r
 # \donttest{
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 
-  # Default plot
-  RMitemCatProb(items)
+# Default plot
+RMitemCatProb(items)
 
-  # Custom item and category labels
-  RMitemCatProb(
-    items,
-    item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
-    category_labels = c("Not at all", "Several days",
-                        "More than half the days", "Nearly every day")
-  )
 
-  # Underlying probability data
-  df <- RMitemCatProb(items, output = "dataframe")
-  head(df)
+# Custom item and category labels
+RMitemCatProb(
+  items,
+  item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
+  category_labels = c("Not at all", "Several days",
+                      "More than half the days", "Nearly every day")
+)
 
-  # One item with the labels written along the curves. The model is
-  # still fitted on all four items, and `item` picks the one to plot.
-  if (requireNamespace("geomtextpath", quietly = TRUE)) {
-    RMitemCatProb(
-      items,
-      category_labels = c("Not at all", "Several days",
-                          "More than half the days", "Nearly every day"),
-      label_curves    = "path",
-      item            = "q2"
-    )
-  }
-}
+
+# Underlying probability data
+df <- RMitemCatProb(items, output = "dataframe")
+head(df)
+#>   Item Category     Theta Probability
+#> 1   q2        0 -4.000000   0.9434078
+#> 2   q2        0 -3.959799   0.9412013
+#> 3   q2        0 -3.919598   0.9389134
+#> 4   q2        0 -3.879397   0.9365415
+#> 5   q2        0 -3.839196   0.9340830
+#> 6   q2        0 -3.798995   0.9315349
+# }
+# \donttest{
+# One item with the labels written along the curves. The model is
+# still fitted on all four items, and `item` picks the one to plot.
+RMitemCatProb(
+  items,
+  category_labels = c("Not at all", "Several days",
+                      "More than half the days", "Nearly every day"),
+  label_curves    = "path",
+  item            = "q2"
+)
 
 # }
 ```

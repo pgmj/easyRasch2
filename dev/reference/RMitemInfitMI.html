@@ -15,7 +15,7 @@ bootstrap p-value corrected across items."><meta name="robots" content="noindex"
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -249,50 +249,74 @@ for complete data.</p></div>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"mice"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"iarm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="co"># Example data with about 10% of responses missing completely at random</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">mat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">200</span> <span class="op">*</span> <span class="fl">8</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200</span>, ncol <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">mat</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.10</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span>  <span class="va">sim_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_data</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Item"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Example data with about 10% of responses missing completely at random</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">200</span> <span class="op">*</span> <span class="fl">8</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200</span>, ncol <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mat</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.10</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
+<span class="r-in"><span><span class="va">sim_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">mat</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_data</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Item"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Impute (use m = 5 or more in real analyses)</span></span></span>
-<span class="r-in"><span>  <span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="va">sim_data</span>, m <span class="op">=</span> <span class="fl">2</span>, method <span class="op">=</span> <span class="st">"pmm"</span>, seed <span class="op">=</span> <span class="fl">123</span>,</span></span>
-<span class="r-in"><span>                    printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Impute (use m = 5 or more in real analyses)</span></span></span>
+<span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mice</span><span class="fu">::</span><span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="va">sim_data</span>, m <span class="op">=</span> <span class="fl">2</span>, method <span class="op">=</span> <span class="st">"pmm"</span>, seed <span class="op">=</span> <span class="fl">123</span>,</span></span>
+<span class="r-in"><span>                  printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Pooled infit table (no cutoffs)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Pooled infit table (no cutoffs)</span></span></span>
+<span class="r-in"><span><span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item  | Infit MSQ| Infit SE| Relative location|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----|---------:|--------:|-----------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item1 |     0.990|    0.047|             -0.19|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item2 |     0.992|    0.048|              0.09|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item3 |     1.013|    0.064|             -0.03|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item4 |     1.025|    0.052|             -0.01|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item5 |     0.993|    0.072|              0.09|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item6 |     1.024|    0.057|             -0.11|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item7 |     0.948|    0.049|             -0.05|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item8 |     1.013|    0.048|              0.02|</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Corrected p-values (use the default 400 iterations in real analyses)</span></span></span>
-<span class="r-in"><span>  <span class="va">cutoff_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="RMitemInfitCutoffMI.html">RMitemInfitCutoffMI</a></span><span class="op">(</span><span class="va">imp</span>, iterations <span class="op">=</span> <span class="fl">20</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>                                   seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span>, cutoff <span class="op">=</span> <span class="va">cutoff_mi</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Corrected p-values (use the default 400 iterations in real analyses)</span></span></span>
+<span class="r-in"><span><span class="va">cutoff_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="RMitemInfitCutoffMI.html">RMitemInfitCutoffMI</a></span><span class="op">(</span><span class="va">imp</span>, iterations <span class="op">=</span> <span class="fl">20</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>                                 seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span>, cutoff <span class="op">=</span> <span class="va">cutoff_mi</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Two-sided bootstrap p-values from 20 simulated datasets, each imputed again with the same mice settings and pooled. Multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(20+1) = 0.048. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit &gt; 1) / overfit (infit &lt; 1).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----|---------:|--------:|---------:|----------:|------:|-------:|:-------|-----------------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item1 |     0.990|    0.047|     0.841|      1.093| 0.6667|       1|        |             -0.19|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item2 |     0.992|    0.048|     0.843|      1.212| 0.6667|       1|        |              0.09|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item3 |     1.013|    0.064|     0.846|      1.137| 0.7619|       1|        |             -0.03|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item4 |     1.025|    0.052|     0.895|      1.150| 0.6190|       1|        |             -0.01|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item5 |     0.993|    0.072|     0.937|      1.088| 0.6667|       1|        |              0.09|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item6 |     1.024|    0.057|     0.882|      1.090| 0.7143|       1|        |             -0.11|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item7 |     0.948|    0.049|     0.940|      1.153| 0.4762|       1|        |             -0.05|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item8 |     1.013|    0.048|     0.864|      1.094| 0.7619|       1|        |              0.02|</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Outfit, as data.frame</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span>, cutoff <span class="op">=</span> <span class="va">cutoff_mi</span>, statistic <span class="op">=</span> <span class="st">"outfit"</span>,</span></span>
-<span class="r-in"><span>                output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Outfit, as data.frame</span></span></span>
+<span class="r-in"><span><span class="fu">RMitemInfitMI</span><span class="op">(</span><span class="va">imp</span>, cutoff <span class="op">=</span> <span class="va">cutoff_mi</span>, statistic <span class="op">=</span> <span class="st">"outfit"</span>,</span></span>
+<span class="r-in"><span>              output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Item Outfit_MSQ  Outfit_SE Outfit_low Outfit_high  p_outfit padj_outfit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Item1  0.9294470 0.07391066  0.8571726    1.138169 0.5714286   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Item2  1.0526737 0.07370567  0.8342407    1.208917 0.7619048   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Item3  1.0072918 0.06878669  0.7962380    1.215224 0.8571429   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Item4  1.0378498 0.09043121  0.8534218    1.099765 0.4285714   0.9523810</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Item5  0.9984033 0.08021395  0.8735085    1.190915 0.7142857   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Item6  1.0220985 0.06520225  0.8128436    1.160540 0.9047619   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 Item7  0.9170536 0.06586812  0.9151294    1.194444 0.1904762   0.8571429</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 Item8  1.0380320 0.06960102  0.8633569    1.106282 0.4285714   0.9523810</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Item1  1.0004054 0.07456271  0.7917679    1.134667 0.7619048           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Item2  0.9762489 0.06004301  0.7977358    1.252624 0.5714286           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Item3  1.0080524 0.07013957  0.8200061    1.192359 0.8095238           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Item4  1.0288018 0.07321148  0.8717908    1.156629 0.6190476           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Item5  1.0070582 0.08535388  0.8689555    1.178315 0.8571429           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Item6  1.0344302 0.06576002  0.8350272    1.113038 0.6190476           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 Item7  0.9423733 0.06653985  0.9062446    1.216095 0.3809524           1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 Item8  1.0145744 0.06339470  0.8231685    1.116565 0.9047619           1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Flagged Relative_location</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1              -0.267293785</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2               0.144669509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3              -0.056060410</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4              -0.005937416</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5               0.054132046</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6              -0.116139451</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7              -0.086090381</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8               0.034080936</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1               -0.19121284</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                0.08743834</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3               -0.03184288</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4               -0.01196829</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                0.08743834</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6               -0.11124474</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7               -0.05150797</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                0.01799735</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

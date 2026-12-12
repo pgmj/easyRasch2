@@ -15,7 +15,7 @@ describes where a fitting item's statistic is expected to fall."><meta name="rob
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,22 +219,30 @@ simulated values, <code><a href="RMitemInfitCutoffMI.html">RMitemInfitCutoffMI()
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"iarm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">sim_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">200</span> <span class="op">*</span> <span class="fl">10</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200</span>, ncol <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_data</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Item"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">200</span> <span class="op">*</span> <span class="fl">10</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">200</span>, ncol <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_data</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Item"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Run 100 iterations sequentially for a quick demo</span></span></span>
-<span class="r-in"><span>  <span class="va">cutoff_res</span> <span class="op">&lt;-</span> <span class="fu">RMitemInfitCutoff</span><span class="op">(</span><span class="va">sim_data</span>, iterations <span class="op">=</span> <span class="fl">100</span>,</span></span>
-<span class="r-in"><span>                                  parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">cutoff_res</span><span class="op">$</span><span class="va">item_cutoffs</span></span></span>
+<span class="r-in"><span><span class="co"># Run 100 iterations sequentially for a quick demo</span></span></span>
+<span class="r-in"><span><span class="va">cutoff_res</span> <span class="op">&lt;-</span> <span class="fu">RMitemInfitCutoff</span><span class="op">(</span><span class="va">sim_data</span>, iterations <span class="op">=</span> <span class="fl">100</span>,</span></span>
+<span class="r-in"><span>                                parallel <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cutoff_res</span><span class="op">$</span><span class="va">item_cutoffs</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Item infit_low infit_high outfit_low outfit_high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   Item1 0.9119726   1.117239  0.8631430    1.171491</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   Item2 0.9276361   1.111570  0.8850585    1.183837</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   Item3 0.8877764   1.108928  0.8459746    1.125111</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   Item4 0.9374429   1.121582  0.8819290    1.148764</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   Item5 0.9170536   1.110665  0.8541120    1.146595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   Item6 0.8823075   1.087114  0.8351584    1.121959</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   Item7 0.9017847   1.127421  0.8635187    1.190283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   Item8 0.8845691   1.097650  0.8580444    1.154930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   Item9 0.9020206   1.125201  0.8527253    1.165896</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Item10 0.9097885   1.111884  0.8777715    1.214379</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Use the simulations in RMitemInfit()</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="RMiteminfit.html">RMitemInfit</a></span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Use the simulations in RMitemInfit()</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="RMiteminfit.html">RMitemInfit</a></span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Bootstrap p-values are based on 100 iterations, below the recommended 400.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.</span>

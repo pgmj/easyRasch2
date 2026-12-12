@@ -251,17 +251,25 @@ for precision along the scale,
 
 ``` r
 # \donttest{
-if (requireNamespace("ggdist", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-  set.seed(1)
-  RMreliability(items, draws = 1000)
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+set.seed(1)
+RMreliability(items, draws = 1000)
+#> 
+#> 
+#> Table: Reliability for 5 items, n = 300 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).
+#> 
+#> |Metric                | Estimate| Lower (95% HDCI)| Upper (95% HDCI)|Notes                       |
+#> |:---------------------|--------:|----------------:|----------------:|:---------------------------|
+#> |Cronbach's alpha      |    0.830|               NA|               NA|no bootstrap                |
+#> |PSI                   |    0.633|               NA|               NA|no bootstrap                |
+#> |Marginal (curve mean) |    0.802|               NA|               NA|no bootstrap                |
+#> |RMU (WLE)             |    0.815|            0.784|            0.845|1000 PVs, 50 RMU iterations |
 
-  # Bootstrap intervals for alpha, PSI and the marginal reliability
-  # (use 200 or more bootstrap samples in real analyses)
-  RMreliability(items, draws = 1000,
-                boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
-}
+# Bootstrap intervals for alpha, PSI and the marginal reliability
+# (use 200 or more bootstrap samples in real analyses)
+RMreliability(items, draws = 1000,
+              boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
 #> 
 #> 
 #> Table: Reliability for 5 items, n = 300 respondents. PSI is the WLE-based separation reliability and excludes min/max scoring respondents. Marginal is the latent-density-weighted mean of the conditional reliability curve, sigma^2 / (sigma^2 + SEM(theta)^2).

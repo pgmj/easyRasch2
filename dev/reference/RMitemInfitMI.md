@@ -240,49 +240,73 @@ for complete data.
 
 ``` r
 # \donttest{
-if (requireNamespace("mice", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  # Example data with about 10% of responses missing completely at random
-  set.seed(42)
-  mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-  mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
-  sim_data <- as.data.frame(mat)
-  colnames(sim_data) <- paste0("Item", 1:8)
+# Example data with about 10% of responses missing completely at random
+set.seed(42)
+mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
+sim_data <- as.data.frame(mat)
+colnames(sim_data) <- paste0("Item", 1:8)
 
-  # Impute (use m = 5 or more in real analyses)
-  imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
-                    printFlag = FALSE)
+# Impute (use m = 5 or more in real analyses)
+imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
+                  printFlag = FALSE)
 
-  # Pooled infit table (no cutoffs)
-  RMitemInfitMI(imp)
+# Pooled infit table (no cutoffs)
+RMitemInfitMI(imp)
+#> 
+#> 
+#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset.
+#> 
+#> |Item  | Infit MSQ| Infit SE| Relative location|
+#> |:-----|---------:|--------:|-----------------:|
+#> |Item1 |     0.990|    0.047|             -0.19|
+#> |Item2 |     0.992|    0.048|              0.09|
+#> |Item3 |     1.013|    0.064|             -0.03|
+#> |Item4 |     1.025|    0.052|             -0.01|
+#> |Item5 |     0.993|    0.072|              0.09|
+#> |Item6 |     1.024|    0.057|             -0.11|
+#> |Item7 |     0.948|    0.049|             -0.05|
+#> |Item8 |     1.013|    0.048|              0.02|
 
-  # Corrected p-values (use the default 400 iterations in real analyses)
-  cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
-                                   seed = 42)
-  RMitemInfitMI(imp, cutoff = cutoff_mi)
+# Corrected p-values (use the default 400 iterations in real analyses)
+cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+                                 seed = 42)
+RMitemInfitMI(imp, cutoff = cutoff_mi)
+#> 
+#> 
+#> Table: Pooled MSQ values from 2 imputations (Rubin's rules). n = 200 respondents (missing values imputed, m = 2) per imputed dataset. Two-sided bootstrap p-values from 20 simulated datasets, each imputed again with the same mice settings and pooled. Multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(20+1) = 0.048. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit > 1) / overfit (infit < 1).
+#> 
+#> |Item  | Infit MSQ| Infit SE| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
+#> |:-----|---------:|--------:|---------:|----------:|------:|-------:|:-------|-----------------:|
+#> |Item1 |     0.990|    0.047|     0.841|      1.093| 0.6667|       1|        |             -0.19|
+#> |Item2 |     0.992|    0.048|     0.843|      1.212| 0.6667|       1|        |              0.09|
+#> |Item3 |     1.013|    0.064|     0.846|      1.137| 0.7619|       1|        |             -0.03|
+#> |Item4 |     1.025|    0.052|     0.895|      1.150| 0.6190|       1|        |             -0.01|
+#> |Item5 |     0.993|    0.072|     0.937|      1.088| 0.6667|       1|        |              0.09|
+#> |Item6 |     1.024|    0.057|     0.882|      1.090| 0.7143|       1|        |             -0.11|
+#> |Item7 |     0.948|    0.049|     0.940|      1.153| 0.4762|       1|        |             -0.05|
+#> |Item8 |     1.013|    0.048|     0.864|      1.094| 0.7619|       1|        |              0.02|
 
-  # Outfit, as data.frame
-  RMitemInfitMI(imp, cutoff = cutoff_mi, statistic = "outfit",
-                output = "dataframe")
-}
+# Outfit, as data.frame
+RMitemInfitMI(imp, cutoff = cutoff_mi, statistic = "outfit",
+              output = "dataframe")
 #>    Item Outfit_MSQ  Outfit_SE Outfit_low Outfit_high  p_outfit padj_outfit
-#> 1 Item1  0.9294470 0.07391066  0.8571726    1.138169 0.5714286   1.0000000
-#> 2 Item2  1.0526737 0.07370567  0.8342407    1.208917 0.7619048   1.0000000
-#> 3 Item3  1.0072918 0.06878669  0.7962380    1.215224 0.8571429   1.0000000
-#> 4 Item4  1.0378498 0.09043121  0.8534218    1.099765 0.4285714   0.9523810
-#> 5 Item5  0.9984033 0.08021395  0.8735085    1.190915 0.7142857   1.0000000
-#> 6 Item6  1.0220985 0.06520225  0.8128436    1.160540 0.9047619   1.0000000
-#> 7 Item7  0.9170536 0.06586812  0.9151294    1.194444 0.1904762   0.8571429
-#> 8 Item8  1.0380320 0.06960102  0.8633569    1.106282 0.4285714   0.9523810
+#> 1 Item1  1.0004054 0.07456271  0.7917679    1.134667 0.7619048           1
+#> 2 Item2  0.9762489 0.06004301  0.7977358    1.252624 0.5714286           1
+#> 3 Item3  1.0080524 0.07013957  0.8200061    1.192359 0.8095238           1
+#> 4 Item4  1.0288018 0.07321148  0.8717908    1.156629 0.6190476           1
+#> 5 Item5  1.0070582 0.08535388  0.8689555    1.178315 0.8571429           1
+#> 6 Item6  1.0344302 0.06576002  0.8350272    1.113038 0.6190476           1
+#> 7 Item7  0.9423733 0.06653985  0.9062446    1.216095 0.3809524           1
+#> 8 Item8  1.0145744 0.06339470  0.8231685    1.116565 0.9047619           1
 #>   Flagged Relative_location
-#> 1              -0.267293785
-#> 2               0.144669509
-#> 3              -0.056060410
-#> 4              -0.005937416
-#> 5               0.054132046
-#> 6              -0.116139451
-#> 7              -0.086090381
-#> 8               0.034080936
+#> 1               -0.19121284
+#> 2                0.08743834
+#> 3               -0.03184288
+#> 4               -0.01196829
+#> 5                0.08743834
+#> 6               -0.11124474
+#> 7               -0.05150797
+#> 8                0.01799735
 # }
 ```

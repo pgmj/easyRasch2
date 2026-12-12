@@ -204,23 +204,45 @@ for other checks of unidimensionality.
 
 ``` r
 # \donttest{
-if (requireNamespace("lavaan", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 
-  # Few iterations for a fast example. Use 250 or more in real analyses.
-  sim <- RMdimCFACutoff(items, iterations = 50,
-                        parallel = FALSE, seed = 1)
+# Few iterations for a fast example. Use 250 or more in real analyses.
+sim <- RMdimCFACutoff(items, iterations = 50,
+                      parallel = FALSE, seed = 1)
 
-  # Observed-vs-expected tables
-  RMdimCFA(items, cutoff = sim)
+# Observed-vs-expected tables
+RMdimCFA(items, cutoff = sim)
+#> $fit
+#> 
+#> 
+#> Table: Partial Credit Model posterior-predictive CFA fit-index check. Observed CFA fit (one-factor, lavaan WLSMV, ordered = TRUE) vs simulated null under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Cutoffs one-sided at the 99th percentile; flagged when the observed value lies in the worst 1% of the null in the unfavourable direction.
+#> 
+#> |Index | Observed| Cutoff|Direction  |Flagged |
+#> |:-----|--------:|------:|:----------|:-------|
+#> |CFI   |   0.9671| 0.9911|< 1st pct  |TRUE    |
+#> |RMSEA |   0.1910| 0.0771|> 99th pct |TRUE    |
+#> |SRMR  |   0.0634| 0.0335|> 99th pct |TRUE    |
+#> 
+#> $loadings
+#> 
+#> 
+#> Table: Standardized factor loadings (one-factor, lavaan WLSMV) vs the simulated expected range under PCM unidimensionality (50 iterations at n = 300 simulees). n = 300 respondents. Expected range is the two-sided central 99% interval of the simulated loadings; Flagged = below / above that range.
+#> 
+#> |Item | Observed| Expected low| Expected high|Flagged |
+#> |:----|--------:|------------:|-------------:|:-------|
+#> |q1   |    0.822|        0.695|         0.840|        |
+#> |q2   |    0.880|        0.680|         0.860|above   |
+#> |q3   |    0.678|        0.715|         0.872|below   |
+#> |q4   |    0.843|        0.672|         0.825|above   |
+#> |q5   |    0.677|        0.668|         0.857|        |
+#> 
+# }
+# \donttest{
+plots <- RMdimCFAPlot(sim, data = items)
+plots$loadings
 
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    plots <- RMdimCFAPlot(sim, data = items)
-    plots$loadings
-    plots$fit
-  }
-}
+plots$fit
 
 # }
 ```

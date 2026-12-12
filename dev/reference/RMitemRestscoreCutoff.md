@@ -207,22 +207,30 @@ to plot the simulated values.
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run 100 iterations sequentially for a quick demo
-  cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-                                      parallel = FALSE, seed = 42)
-  cutoff_res$item_cutoffs
+# Run 100 iterations sequentially for a quick demo
+cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+                                    parallel = FALSE, seed = 42)
+cutoff_res$item_cutoffs
+#>      Item   diff_low diff_high
+#> 1   Item1 -0.1735084 0.1756492
+#> 2   Item2 -0.1551905 0.1736723
+#> 3   Item3 -0.1954901 0.1507430
+#> 4   Item4 -0.1349993 0.1833435
+#> 5   Item5 -0.1745044 0.1670713
+#> 6   Item6 -0.1724131 0.1419743
+#> 7   Item7 -0.2114464 0.1858660
+#> 8   Item8 -0.1492604 0.1571582
+#> 9   Item9 -0.1507683 0.1694786
+#> 10 Item10 -0.1863603 0.1703292
 
-  # Flag on bootstrap p-values in RMitemRestscore()
-  RMitemRestscore(sim_data, cutoff = cutoff_res)
-}
+# Flag on bootstrap p-values in RMitemRestscore()
+RMitemRestscore(sim_data, cutoff = cutoff_res)
 #> Bootstrap p-values are based on 100 iterations, below the recommended 400.
 #> ℹ The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for items whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).
 #> ℹ See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.

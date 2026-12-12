@@ -29,7 +29,7 @@ with stablelearner::stabletree() (Philipp et al., 2018)."><meta name="robots" co
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -385,62 +385,159 @@ tests of items, <code><a href="RMdifGamma.html">RMdifGamma()</a></code>, <code><
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"psychotree"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"partykit"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"difR"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"iarm"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"DIFSimPC"</span>, package <span class="op">=</span> <span class="st">"psychotree"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"DIFSimPC"</span>, package <span class="op">=</span> <span class="st">"psychotree"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">items</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">DIFSimPC</span><span class="op">$</span><span class="va">resp</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">covs</span>  <span class="op">&lt;-</span> <span class="va">DIFSimPC</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"gender"</span>, <span class="st">"motivation"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">DIFSimPC</span><span class="op">$</span><span class="va">resp</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">covs</span>  <span class="op">&lt;-</span> <span class="va">DIFSimPC</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"gender"</span>, <span class="st">"motivation"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Default: kable of per-split effect sizes</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Default: kable of per-split effect sizes</span></span></span>
+<span class="r-in"><span><span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> **Node 1 -- gender: male vs female  (n left = 239, n right = 261)**</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Item | EffectSize | SE | Class | Flagged |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----|-----------:|---:|:------|:--------|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I1** |**-0.249** |**0.091** |**B** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I2** |**0.833**  |**0.039** |**C** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I3** |**0.793**  |**0.046** |**C** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I4     |0.032      |0.093     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I5** |**-0.215** |**0.093** |**B** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I6** |**-0.554** |**0.076** |**C** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I7** |**-0.394** |**0.088** |**B** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I8** |**-0.333** |**0.089** |**B** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> **Node 3 -- age &lt;= 40  (n left = 95, n right = 166)**</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Item | EffectSize | SE | Class | Flagged |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:-----|-----------:|---:|:------|:--------|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I1     |-0.113     |0.136     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I2     |0.117      |0.128     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I3     |-0.103     |0.130     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |**I4** |**-0.544** |**0.101** |**C** |**yes** |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I5     |-0.288     |0.126     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I6     |0.194      |0.128     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I7     |-0.103     |0.135     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I8     |0.081      |0.139     |A     |no      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> : Partial Credit Tree (8 items). n = 500 respondents. Effect size: partial gamma (B/C thresholds = 0.21 / 0.31). alpha = 0.05. Iterative purification applied (Bjorner et al. 1998). p-values adjusted by Benjamini-Hochberg (false discovery rate). Flagged (Class B or C): 8 / 16 (item x split combinations). **Bold** rows are flagged.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># data.frame with one row per split and item</span></span></span>
-<span class="r-in"><span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">df</span><span class="op">[</span><span class="va">df</span><span class="op">$</span><span class="va">Flagged</span>, <span class="op">]</span></span></span>
+<span class="r-in"><span><span class="co"># data.frame with one row per split and item</span></span></span>
+<span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">df</span><span class="op">[</span><span class="va">df</span><span class="op">$</span><span class="va">Flagged</span>, <span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    NodeID                  Split Variable Direction Item EffectSize         SE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1 gender: male vs female   gender    = male   I1 -0.2494321 0.09084790</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       1 gender: male vs female   gender    = male   I2  0.8329027 0.03945099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       1 gender: male vs female   gender    = male   I3  0.7930736 0.04586312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       1 gender: male vs female   gender    = male   I5 -0.2152381 0.09252337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       1 gender: male vs female   gender    = male   I6 -0.5542857 0.07560387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       1 gender: male vs female   gender    = male   I7 -0.3936862 0.08763582</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       1 gender: male vs female   gender    = male   I8 -0.3330202 0.08899585</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12      3              age &lt;= 40      age     &lt;= 40   I4 -0.5440415 0.10132493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Class Flagged Rescaled n_left n_right</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12     C    TRUE    FALSE     95     166</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Tree object (for plotting via partykit::plot)</span></span></span>
-<span class="r-in"><span>  <span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"tree"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">tree</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Follow up a split with anchored tests. With output = "list",</span></span></span>
-<span class="r-in"><span>  <span class="co"># `membership` gives each respondent's terminal node and its rule.</span></span></span>
-<span class="r-in"><span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">memb</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">membership</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span><span class="op">)</span>  <span class="co"># respondents per terminal node</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Keep the two nodes to compare and set everyone else to NA</span></span></span>
-<span class="r-in"><span>  <span class="va">women</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gender = female &amp; age &lt;= 40"</span>,</span></span>
-<span class="r-in"><span>                                    <span class="st">"gender = female &amp; age &gt; 40"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>                  <span class="va">memb</span><span class="op">$</span><span class="va">Rule</span>, <span class="cn">NA</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">women</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Stability assessment refits the tree on B resamples</span></span></span>
-<span class="r-in"><span>  <span class="co"># (use 100 or more in real analyses)</span></span></span>
-<span class="r-in"><span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"stablelearner"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span></span>
-<span class="r-in"><span>                     stability <span class="op">=</span> <span class="cn">TRUE</span>, stability_B <span class="op">=</span> <span class="fl">25</span>,</span></span>
-<span class="r-in"><span>                     output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>    <span class="va">res</span><span class="op">$</span><span class="va">table</span>     <span class="co"># effect sizes per split and item</span></span></span>
-<span class="r-in"><span>    <span class="va">res</span><span class="op">$</span><span class="va">stability</span> <span class="co"># selection frequency per covariate</span></span></span>
-<span class="r-in"><span>  <span class="op">}</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># Tree object (for plotting via partykit::plot)</span></span></span>
+<span class="r-in"><span><span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"tree"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">tree</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="RMdifTree-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Follow up a split with anchored tests. With output = "list",</span></span></span>
+<span class="r-in"><span><span class="co"># `membership` gives each respondent's terminal node and its rule.</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>, output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">memb</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">membership</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span><span class="op">)</span>  <span class="co"># respondents per terminal node</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gender = female &amp; age &lt;= 40  gender = female &amp; age &gt; 40 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                          95                         166 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               gender = male </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                         239 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Keep the two nodes to compare and set everyone else to NA</span></span></span>
+<span class="r-in"><span><span class="va">women</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">memb</span><span class="op">$</span><span class="va">Rule</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gender = female &amp; age &lt;= 40"</span>,</span></span>
+<span class="r-in"><span>                                  <span class="st">"gender = female &amp; age &gt; 40"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                <span class="va">memb</span><span class="op">$</span><span class="va">Rule</span>, <span class="cn">NA</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="RMdifAnchor.html">RMdifAnchor</a></span><span class="op">(</span><span class="va">items</span>, dif_var <span class="op">=</span> <span class="va">women</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 239 row(s) with NA in `dif_var` dropped.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Inclusion in the forward anchor is between .4 and .6 for I1, I6. These items are in the anchor under about half of the tie-break orderings, so the anchor and some flags can depend on how ties are broken. Compare with anchor = "gini", or rerun with another `seed`.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Stability assessment notes (suppressed during fitting): 163 'minimum score not zero' rescaling warning(s); 2 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: DIF in item locations, partial credit model, 'gender = female &amp; age &gt; 40' minus 'gender = female &amp; age &lt;= 40'. n = 261 of 500 respondents (gender = female &amp; age &lt;= 40: 95, gender = female &amp; age &gt; 40: 166), 8 items. Anchor: iterative forward method (MTT), items in at least half of 100 tie-break orderings: I2, I3, I6, I7, I8. Wald tests, single-step correction (max-|z|, family-wise error rate). Intervals are not corrected for multiple testing. **Bold** = padj &lt; 0.05.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item |       DIF|        SE|     lower|     upper|        z|            p|       padj|Flagged |Anchor | Inclusion|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:----|---------:|---------:|---------:|---------:|--------:|------------:|----------:|:-------|:------|---------:|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I1   |     0.201|     0.215|    -0.222|     0.623|     0.93|       0.3516|     0.9572|no      |       |      0.44|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I2   |    -0.029|     0.178|    -0.377|     0.319|    -0.16|       0.8699|     1.0000|no      |yes    |      0.74|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I3   |     0.198|     0.179|    -0.152|     0.549|     1.11|       0.2675|     0.9002|no      |yes    |      0.71|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I4   | **1.710**| **0.315**| **1.093**| **2.328**| **5.43**| **&lt; 0.0001**| **0.0001**|**yes** |       |  **0.00**|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I5   | **2.242**| **0.547**| **1.169**| **3.314**| **4.10**| **&lt; 0.0001**| **0.0002**|**yes** |       |  **0.00**|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I6   |    -0.206|     0.180|    -0.558|     0.146|    -1.15|       0.2508|     0.8819|no      |yes    |      0.56|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I7   |     0.121|     0.182|    -0.235|     0.477|     0.66|       0.5067|     0.9933|no      |yes    |      0.79|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |I8   |    -0.084|     0.174|    -0.425|     0.258|    -0.48|       0.6315|     0.9990|no      |yes    |      0.76|</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># Stability assessment refits the tree on B resamples</span></span></span>
+<span class="r-in"><span><span class="co"># (use 100 or more in real analyses)</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMdifTree</span><span class="op">(</span><span class="va">items</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span></span>
+<span class="r-in"><span>                 stability <span class="op">=</span> <span class="cn">TRUE</span>, stability_B <span class="op">=</span> <span class="fl">25</span>,</span></span>
+<span class="r-in"><span>                 output <span class="op">=</span> <span class="st">"list"</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>There were unidentified items (only one category used, 3).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>There were unidentified items (only one category used, 3).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>There were unidentified items (only one category used, 3).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Stability assessment notes (suppressed during fitting): 173 'minimum score not zero' rescaling warning(s); 14 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.</span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">table</span>     <span class="co"># effect sizes per split and item</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    NodeID                  Split Variable Direction Item  EffectSize         SE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1 gender: male vs female   gender    = male   I1 -0.24943208 0.09084790</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       1 gender: male vs female   gender    = male   I2  0.83290267 0.03945099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       1 gender: male vs female   gender    = male   I3  0.79307359 0.04586312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       1 gender: male vs female   gender    = male   I4  0.03249097 0.09267657</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       1 gender: male vs female   gender    = male   I5 -0.21523810 0.09252337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       1 gender: male vs female   gender    = male   I6 -0.55428571 0.07560387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       1 gender: male vs female   gender    = male   I7 -0.39368617 0.08763582</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       1 gender: male vs female   gender    = male   I8 -0.33302020 0.08899585</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9       3              age &lt;= 40      age     &lt;= 40   I1 -0.11301860 0.13609934</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      3              age &lt;= 40      age     &lt;= 40   I2  0.11677852 0.12752227</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11      3              age &lt;= 40      age     &lt;= 40   I3 -0.10326087 0.13029987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12      3              age &lt;= 40      age     &lt;= 40   I4 -0.54404145 0.10132493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13      3              age &lt;= 40      age     &lt;= 40   I5 -0.28849028 0.12627251</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14      3              age &lt;= 40      age     &lt;= 40   I6  0.19373219 0.12792562</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15      3              age &lt;= 40      age     &lt;= 40   I7 -0.10334789 0.13471952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16      3              age &lt;= 40      age     &lt;= 40   I8  0.08099688 0.13850991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Class Flagged Rescaled n_left n_right</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      A   FALSE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      C    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8      B    TRUE    FALSE    239     261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9      A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10     A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11     A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12     C    TRUE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13     A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14     A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15     A   FALSE    FALSE     95     166</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16     A   FALSE    FALSE     95     166</span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">stability</span> <span class="co"># selection frequency per covariate</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1        age numeric          TRUE                100            40</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     gender  factor          TRUE                100            NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 motivation ordered         FALSE                  0            NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 motivation ordered         FALSE                  4            NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Cutpoint_mean Cutpoint_sd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      42.51724    7.452807</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      43.58974    9.416441</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2            NA          NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3            NA          NA</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
-<span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

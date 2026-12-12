@@ -182,14 +182,14 @@ RMdimResidualPCA(dat)
 #> |PC3       |      1.254|                  0.106|
 #> |PC4       |      1.132|                  0.096|
 #> |PC5       |      1.105|                  0.093|
+# }
 
+# \donttest{
 # PC1 loadings vs item location plot
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("ggrepel", quietly = TRUE)) {
-  RMdimResidualPCA(dat, output = "ggplot")
-}
+RMdimResidualPCA(dat, output = "ggplot")
 
-
+# }
+# \donttest{
 # Simulation-based cutoff (use 250+ iterations in real analyses)
 bound <- RMdimResidualPCACutoff(dat, iterations = 50, parallel = FALSE, seed = 1)
 RMdimResidualPCA(dat, cutoff = bound)

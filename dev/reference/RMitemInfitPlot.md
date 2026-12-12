@@ -85,30 +85,27 @@ kept for code written for easyRasch2 0.8.0. It warns and calls
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run simulation
-  cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
-                                  parallel = FALSE, seed = 42)
+# Run simulation
+cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
+                                parallel = FALSE, seed = 42)
 
-  # Simulated values only (infit and outfit side by side)
-  RMitemInfitPlot(cutoff_res)
+# Simulated values only (infit and outfit side by side)
+RMitemInfitPlot(cutoff_res)
 
-  # With observed fit overlaid (infit only, the default)
-  RMitemInfitPlot(cutoff_res, data = sim_data)
 
-  # Both infit and outfit panels side by side
-  if (requireNamespace("patchwork", quietly = TRUE)) {
-    RMitemInfitPlot(cutoff_res, data = sim_data, statistic = "both")
-  }
-}
+# With observed fit overlaid (infit only, the default)
+RMitemInfitPlot(cutoff_res, data = sim_data)
+
+# }
+# \donttest{
+# Both infit and outfit panels side by side
+RMitemInfitPlot(cutoff_res, data = sim_data, statistic = "both")
 
 # }
 ```

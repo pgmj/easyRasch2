@@ -184,13 +184,14 @@ RMscoreSE(sim_data, output = "dataframe")
 #> 17        16  1.165236002 0.5671642
 #> 18        17  1.560000535 0.7236097
 #> 19        18  2.472059396 1.2591152
+# }
 
+# \donttest{
 # ggplot figure
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  RMscoreSE(sim_data, output = "ggplot")
-}
+RMscoreSE(sim_data, output = "ggplot")
 
-
+# }
+# \donttest{
 # EAP via mirt
 RMscoreSE(sim_data, method = "EAP")
 #> 

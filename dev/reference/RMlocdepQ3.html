@@ -17,7 +17,7 @@ default with a bootstrap p-value corrected across pairs."><meta name="robots" co
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -270,27 +270,135 @@ for the plots, <code><a href="RMlocdepGamma.html">RMlocdepGamma()</a></code> for
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Get the underlying data.frame</span></span></span>
 <span class="r-in"><span><span class="va">q3_df</span> <span class="op">&lt;-</span> <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># Simulation-based cutoff (use 1000 or more iterations in real analyses)</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggdist"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">cutoff_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="RMlocdepQ3cutoff.html">RMlocdepQ3Cutoff</a></span><span class="op">(</span><span class="va">sim_data</span>, iterations <span class="op">=</span> <span class="fl">50</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cutoff_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="RMlocdepQ3cutoff.html">RMlocdepQ3Cutoff</a></span><span class="op">(</span><span class="va">sim_data</span>, iterations <span class="op">=</span> <span class="fl">50</span>, parallel <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># A single number gives the matrix only</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span><span class="op">$</span><span class="va">suggested_cutoff</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># A single number gives the matrix only</span></span></span>
+<span class="r-in"><span><span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span><span class="op">$</span><span class="va">suggested_cutoff</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Table: Dynamic cut-off: 0.097 (mean Q3 -0.11 + 0.207). Correlations exceeding the cut-off may indicate local dependence; see the per-pair table for detail. n = 200 respondents.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |       |Item1 |Item2 |Item3 |Item4 |Item5 |Item6 |Item7 |Item8 |Item9 |Item10 |above_cutoff |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |:------|:-----|:-----|:-----|:-----|:-----|:-----|:-----|:-----|:-----|:------|:------------|</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item1  |      |      |      |      |      |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item2  |-0.02 |      |      |      |      |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item3  |-0.17 |-0.2  |      |      |      |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item4  |-0.13 |-0.2  |-0.1  |      |      |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item5  |-0.19 |-0.06 |-0.02 |-0.12 |      |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item6  |-0.1  |-0.1  |-0.17 |0.03  |-0.19 |      |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item7  |-0.17 |-0.13 |-0.07 |0.03  |-0.04 |-0.11 |      |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item8  |-0.03 |-0.06 |-0.11 |-0.28 |-0.05 |-0.16 |-0.18 |      |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item9  |-0.03 |-0.08 |-0.16 |-0.19 |-0.22 |-0.03 |-0.1  |-0.02 |      |       |             |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |Item10 |-0.16 |-0.14 |0     |-0.09 |-0.1  |-0.18 |-0.15 |-0.12 |-0.09 |       |             |</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># The full object gives two tables, $matrix and $pairs</span></span></span>
-<span class="r-in"><span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">res</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="co"># Top 5 pairs, with bootstrap p-values (use iterations &gt;= 1000 in practice)</span></span></span>
-<span class="r-in"><span>  <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span>, n_pairs <span class="op">=</span> <span class="fl">5</span>, p_value <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>             output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># The full object gives two tables, $matrix and $pairs</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span>, output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Bootstrap p-values are based on 50 iterations, below the recommended 400.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> The family-wise error rate is controlled at any number of iterations. With few iterations the p-values are imprecise. Flags for item pairs whose corrected p-value is close to the alpha level may change with the seed (see ?`easyRasch2-reproducibility`).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> See Johansson (2026), doi:10.31234/osf.io/7pqz4_v2.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">ℹ</span> Raise `iterations` in RMlocdepQ3Cutoff().</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">pairs</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Item1  Item2      Observed        Low         High       p_q3   padj_q3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Item4  Item8 -0.2765225048 -0.2377678  0.009937381 1.00000000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Item4  Item7  0.0285193666 -0.2183735  0.016194476 0.01960784 0.6274510</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Item5  Item9 -0.2199294805 -0.2001671  0.032761639 1.00000000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Item4  Item6  0.0279341896 -0.2592712 -0.003896209 0.01960784 0.6666667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  Item3 Item10  0.0005837293 -0.2339065  0.003444371 0.05882353 0.9411765</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  Item1  Item2 -0.0238093947 -0.2121149  0.009485641 0.11764706 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Item5  Item6 -0.1939171002 -0.2411114 -0.014073815 0.90196078 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  Item8  Item9 -0.0163347121 -0.2659961 -0.007500451 0.07843137 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  Item1  Item9 -0.0299729148 -0.2584289 -0.015601063 0.15686275 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Item2  Item4 -0.2013268602 -0.2250207 -0.016811419 0.90196078 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 Item2  Item3 -0.1972230296 -0.2538385  0.016549345 0.92156863 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 Item3  Item5 -0.0220364742 -0.2263373 -0.005653347 0.05882353 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 Item6  Item9 -0.0312746140 -0.2496349 -0.001070765 0.13725490 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 Item1  Item8 -0.0310919249 -0.2364081 -0.013803649 0.13725490 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 Item5  Item7 -0.0418984009 -0.2053413  0.018902994 0.11764706 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 Item1  Item7 -0.1728482824 -0.2186503 -0.001034059 0.82352941 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17 Item1  Item5 -0.1874742717 -0.2254852  0.003173708 0.84313725 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 Item3  Item9 -0.1562412367 -0.2049405  0.030279052 0.86274510 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19 Item6 Item10 -0.1831283282 -0.2361755  0.006891494 0.88235294 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 Item4  Item9 -0.1892349014 -0.2130464  0.032321668 0.92156863 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21 Item7  Item8 -0.1751591822 -0.2241163  0.033424933 0.84313725 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22 Item1 Item10 -0.1573483493 -0.2100856  0.017253441 0.80392157 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23 Item5  Item8 -0.0457172993 -0.3077007  0.016221660 0.19607843 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24 Item1  Item3 -0.1654631587 -0.2082019  0.031608328 0.80392157 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25 Item3  Item6 -0.1680389417 -0.2057858  0.017500242 0.84313725 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26 Item6  Item8 -0.1579357454 -0.1949153  0.013982076 0.80392157 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27 Item3  Item7 -0.0728583221 -0.2670681  0.002973495 0.31372549 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28 Item7 Item10 -0.1504451264 -0.1921055  0.022362918 0.76470588 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29 Item2  Item7 -0.1316762507 -0.2214561  0.082314750 0.80392157 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30 Item9 Item10 -0.0900057260 -0.2500103 -0.024775860 0.35294118 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31 Item1  Item4 -0.1326958186 -0.2369106 -0.010388641 0.66666667 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32 Item2  Item6 -0.1026466663 -0.2879429 -0.018465820 0.39215686 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33 Item2  Item8 -0.0559460422 -0.1906334  0.015063172 0.33333333 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34 Item2  Item9 -0.0778134290 -0.2174028 -0.001537756 0.29411765 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35 Item2  Item5 -0.0648656448 -0.2266471  0.017715019 0.33333333 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36 Item3  Item4 -0.1013268842 -0.2206357  0.029204616 0.58823529 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37 Item2 Item10 -0.1365744991 -0.2233767  0.027924851 0.62745098 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38 Item5 Item10 -0.0956267275 -0.1930988  0.036690295 0.52941176 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39 Item8 Item10 -0.1157610182 -0.2061224  0.009761447 0.54901961 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40 Item6  Item7 -0.1073632149 -0.2069406  0.049395580 0.52941176 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41 Item3  Item8 -0.1090006016 -0.2291850  0.033010210 0.47058824 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42 Item4 Item10 -0.0867838987 -0.2029386  0.040344522 0.49019608 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43 Item4  Item5 -0.1227544636 -0.2667977  0.023315413 0.49019608 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44 Item1  Item6 -0.0951858878 -0.2043467  0.044289734 0.50980392 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45 Item7  Item9 -0.1014637352 -0.2467377  0.052867374 0.50980392 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Flagged</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45        </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Top 5 pairs, with bootstrap p-values (use iterations &gt;= 1000 in practice)</span></span></span>
+<span class="r-in"><span><span class="fu">RMlocdepQ3</span><span class="op">(</span><span class="va">sim_data</span>, cutoff <span class="op">=</span> <span class="va">cutoff_res</span>, n_pairs <span class="op">=</span> <span class="fl">5</span>, p_value <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>           output <span class="op">=</span> <span class="st">"dataframe"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Item1  Item2      Observed        Low         High       p_q3   padj_q3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 Item4  Item8 -0.2765225048 -0.2377678  0.009937381 1.00000000 1.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 Item4  Item7  0.0285193666 -0.2183735  0.016194476 0.01960784 0.6274510</span>

@@ -160,7 +160,6 @@ for a calibrated test,
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
 set.seed(42)
 sim_data <- as.data.frame(
   matrix(sample(0:1, 400 * 8, replace = TRUE), nrow = 400, ncol = 8)
@@ -171,33 +170,6 @@ colnames(sim_data) <- paste0("Item", 1:8)
 # Default kable output (only items flagged > cutoff%)
 RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
                 parallel = FALSE, seed = 1)
-
-# Per-item summary data.frame (all classifications, including "no misfit")
-summary_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
-                              parallel = FALSE, seed = 1,
-                              output = "dataframe")
-
-# Per-iteration long data for custom plotting
-raw_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
-                          parallel = FALSE, seed = 1, output = "raw")
-
-# Distribution of (expected - observed) across iterations, per item
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  library(ggplot2)
-  ggplot(raw_df, aes(x = Item, y = diff)) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
-    geom_violin(fill = "grey90", colour = NA) +
-    geom_jitter(aes(colour = item_restscore, shape = item_restscore),
-                width = 0.15, alpha = 0.5, size = 0.8) +
-    scale_colour_manual(values = c("overfit"   = "#0072B2",
-                                   "underfit"  = "#D55E00",
-                                   "no misfit" = "grey60")) +
-    labs(y = "Expected minus observed item-restscore gamma",
-         colour = NULL, shape = NULL) +
-    theme_bw() +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1))
-}
-}
 #> 
 #> 
 #> 
@@ -255,7 +227,17 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 #> This warning is displayed once per session.
 #> 
 #> 
+#> Table: Item-restscore flag rates from 50 successful bootstrap iterations (resample size 300, 8 items). n = 400 respondents. Conditional MSQ infit and relative item location are from the full sample. Items are flagged by the asymptotic test (BH-adjusted p < .05), which is miscalibrated under the Rasch model, so the percentages are how often that test flags an item at this resample size, not the probability that it misfits. Use RMitemRestscoreCutoff() with RMitemRestscore() for simulation-based p-values.
 #> 
+#> |Item  |Item-restscore result | % of iterations| Conditional MSQ infit| Relative item location|
+#> |:-----|:---------------------|---------------:|---------------------:|----------------------:|
+#> |Item3 |overfit               |               6|                  0.95|                   0.01|
+#> |Item1 |underfit              |               6|                  1.06|                  -0.04|
+
+# Per-item summary data.frame (all classifications, including "no misfit")
+summary_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
+                              parallel = FALSE, seed = 1,
+                              output = "dataframe")
 #> 
 #> 
 #> 
@@ -306,6 +288,10 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 #> 
 #> 
 #> 
+
+# Per-iteration long data for custom plotting
+raw_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
+                          parallel = FALSE, seed = 1, output = "raw")
 #> 
 #> 
 #> 
@@ -353,6 +339,25 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 #> 
 #> 
 #> 
+#> 
+#> 
+#> 
+# }
+# \donttest{
+# Distribution of (expected - observed) across iterations, per item
+library(ggplot2)
+ggplot(raw_df, aes(x = Item, y = diff)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_violin(fill = "grey90", colour = NA) +
+  geom_jitter(aes(colour = item_restscore, shape = item_restscore),
+              width = 0.15, alpha = 0.5, size = 0.8) +
+  scale_colour_manual(values = c("overfit"   = "#0072B2",
+                                 "underfit"  = "#D55E00",
+                                 "no misfit" = "grey60")) +
+  labs(y = "Expected minus observed item-restscore gamma",
+       colour = NULL, shape = NULL) +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 # }
 ```

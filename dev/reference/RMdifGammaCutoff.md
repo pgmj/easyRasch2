@@ -227,26 +227,35 @@ for the plot,
 
 ``` r
 # \donttest{
-if (requireNamespace("ggdist", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
-  dif_sex <- sample(c("male", "female"), 200, replace = TRUE)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
+dif_sex <- sample(c("male", "female"), 200, replace = TRUE)
 
-  # 100 iterations, sequentially, for a quick example
-  cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
-                                 iterations = 100, parallel = FALSE,
-                                 seed = 42)
-  cutoff_res$item_cutoffs
-
-  # The permutation null needs no item parameters and is much faster
-  perm_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
+# 100 iterations, sequentially, for a quick example
+cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
                                iterations = 100, parallel = FALSE,
-                               seed = 42, dgp = "permutation")
-  perm_res$item_cutoffs
-}
+                               seed = 42)
+cutoff_res$item_cutoffs
+#>      Item  gamma_low gamma_high
+#> 1   Item1 -0.3475936  0.2791519
+#> 2   Item2 -0.3369713  0.2672522
+#> 3   Item3 -0.2781791  0.4172185
+#> 4   Item4 -0.2719986  0.3276904
+#> 5   Item5 -0.1909814  0.3374844
+#> 6   Item6 -0.3440197  0.2731989
+#> 7   Item7 -0.3402597  0.3110048
+#> 8   Item8 -0.3723958  0.2474490
+#> 9   Item9 -0.2865475  0.3283396
+#> 10 Item10 -0.3036849  0.2857143
+
+# The permutation null needs no item parameters and is much faster
+perm_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
+                             iterations = 100, parallel = FALSE,
+                             seed = 42, dgp = "permutation")
+perm_res$item_cutoffs
 #>      Item  gamma_low gamma_high
 #> 1   Item1 -0.2858958  0.3232323
 #> 2   Item2 -0.2365457  0.2855346

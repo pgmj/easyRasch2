@@ -254,40 +254,94 @@ for a second item fit test.
 
 ``` r
 # \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
-  # Simulate binary item response data (5 items, 40 persons)
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 40 * 5, replace = TRUE), nrow = 40, ncol = 5)
-  )
-  colnames(sim_data) <- paste0("Item", 1:5)
+# Simulate binary item response data (5 items, 40 persons)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 40 * 5, replace = TRUE), nrow = 40, ncol = 5)
+)
+colnames(sim_data) <- paste0("Item", 1:5)
 
-  # Default kable output
-  RMitemInfit(sim_data)
+# Default kable output
+RMitemInfit(sim_data)
+#> 
+#> 
+#> Table: MSQ values based on conditional estimation. n = 40 respondents.
+#> 
+#> |Item  | Infit MSQ| Relative location|
+#> |:-----|---------:|-----------------:|
+#> |Item1 |     1.049|              0.04|
+#> |Item2 |     0.929|             -0.48|
+#> |Item3 |     0.828|             -0.16|
+#> |Item4 |     1.216|              0.33|
+#> |Item5 |     0.931|             -0.70|
 
-  # Sorted by infit MSQ descending
-  RMitemInfit(sim_data, sort = "infit")
+# Sorted by infit MSQ descending
+RMitemInfit(sim_data, sort = "infit")
+#> 
+#> 
+#> Table: MSQ values based on conditional estimation. n = 40 respondents.
+#> 
+#> |Item  | Infit MSQ| Relative location|
+#> |:-----|---------:|-----------------:|
+#> |Item4 |     1.216|              0.33|
+#> |Item1 |     1.049|              0.04|
+#> |Item5 |     0.931|             -0.70|
+#> |Item2 |     0.929|             -0.48|
+#> |Item3 |     0.828|             -0.16|
 
-  # Return as data.frame for further processing
-  df <- RMitemInfit(sim_data, output = "dataframe")
+# Return as data.frame for further processing
+df <- RMitemInfit(sim_data, output = "dataframe")
+# }
+# \donttest{
+# Simulation-based cutoffs (100 Monte-Carlo iterations)
+cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
+                                parallel = FALSE, seed = 42)
+RMitemInfit(sim_data, cutoff = cutoff_res)
+#> 
+#> 
+#> Table: MSQ values based on conditional estimation. n = 40 respondents. Two-sided bootstrap p-values from 100 iterations, multiplicity correction: Westfall-Young step-down (FWER). Flagged on the corrected p-value at alpha = 0.05. p-values cannot be smaller than 1/(100+1) = 0.0099. This is below the recommended 400. The family-wise error rate is controlled at any number of iterations. Flags for items whose corrected p-value is close to the alpha level may change with the seed, so use 1000 to 2000 for a final analysis (Johansson, 2026). Flagged: underfit (infit > 1) / overfit (infit < 1).
+#> 
+#> |Item  | Infit MSQ| Infit low| Infit high|      p| p (adj)|Flagged | Relative location|
+#> |:-----|---------:|---------:|----------:|------:|-------:|:-------|-----------------:|
+#> |Item1 |     1.049|     0.651|      1.343| 0.5842|  0.9208|        |              0.04|
+#> |Item2 |     0.929|     0.733|      1.257| 0.6436|  0.9208|        |             -0.48|
+#> |Item3 |     0.828|     0.740|      1.303| 0.2079|  0.5644|        |             -0.16|
+#> |Item4 |     1.216|     0.691|      1.204| 0.0891|  0.3267|        |              0.33|
+#> |Item5 |     0.931|     0.720|      1.280| 0.6634|  0.9208|        |             -0.70|
+RMitemInfit(sim_data, cutoff = cutoff_res, output = "dataframe")
+#>    Item Infit_MSQ Infit_low Infit_high    p_infit padj_infit Flagged
+#> 1 Item1 1.0486894 0.6512520   1.343268 0.58415842  0.9207921        
+#> 2 Item2 0.9291116 0.7329831   1.256816 0.64356436  0.9207921        
+#> 3 Item3 0.8278667 0.7401924   1.302808 0.20792079  0.5643564        
+#> 4 Item4 1.2161059 0.6913768   1.203823 0.08910891  0.3267327        
+#> 5 Item5 0.9308541 0.7197304   1.280155 0.66336634  0.9207921        
+#>   Relative_location
+#> 1        0.03566442
+#> 2       -0.47593330
+#> 3       -0.16351968
+#> 4        0.32749828
+#> 5       -0.69983314
 
-  # Simulation-based cutoffs (100 Monte-Carlo iterations)
-  if (requireNamespace("ggdist", quietly = TRUE)) {
-    cutoff_res <- RMitemInfitCutoff(sim_data, iterations = 100,
-                                    parallel = FALSE, seed = 42)
-    RMitemInfit(sim_data, cutoff = cutoff_res)
-    RMitemInfit(sim_data, cutoff = cutoff_res, output = "dataframe")
+# Bootstrap p-values with family-wise (Westfall-Young) correction
+# (use iterations >= 1000 in real analyses for stable p-values)
+RMitemInfit(sim_data, cutoff = cutoff_res, p_value = TRUE,
+            output = "dataframe")
+#>    Item Infit_MSQ Infit_low Infit_high    p_infit padj_infit Flagged
+#> 1 Item1 1.0486894 0.6512520   1.343268 0.58415842  0.9207921        
+#> 2 Item2 0.9291116 0.7329831   1.256816 0.64356436  0.9207921        
+#> 3 Item3 0.8278667 0.7401924   1.302808 0.20792079  0.5643564        
+#> 4 Item4 1.2161059 0.6913768   1.203823 0.08910891  0.3267327        
+#> 5 Item5 0.9308541 0.7197304   1.280155 0.66336634  0.9207921        
+#>   Relative_location
+#> 1        0.03566442
+#> 2       -0.47593330
+#> 3       -0.16351968
+#> 4        0.32749828
+#> 5       -0.69983314
 
-    # Bootstrap p-values with family-wise (Westfall-Young) correction
-    # (use iterations >= 1000 in real analyses for stable p-values)
-    RMitemInfit(sim_data, cutoff = cutoff_res, p_value = TRUE,
-                output = "dataframe")
-
-    # The same for conditional outfit MSQ
-    RMitemInfit(sim_data, cutoff = cutoff_res, p_value = TRUE,
-                statistic = "outfit", output = "dataframe")
-  }
-}
+# The same for conditional outfit MSQ
+RMitemInfit(sim_data, cutoff = cutoff_res, p_value = TRUE,
+            statistic = "outfit", output = "dataframe")
 #>    Item Outfit_MSQ Outfit_low Outfit_high  p_outfit padj_outfit Flagged
 #> 1 Item1  1.1294533  0.5578201    1.365962 0.3861386   0.7821782        
 #> 2 Item2  0.9381845  0.6611905    1.398864 0.7128713   0.7920792        

@@ -168,16 +168,17 @@ RMdimMartinLofResiduals(dat,
 #> |2     |0.22  |0.11  |-0.41 |0.10  |0.84  |
 #> |3     |0.35  |0.22  |-0.46 |-0.66 |-1.67 |
 #> |4     |1.22  |0.47  |-0.06 |1.67  |--    |
+# }
 
+# \donttest{
 # Heatmap
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  RMdimMartinLofResiduals(dat,
-                       partition = c(1,1,1,1,2,2,2,2),
-                       output = "ggplot")
-}
+RMdimMartinLofResiduals(dat,
+                     partition = c(1,1,1,1,2,2,2,2),
+                     output = "ggplot")
 #> Warning: NaNs produced
 
-
+# }
+# \donttest{
 # Underlying data.frame for custom analysis
 df <- RMdimMartinLofResiduals(dat,
                            partition = c(1,1,1,1,2,2,2,2),
