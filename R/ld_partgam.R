@@ -126,33 +126,32 @@
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("iarm", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("iarm", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
 #'
-#'   # Default kable output
-#'   RMlocdepGamma(sim_data)
+#' # Default kable output
+#' RMlocdepGamma(sim_data)
 #'
-#'   # Return as data.frame list
-#'   RMlocdepGamma(sim_data, output = "dataframe")
-#'
-#'   # Simulation-based cutoffs (use 1000 or more iterations in real analyses)
-#'   if (requireNamespace("ggdist", quietly = TRUE)) {
-#'     cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
-#'                                       parallel = FALSE, seed = 42)
-#'     RMlocdepGamma(sim_data, cutoff = cutoff_res)
-#'
-#'     # Bootstrap p-values with family-wise (Westfall-Young) correction
-#'     # (use iterations >= 1000 in real analyses for stable p-values)
-#'     RMlocdepGamma(sim_data, cutoff = cutoff_res, p_value = TRUE,
-#'                   output = "dataframe")
-#'   }
+#' # Return as data.frame list
+#' RMlocdepGamma(sim_data, output = "dataframe")
 #' }
+#'
+#' @examplesIf requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
+#' \donttest{
+#' # Simulation-based cutoffs (use 1000 or more iterations in real analyses)
+#' cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
+#'                                   parallel = FALSE, seed = 42)
+#' RMlocdepGamma(sim_data, cutoff = cutoff_res)
+#'
+#' # Bootstrap p-values with family-wise (Westfall-Young) correction
+#' # (use iterations >= 1000 in real analyses for stable p-values)
+#' RMlocdepGamma(sim_data, cutoff = cutoff_res, p_value = TRUE,
+#'               output = "dataframe")
 #' }
 RMlocdepGamma <- function(
   data,
@@ -802,21 +801,18 @@ knit_print.RMlocdepGamma <- function(x, ...) {
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("iarm", quietly = TRUE) &&
-#'     requireNamespace("ggdist", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
 #'
-#'   # Run 100 iterations sequentially for a quick demo
-#'   cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
-#'                                     parallel = FALSE, seed = 42)
-#'   cutoff_res$pair_cutoffs
-#' }
+#' # Run 100 iterations sequentially for a quick demo
+#' cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
+#'                                   parallel = FALSE, seed = 42)
+#' cutoff_res$pair_cutoffs
 #' }
 RMlocdepGammaCutoff <- function(
   data,
@@ -1508,31 +1504,27 @@ run_partgam_LD_sim_sequential <- function(
 #' @importFrom rlang .data
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("iarm", quietly = TRUE) &&
-#'     requireNamespace("ggdist", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
 #'
-#'   # Run simulation
-#'   cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
-#'                                     parallel = FALSE, seed = 42)
+#' # Run simulation
+#' cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
+#'                                   parallel = FALSE, seed = 42)
 #'
-#'   # Simulated distribution only
-#'   RMlocdepGammaPlot(cutoff_res)
+#' # Simulated distribution only
+#' RMlocdepGammaPlot(cutoff_res)
 #'
-#'   # With observed partial gamma overlaid
-#'   RMlocdepGammaPlot(cutoff_res, data = sim_data)
+#' # With observed partial gamma overlaid
+#' RMlocdepGammaPlot(cutoff_res, data = sim_data)
 #'
-#'   # Plot only a subset of items
-#'   RMlocdepGammaPlot(cutoff_res, data = sim_data,
-#'                     items = c("Item1", "Item2", "Item3"))
-#' }
+#' # Plot only a subset of items
+#' RMlocdepGammaPlot(cutoff_res, data = sim_data,
+#'                   items = c("Item1", "Item2", "Item3"))
 #' }
 RMlocdepGammaPlot <- function(simfit, data, items = NULL, n_pairs = NULL) {
   # --- Check required packages ------------------------------------------------

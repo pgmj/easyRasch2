@@ -156,30 +156,27 @@ come from a normal approximation that rejected too often when there was
 no DIF (dichotomous items). To test DIF, use \code{\link[=RMdifAnchor]{RMdifAnchor()}}.
 }
 \examples{
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("patchwork", quietly = TRUE) && requireNamespace("iarm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("patchwork", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:2, 200 * 4, replace = TRUE), nrow = 200, ncol = 4)
-  )
-  colnames(sim_data) <- paste0("Item", 1:4)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:2, 200 * 4, replace = TRUE), nrow = 200, ncol = 4)
+)
+colnames(sim_data) <- paste0("Item", 1:4)
 
-  # Default: quantile groups (~equal numbers of respondents per group)
-  RMitemICCPlot(sim_data)
+# Default: quantile groups (~equal numbers of respondents per group)
+RMitemICCPlot(sim_data)
 
-  # Equal-width intervals on the total-score scale, with the model band
-  RMitemICCPlot(sim_data, grouping = "width", error_band = TRUE)
+# Equal-width intervals on the total-score scale, with the model band
+RMitemICCPlot(sim_data, grouping = "width", error_band = TRUE)
 
-  # Every total score as its own group (short scales)
-  RMitemICCPlot(sim_data, grouping = "score")
+# Every total score as its own group (short scales)
+RMitemICCPlot(sim_data, grouping = "score")
 
-  # Manual grouping: new groups start at total scores 3, 5, and 7
-  RMitemICCPlot(sim_data, grouping = "manual", score_breaks = c(3, 5, 7))
+# Manual grouping: new groups start at total scores 3, 5, and 7
+RMitemICCPlot(sim_data, grouping = "manual", score_breaks = c(3, 5, 7))
 }
-}
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 Andersen, E. B. (1995). Polytomous Rasch models and their estimation. In

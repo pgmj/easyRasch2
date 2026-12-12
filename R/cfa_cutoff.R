@@ -106,25 +106,24 @@
 #'   [RMdimResidualPCA()] and [RMdimMartinLof()] for other checks of
 #'   unidimensionality.
 #'
-#' @examples
+#' @examplesIf requireNamespace("lavaan", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("lavaan", quietly = TRUE)) {
-#'   data(phq9)
-#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#' data(phq9)
+#' items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 #'
-#'   # Few iterations for a fast example. Use 250 or more in real analyses.
-#'   sim <- RMdimCFACutoff(items, iterations = 50,
-#'                         parallel = FALSE, seed = 1)
+#' # Few iterations for a fast example. Use 250 or more in real analyses.
+#' sim <- RMdimCFACutoff(items, iterations = 50,
+#'                       parallel = FALSE, seed = 1)
 #'
-#'   # Observed-vs-expected tables
-#'   RMdimCFA(items, cutoff = sim)
-#'
-#'   if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'     plots <- RMdimCFAPlot(sim, data = items)
-#'     plots$loadings
-#'     plots$fit
-#'   }
+#' # Observed-vs-expected tables
+#' RMdimCFA(items, cutoff = sim)
 #' }
+#'
+#' @examplesIf requireNamespace("lavaan", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
+#' \donttest{
+#' plots <- RMdimCFAPlot(sim, data = items)
+#' plots$loadings
+#' plots$fit
 #' }
 #'
 #' @export
@@ -601,21 +600,19 @@ compute_cfa_loading_flagged <- function(observed_loadings, loading_cutoffs) {
 #' @seealso [RMdimCFACutoff()] for the simulations, [RMdimCFAPlot()] for
 #'   the figures.
 #'
-#' @examples
+#' @examplesIf requireNamespace("lavaan", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("lavaan", quietly = TRUE)) {
-#'   data(phq9)
-#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-#'   sim <- RMdimCFACutoff(items, iterations = 50,
-#'                         parallel = FALSE, seed = 1)
-#'   tabs <- RMdimCFA(items, cutoff = sim)
-#'   tabs$fit
-#'   tabs$loadings
+#' data(phq9)
+#' items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#' sim <- RMdimCFACutoff(items, iterations = 50,
+#'                       parallel = FALSE, seed = 1)
+#' tabs <- RMdimCFA(items, cutoff = sim)
+#' tabs$fit
+#' tabs$loadings
 #'
-#'   # Bootstrap p-values with family-wise (Westfall-Young) correction
-#'   # (use iterations >= 1000 in real analyses for stable p-values)
-#'   RMdimCFA(items, cutoff = sim, p_value = TRUE)
-#' }
+#' # Bootstrap p-values with family-wise (Westfall-Young) correction
+#' # (use iterations >= 1000 in real analyses for stable p-values)
+#' RMdimCFA(items, cutoff = sim, p_value = TRUE)
 #' }
 #'
 #' @export
@@ -1091,18 +1088,15 @@ render_cfa_loadings_kable <- function(
 #'
 #' @seealso [RMdimCFACutoff()], [RMdimCFA()]
 #'
-#' @examples
+#' @examplesIf requireNamespace("lavaan", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("lavaan", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE)) {
-#'   data(phq9)
-#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-#'   sim <- RMdimCFACutoff(items, iterations = 50,
-#'                         parallel = FALSE, seed = 1)
-#'   plots <- RMdimCFAPlot(sim, data = items)
-#'   plots$loadings
-#'   plots$fit
-#' }
+#' data(phq9)
+#' items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#' sim <- RMdimCFACutoff(items, iterations = 50,
+#'                       parallel = FALSE, seed = 1)
+#' plots <- RMdimCFAPlot(sim, data = items)
+#' plots$loadings
+#' plots$fit
 #' }
 #'
 #' @importFrom rlang .data

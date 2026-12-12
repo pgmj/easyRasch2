@@ -61,29 +61,28 @@ The \pkg{ggplot2}, \pkg{ggdist} and \pkg{scales} packages must be
 installed, and \pkg{mirt} for \code{estimator = "MML"}.
 }
 \examples{
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run the simulation (use 1000 or more iterations in real analyses)
-  cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50,
-                                 parallel = FALSE, seed = 42)
+# Run the simulation (use 1000 or more iterations in real analyses)
+cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50,
+                               parallel = FALSE, seed = 42)
 
-  # Simulated distribution only
-  RMlocdepQ3Plot(cutoff_res)
+# Simulated distribution only
+RMlocdepQ3Plot(cutoff_res)
 
-  # With observed Q3 overlaid
-  RMlocdepQ3Plot(cutoff_res, data = sim_data)
+# With observed Q3 overlaid
+RMlocdepQ3Plot(cutoff_res, data = sim_data)
 
-  # Top 10 pairs by departure from null
-  RMlocdepQ3Plot(cutoff_res, data = sim_data, n_pairs = 10)
+# Top 10 pairs by departure from null
+RMlocdepQ3Plot(cutoff_res, data = sim_data, n_pairs = 10)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=RMlocdepQ3]{RMlocdepQ3()}}, \code{\link[=RMlocdepQ3Cutoff]{RMlocdepQ3Cutoff()}}, \code{\link[=RMlocdepGammaPlot]{RMlocdepGammaPlot()}}

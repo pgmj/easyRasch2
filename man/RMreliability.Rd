@@ -181,19 +181,19 @@ giving how many and why. The usual reason is a sparse lowest or middle
 response category that is missing from the sample.
 }
 \examples{
+\dontshow{if (requireNamespace("ggdist", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("ggdist", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-  set.seed(1)
-  RMreliability(items, draws = 1000)
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+set.seed(1)
+RMreliability(items, draws = 1000)
 
-  # Bootstrap intervals for alpha, PSI and the marginal reliability
-  # (use 200 or more bootstrap samples in real analyses)
-  RMreliability(items, draws = 1000,
-                boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
+# Bootstrap intervals for alpha, PSI and the marginal reliability
+# (use 200 or more bootstrap samples in real analyses)
+RMreliability(items, draws = 1000,
+              boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \references{
 Bignardi, G., Kievit, R., & Bürkner, P. C. (2026). A general method for

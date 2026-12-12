@@ -65,15 +65,13 @@ cronbach_alpha <- function(data) {
 #'
 #' @seealso [RMreliability()]
 #'
-#' @examples
-#' if (requireNamespace("ggdist", quietly = TRUE)) {
-#'   # 300 persons, 100 draws each: true location plus error with SD 0.5,
-#'   # so the reliability is 1 / (1 + 0.5^2) = 0.8
-#'   set.seed(1)
-#'   theta <- rnorm(300)
-#'   draws <- theta + matrix(rnorm(300 * 100, sd = 0.5), 300, 100)
-#'   RMUreliability(draws)
-#' }
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE)
+#' # 300 persons, 100 draws each: true location plus error with SD 0.5,
+#' # so the reliability is 1 / (1 + 0.5^2) = 0.8
+#' set.seed(1)
+#' theta <- rnorm(300)
+#' draws <- theta + matrix(rnorm(300 * 100, sd = 0.5), 300, 100)
+#' RMUreliability(draws)
 #'
 #' @export
 RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
@@ -322,19 +320,17 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("ggdist", quietly = TRUE)) {
-#'   data(phq9)
-#'   items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-#'   set.seed(1)
-#'   RMreliability(items, draws = 1000)
+#' data(phq9)
+#' items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+#' set.seed(1)
+#' RMreliability(items, draws = 1000)
 #'
-#'   # Bootstrap intervals for alpha, PSI and the marginal reliability
-#'   # (use 200 or more bootstrap samples in real analyses)
-#'   RMreliability(items, draws = 1000,
-#'                 boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
-#' }
+#' # Bootstrap intervals for alpha, PSI and the marginal reliability
+#' # (use 200 or more bootstrap samples in real analyses)
+#' RMreliability(items, draws = 1000,
+#'               boot = TRUE, boot_iter = 25, parallel = FALSE, seed = 42)
 #' }
 RMreliability <- function(
   data,

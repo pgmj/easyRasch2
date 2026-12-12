@@ -125,26 +125,26 @@ respondents with a zero or perfect total score stops the function before
 it simulates, since CML cannot estimate its threshold.
 }
 \examples{
+\dontshow{if (requireNamespace("lavaan", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("lavaan", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
 
-  # Few iterations for a fast example. Use 250 or more in real analyses.
-  sim <- RMdimCFACutoff(items, iterations = 50,
-                        parallel = FALSE, seed = 1)
+# Few iterations for a fast example. Use 250 or more in real analyses.
+sim <- RMdimCFACutoff(items, iterations = 50,
+                      parallel = FALSE, seed = 1)
 
-  # Observed-vs-expected tables
-  RMdimCFA(items, cutoff = sim)
-
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    plots <- RMdimCFAPlot(sim, data = items)
-    plots$loadings
-    plots$fit
-  }
+# Observed-vs-expected tables
+RMdimCFA(items, cutoff = sim)
 }
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("lavaan", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+plots <- RMdimCFAPlot(sim, data = items)
+plots$loadings
+plots$fit
 }
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 Rosseel, Y. (2012). lavaan: An R Package for Structural Equation

@@ -167,14 +167,17 @@ colnames(dat) <- paste0("Item", 1:8)
 # Conditional infit and outfit MSQ and lz, with simulated p-values
 RMpersonFit(dat, iterations = 200, parallel = FALSE,
             output = "dataframe") |> head()
-
-# Person-fit maps: a named list with one plot per statistic
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
-                       output = "ggplot")
-  plots$infit    # infit map (each plot's caption reports the \% flagged)
 }
 
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Person-fit maps: a named list with one plot per statistic
+plots <- RMpersonFit(dat, iterations = 200, parallel = FALSE,
+                     output = "ggplot")
+plots$infit    # infit map (each plot's caption reports the \% flagged)
+}
+\dontshow{\}) # examplesIf}
+\donttest{
 # Flag only underfit (noisy responding), the validity-relevant direction
 RMpersonFit(dat, iterations = 200, parallel = FALSE, flag = "underfit",
             output = "dataframe") |> head()

@@ -148,22 +148,23 @@
 #'
 #' # Get the underlying data.frame
 #' q3_df <- RMlocdepQ3(sim_data, output = "dataframe")
-#'
-#' # Simulation-based cutoff (use 1000 or more iterations in real analyses)
-#' if (requireNamespace("ggdist", quietly = TRUE)) {
-#'   cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50, parallel = FALSE)
-#'
-#'   # A single number gives the matrix only
-#'   RMlocdepQ3(sim_data, cutoff = cutoff_res$suggested_cutoff)
-#'
-#'   # The full object gives two tables, $matrix and $pairs
-#'   res <- RMlocdepQ3(sim_data, cutoff = cutoff_res, output = "dataframe")
-#'   res$pairs
-#'
-#'   # Top 5 pairs, with bootstrap p-values (use iterations >= 1000 in practice)
-#'   RMlocdepQ3(sim_data, cutoff = cutoff_res, n_pairs = 5, p_value = TRUE,
-#'              output = "dataframe")$pairs
 #' }
+#'
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE)
+#' \donttest{
+#' # Simulation-based cutoff (use 1000 or more iterations in real analyses)
+#' cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50, parallel = FALSE)
+#'
+#' # A single number gives the matrix only
+#' RMlocdepQ3(sim_data, cutoff = cutoff_res$suggested_cutoff)
+#'
+#' # The full object gives two tables, $matrix and $pairs
+#' res <- RMlocdepQ3(sim_data, cutoff = cutoff_res, output = "dataframe")
+#' res$pairs
+#'
+#' # Top 5 pairs, with bootstrap p-values (use iterations >= 1000 in practice)
+#' RMlocdepQ3(sim_data, cutoff = cutoff_res, n_pairs = 5, p_value = TRUE,
+#'            output = "dataframe")$pairs
 #' }
 RMlocdepQ3 <- function(
   data,
@@ -894,23 +895,21 @@ RMlocdepQ3 <- function(
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("ggdist", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
 #'
-#'   # Few iterations for a fast example. Use 1000 or more in real analyses.
-#'   cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50, parallel = FALSE,
-#'                                  seed = 42)
-#'   cutoff_res$suggested_cutoff  # 99th percentile
+#' # Few iterations for a fast example. Use 1000 or more in real analyses.
+#' cutoff_res <- RMlocdepQ3Cutoff(sim_data, iterations = 50, parallel = FALSE,
+#'                                seed = 42)
+#' cutoff_res$suggested_cutoff  # 99th percentile
 #'
-#'   # Use the cutoff in RMlocdepQ3()
-#'   RMlocdepQ3(sim_data, cutoff = cutoff_res$suggested_cutoff)
-#' }
+#' # Use the cutoff in RMlocdepQ3()
+#' RMlocdepQ3(sim_data, cutoff = cutoff_res$suggested_cutoff)
 #' }
 RMlocdepQ3Cutoff <- function(
   data,

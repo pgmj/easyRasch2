@@ -128,13 +128,15 @@ colnames(dat) <- paste0("I", 1:12)
 
 # Default kable output
 RMdimResidualPCA(dat)
-
-# PC1 loadings vs item location plot
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("ggrepel", quietly = TRUE)) {
-  RMdimResidualPCA(dat, output = "ggplot")
 }
 
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("ggrepel", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# PC1 loadings vs item location plot
+RMdimResidualPCA(dat, output = "ggplot")
+}
+\dontshow{\}) # examplesIf}
+\donttest{
 # Simulation-based cutoff (use 250+ iterations in real analyses)
 bound <- RMdimResidualPCACutoff(dat, iterations = 50, parallel = FALSE, seed = 1)
 RMdimResidualPCA(dat, cutoff = bound)

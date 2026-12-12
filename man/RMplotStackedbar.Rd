@@ -88,30 +88,29 @@ The data must have at least 2 numeric (integer-valued) columns and at
 least 1 row.
 }
 \examples{
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 
-  # Basic stacked bar chart
-  RMplotStackedbar(items)
+# Basic stacked bar chart
+RMplotStackedbar(items)
 
-  # With custom item and category labels
-  RMplotStackedbar(
-    items,
-    item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
-    category_labels = c("Not at all", "Several days",
-                        "More than half the days", "Nearly every day")
-  )
+# With custom item and category labels
+RMplotStackedbar(
+  items,
+  item_labels     = c("Mood", "Sleep", "Energy", "Appetite"),
+  category_labels = c("Not at all", "Several days",
+                      "More than half the days", "Nearly every day")
+)
 
-  # Show percentages, suppress small segments
-  RMplotStackedbar(
-    items,
-    show_percent = TRUE,
-    show_n       = FALSE,
-    min_label_n  = 5
-  )
-}
-
+# Show percentages, suppress small segments
+RMplotStackedbar(
+  items,
+  show_percent = TRUE,
+  show_n       = FALSE,
+  min_label_n  = 5
+)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=RMplotBar]{RMplotBar()}}, \code{\link[=RMplotTile]{RMplotTile()}}

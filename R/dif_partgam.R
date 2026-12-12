@@ -149,36 +149,35 @@
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("iarm", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("iarm", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
-#'   dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
+#' dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
 #'
-#'   # Default kable output
-#'   RMdifGamma(sim_data, dif_group)
+#' # Default kable output
+#' RMdifGamma(sim_data, dif_group)
 #'
-#'   # Return as data.frame
-#'   RMdifGamma(sim_data, dif_group, output = "dataframe")
-#'
-#'   # Simulation-based cutoffs (100 iterations to keep the example quick)
-#'   if (requireNamespace("ggdist", quietly = TRUE)) {
-#'     cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
-#'                                    iterations = 100, parallel = FALSE,
-#'                                    seed = 42)
-#'     RMdifGamma(sim_data, dif_group, cutoff = cutoff_res)
-#'
-#'     # The full cutoff object switches on bootstrap p-values with the
-#'     # family-wise (Westfall-Young) correction. Use 1000 or more
-#'     # iterations in real analyses.
-#'     RMdifGamma(sim_data, dif_group, cutoff = cutoff_res,
-#'                output = "dataframe")
-#'   }
+#' # Return as data.frame
+#' RMdifGamma(sim_data, dif_group, output = "dataframe")
 #' }
+#'
+#' @examplesIf requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
+#' \donttest{
+#' # Simulation-based cutoffs (100 iterations to keep the example quick)
+#' cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
+#'                                iterations = 100, parallel = FALSE,
+#'                                seed = 42)
+#' RMdifGamma(sim_data, dif_group, cutoff = cutoff_res)
+#'
+#' # The full cutoff object switches on bootstrap p-values with the
+#' # family-wise (Westfall-Young) correction. Use 1000 or more
+#' # iterations in real analyses.
+#' RMdifGamma(sim_data, dif_group, cutoff = cutoff_res,
+#'            output = "dataframe")
 #' }
 RMdifGamma <- function(
   data,
@@ -709,28 +708,26 @@ RMdifGamma <- function(
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("ggdist", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
-#'   dif_sex <- sample(c("male", "female"), 200, replace = TRUE)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
+#' dif_sex <- sample(c("male", "female"), 200, replace = TRUE)
 #'
-#'   # 100 iterations, sequentially, for a quick example
-#'   cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
-#'                                  iterations = 100, parallel = FALSE,
-#'                                  seed = 42)
-#'   cutoff_res$item_cutoffs
-#'
-#'   # The permutation null needs no item parameters and is much faster
-#'   perm_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
+#' # 100 iterations, sequentially, for a quick example
+#' cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
 #'                                iterations = 100, parallel = FALSE,
-#'                                seed = 42, dgp = "permutation")
-#'   perm_res$item_cutoffs
-#' }
+#'                                seed = 42)
+#' cutoff_res$item_cutoffs
+#'
+#' # The permutation null needs no item parameters and is much faster
+#' perm_res <- RMdifGammaCutoff(sim_data, dif_var = dif_sex,
+#'                              iterations = 100, parallel = FALSE,
+#'                              seed = 42, dgp = "permutation")
+#' perm_res$item_cutoffs
 #' }
 RMdifGammaCutoff <- function(
   data,
@@ -1268,28 +1265,25 @@ run_partgam_sim_sequential <- function(
 #' @importFrom rlang .data
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("ggdist", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("ggdist", quietly = TRUE) &&
-#'     requireNamespace("ggplot2", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
-#'   dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
+#' dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
 #'
-#'   # Run the simulation
-#'   cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
-#'                                  iterations = 100, parallel = FALSE,
-#'                                  seed = 42)
+#' # Run the simulation
+#' cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
+#'                                iterations = 100, parallel = FALSE,
+#'                                seed = 42)
 #'
-#'   # Simulated distribution only
-#'   RMdifGammaPlot(cutoff_res)
+#' # Simulated distribution only
+#' RMdifGammaPlot(cutoff_res)
 #'
-#'   # With observed partial gamma overlaid
-#'   RMdifGammaPlot(cutoff_res, data = sim_data, dif_var = dif_group)
-#' }
+#' # With observed partial gamma overlaid
+#' RMdifGammaPlot(cutoff_res, data = sim_data, dif_var = dif_group)
 #' }
 RMdifGammaPlot <- function(simfit, data, dif_var) {
   # --- Check required packages ------------------------------------------------

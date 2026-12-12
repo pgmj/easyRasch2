@@ -241,51 +241,48 @@ raschtreeMH and effecttree, adapted here under the MIT licence (see the
 header of the source file).
 }
 \examples{
+\dontshow{if (requireNamespace("psychotree", quietly = TRUE) && requireNamespace("partykit", quietly = TRUE) && requireNamespace("difR", quietly = TRUE) && requireNamespace("iarm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("psychotree", quietly = TRUE) &&
-    requireNamespace("partykit", quietly = TRUE) &&
-    requireNamespace("difR", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE)) {
-  data("DIFSimPC", package = "psychotree")
+data("DIFSimPC", package = "psychotree")
 
-  items <- as.data.frame(as.matrix(DIFSimPC$resp))
-  covs  <- DIFSimPC[, c("age", "gender", "motivation")]
+items <- as.data.frame(as.matrix(DIFSimPC$resp))
+covs  <- DIFSimPC[, c("age", "gender", "motivation")]
 
-  # Default: kable of per-split effect sizes
-  RMdifTree(items, covariates = covs)
+# Default: kable of per-split effect sizes
+RMdifTree(items, covariates = covs)
 
-  # data.frame with one row per split and item
-  df <- RMdifTree(items, covariates = covs, output = "dataframe")
-  df[df$Flagged, ]
+# data.frame with one row per split and item
+df <- RMdifTree(items, covariates = covs, output = "dataframe")
+df[df$Flagged, ]
 
-  # Tree object (for plotting via partykit::plot)
-  tree <- RMdifTree(items, covariates = covs, output = "tree")
-  plot(tree)
+# Tree object (for plotting via partykit::plot)
+tree <- RMdifTree(items, covariates = covs, output = "tree")
+plot(tree)
 
-  # Follow up a split with anchored tests. With output = "list",
-  # `membership` gives each respondent's terminal node and its rule.
-  res <- RMdifTree(items, covariates = covs, output = "list")
-  memb <- res$membership
-  table(memb$Rule)  # respondents per terminal node
+# Follow up a split with anchored tests. With output = "list",
+# `membership` gives each respondent's terminal node and its rule.
+res <- RMdifTree(items, covariates = covs, output = "list")
+memb <- res$membership
+table(memb$Rule)  # respondents per terminal node
 
-  # Keep the two nodes to compare and set everyone else to NA
-  women <- ifelse(memb$Rule \%in\% c("gender = female & age <= 40",
-                                    "gender = female & age > 40"),
-                  memb$Rule, NA)
-  RMdifAnchor(items, dif_var = women)
-
-  # Stability assessment refits the tree on B resamples
-  # (use 100 or more in real analyses)
-  if (requireNamespace("stablelearner", quietly = TRUE)) {
-    res <- RMdifTree(items, covariates = covs,
-                     stability = TRUE, stability_B = 25,
-                     output = "list")
-    res$table     # effect sizes per split and item
-    res$stability # selection frequency per covariate
-  }
+# Keep the two nodes to compare and set everyone else to NA
+women <- ifelse(memb$Rule \%in\% c("gender = female & age <= 40",
+                                  "gender = female & age > 40"),
+                memb$Rule, NA)
+RMdifAnchor(items, dif_var = women)
 }
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("psychotree", quietly = TRUE) && requireNamespace("partykit", quietly = TRUE) && requireNamespace("difR", quietly = TRUE) && requireNamespace("iarm", quietly = TRUE) && requireNamespace("stablelearner", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Stability assessment refits the tree on B resamples
+# (use 100 or more in real analyses)
+res <- RMdifTree(items, covariates = covs,
+                 stability = TRUE, stability_B = 25,
+                 output = "list")
+res$table     # effect sizes per split and item
+res$stability # selection frequency per covariate
 }
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 Asamoah, N. A. B., Turner, R. C., Lo, W.-J., Crawford, B. L., & Jozkowski,

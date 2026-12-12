@@ -117,14 +117,17 @@ colnames(dat) <- paste0("I", 1:8)
 RMdimMartinLofResiduals(dat,
                      partition = list(c("I1","I2","I3","I4"),
                                       c("I5","I6","I7","I8")))
-
-# Heatmap
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  RMdimMartinLofResiduals(dat,
-                       partition = c(1,1,1,1,2,2,2,2),
-                       output = "ggplot")
 }
 
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Heatmap
+RMdimMartinLofResiduals(dat,
+                     partition = c(1,1,1,1,2,2,2,2),
+                     output = "ggplot")
+}
+\dontshow{\}) # examplesIf}
+\donttest{
 # Underlying data.frame for custom analysis
 df <- RMdimMartinLofResiduals(dat,
                            partition = c(1,1,1,1,2,2,2,2),

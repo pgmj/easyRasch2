@@ -112,24 +112,21 @@
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("iarm", quietly = TRUE) &&
-#'     requireNamespace("ggdist", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:10)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:10)
 #'
-#'   # Run 100 iterations sequentially for a quick demo
-#'   cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-#'                                       parallel = FALSE, seed = 42)
-#'   cutoff_res$item_cutoffs
+#' # Run 100 iterations sequentially for a quick demo
+#' cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+#'                                     parallel = FALSE, seed = 42)
+#' cutoff_res$item_cutoffs
 #'
-#'   # Flag on bootstrap p-values in RMitemRestscore()
-#'   RMitemRestscore(sim_data, cutoff = cutoff_res)
-#' }
+#' # Flag on bootstrap p-values in RMitemRestscore()
+#' RMitemRestscore(sim_data, cutoff = cutoff_res)
 #' }
 RMitemRestscoreCutoff <- function(
   data,

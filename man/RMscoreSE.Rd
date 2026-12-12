@@ -96,12 +96,15 @@ RMscoreSE(sim_data)
 
 # Underlying data.frame
 RMscoreSE(sim_data, output = "dataframe")
-
-# ggplot figure
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  RMscoreSE(sim_data, output = "ggplot")
 }
 
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# ggplot figure
+RMscoreSE(sim_data, output = "ggplot")
+}
+\dontshow{\}) # examplesIf}
+\donttest{
 # EAP via mirt
 RMscoreSE(sim_data, method = "EAP")
 }

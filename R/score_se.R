@@ -88,12 +88,16 @@
 #'
 #' # Underlying data.frame
 #' RMscoreSE(sim_data, output = "dataframe")
-#'
-#' # ggplot figure
-#' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   RMscoreSE(sim_data, output = "ggplot")
 #' }
 #'
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' \donttest{
+#' # ggplot figure
+#' RMscoreSE(sim_data, output = "ggplot")
+#' }
+#'
+#' @examples
+#' \donttest{
 #' # EAP via mirt
 #' RMscoreSE(sim_data, method = "EAP")
 #' }

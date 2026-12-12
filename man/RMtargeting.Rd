@@ -144,42 +144,41 @@ The \pkg{ggplot2} and \pkg{patchwork} packages must be installed (they
 are in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("patchwork", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    requireNamespace("patchwork", quietly = TRUE)) {
-  # Polytomous example
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:3, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-  )
-  colnames(sim_data) <- paste0("Item", 1:8)
+# Polytomous example
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:3, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+)
+colnames(sim_data) <- paste0("Item", 1:8)
 
-  # Default: category bands, mean/SD, data order, 95\% CI
-  RMtargeting(sim_data)
+# Default: category bands, mean/SD, data order, 95\% CI
+RMtargeting(sim_data)
 
-  # Category bands with labels
-  RMtargeting(sim_data, category_labels = c("Never", "Sometimes",
-                                            "Often", "Always"))
+# Category bands with labels
+RMtargeting(sim_data, category_labels = c("Never", "Sometimes",
+                                          "Often", "Always"))
 
-  # The dot-and-whisker panel
-  RMtargeting(sim_data, panel = "thresholds")
+# The dot-and-whisker panel
+RMtargeting(sim_data, panel = "thresholds")
 
-  # Robust (median/MAD), sorted by location, 84\% CI
-  RMtargeting(sim_data, robust = TRUE, sort_items = "location",
-              ci_level = 0.84)
+# Robust (median/MAD), sorted by location, 84\% CI
+RMtargeting(sim_data, robust = TRUE, sort_items = "location",
+            ci_level = 0.84)
 
-  # Get list of sub-plots for customisation
-  plots <- RMtargeting(sim_data, output = "list")
-  plots$p1 + ggplot2::ggtitle("My custom title")
+# Get list of sub-plots for customisation
+plots <- RMtargeting(sim_data, output = "list")
+plots$p1 + ggplot2::ggtitle("My custom title")
 
-  # Dichotomous example
-  sim_bin <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_bin) <- paste0("Item", 1:10)
-  RMtargeting(sim_bin)
+# Dichotomous example
+sim_bin <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_bin) <- paste0("Item", 1:10)
+RMtargeting(sim_bin)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \references{
 Wright, B. D. & Stone, M. H. (1979). \emph{Best Test Design}. MESA Press.

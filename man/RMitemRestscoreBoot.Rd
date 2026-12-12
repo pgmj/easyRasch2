@@ -113,8 +113,8 @@ Parallel processing needs the optional \pkg{mirai} package. The
 \pkg{iarm} package must be installed (it is in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("iarm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
 set.seed(42)
 sim_data <- as.data.frame(
   matrix(sample(0:1, 400 * 8, replace = TRUE), nrow = 400, ncol = 8)
@@ -134,25 +134,26 @@ summary_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
 # Per-iteration long data for custom plotting
 raw_df <- RMitemRestscoreBoot(sim_data, iterations = 50, samplesize = 300,
                           parallel = FALSE, seed = 1, output = "raw")
-
+}
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 # Distribution of (expected - observed) across iterations, per item
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  library(ggplot2)
-  ggplot(raw_df, aes(x = Item, y = diff)) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
-    geom_violin(fill = "grey90", colour = NA) +
-    geom_jitter(aes(colour = item_restscore, shape = item_restscore),
-                width = 0.15, alpha = 0.5, size = 0.8) +
-    scale_colour_manual(values = c("overfit"   = "#0072B2",
-                                   "underfit"  = "#D55E00",
-                                   "no misfit" = "grey60")) +
-    labs(y = "Expected minus observed item-restscore gamma",
-         colour = NULL, shape = NULL) +
-    theme_bw() +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+library(ggplot2)
+ggplot(raw_df, aes(x = Item, y = diff)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_violin(fill = "grey90", colour = NA) +
+  geom_jitter(aes(colour = item_restscore, shape = item_restscore),
+              width = 0.15, alpha = 0.5, size = 0.8) +
+  scale_colour_manual(values = c("overfit"   = "#0072B2",
+                                 "underfit"  = "#D55E00",
+                                 "no misfit" = "grey60")) +
+  labs(y = "Expected minus observed item-restscore gamma",
+       colour = NULL, shape = NULL) +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 }
-}
-}
+\dontshow{\}) # examplesIf}
 }
 \references{
 Kreiner, S. (2011). A Note on Item-Restscore Association in Rasch Models.

@@ -52,31 +52,29 @@ The \pkg{ggplot2} and \pkg{ggdist} packages must be installed, and
 \pkg{iarm} with \code{data} (all are in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run simulation
-  cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
-                                    parallel = FALSE, seed = 42)
+# Run simulation
+cutoff_res <- RMlocdepGammaCutoff(sim_data, iterations = 100,
+                                  parallel = FALSE, seed = 42)
 
-  # Simulated distribution only
-  RMlocdepGammaPlot(cutoff_res)
+# Simulated distribution only
+RMlocdepGammaPlot(cutoff_res)
 
-  # With observed partial gamma overlaid
-  RMlocdepGammaPlot(cutoff_res, data = sim_data)
+# With observed partial gamma overlaid
+RMlocdepGammaPlot(cutoff_res, data = sim_data)
 
-  # Plot only a subset of items
-  RMlocdepGammaPlot(cutoff_res, data = sim_data,
-                    items = c("Item1", "Item2", "Item3"))
+# Plot only a subset of items
+RMlocdepGammaPlot(cutoff_res, data = sim_data,
+                  items = c("Item1", "Item2", "Item3"))
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=RMlocdepGammaCutoff]{RMlocdepGammaCutoff()}}, \code{\link[=RMlocdepGamma]{RMlocdepGamma()}}, \code{\link[=RMlocdepQ3Plot]{RMlocdepQ3Plot()}}

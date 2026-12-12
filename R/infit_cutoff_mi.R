@@ -149,31 +149,27 @@
 #'
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("mice", quietly = TRUE) && requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("mice", quietly = TRUE) &&
-#'     requireNamespace("iarm", quietly = TRUE) &&
-#'     requireNamespace("ggdist", quietly = TRUE)) {
-#'   # Example data with about 10% of responses missing completely at random
-#'   set.seed(42)
-#'   mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-#'   mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
-#'   sim_data <- as.data.frame(mat)
-#'   colnames(sim_data) <- paste0("Item", 1:8)
+#' # Example data with about 10% of responses missing completely at random
+#' set.seed(42)
+#' mat <- matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+#' mat[sample(length(mat), round(0.10 * length(mat)))] <- NA
+#' sim_data <- as.data.frame(mat)
+#' colnames(sim_data) <- paste0("Item", 1:8)
 #'
-#'   # Impute (use m = 5 or more in real analyses)
-#'   imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
-#'                     printFlag = FALSE)
+#' # Impute (use m = 5 or more in real analyses)
+#' imp <- mice::mice(sim_data, m = 2, method = "pmm", seed = 123,
+#'                   printFlag = FALSE)
 #'
-#'   # Null of the pooled statistic. Each iteration runs mice() once, so
-#'   # this is slow. Use the default 400 iterations in real analyses.
-#'   cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
-#'                                    seed = 42)
-#'   cutoff_mi$item_cutoffs
+#' # Null of the pooled statistic. Each iteration runs mice() once, so
+#' # this is slow. Use the default 400 iterations in real analyses.
+#' cutoff_mi <- RMitemInfitCutoffMI(imp, iterations = 20, parallel = FALSE,
+#'                                  seed = 42)
+#' cutoff_mi$item_cutoffs
 #'
-#'   # Corrected p-values with RMitemInfitMI()
-#'   RMitemInfitMI(imp, cutoff = cutoff_mi)
-#' }
+#' # Corrected p-values with RMitemInfitMI()
+#' RMitemInfitMI(imp, cutoff = cutoff_mi)
 #' }
 RMitemInfitCutoffMI <- function(
   mids_object,

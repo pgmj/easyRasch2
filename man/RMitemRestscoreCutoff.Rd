@@ -126,24 +126,23 @@ Parallel processing needs the optional \pkg{mirai} package. The
 \pkg{iarm} package must be installed (it is in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  # Run 100 iterations sequentially for a quick demo
-  cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-                                      parallel = FALSE, seed = 42)
-  cutoff_res$item_cutoffs
+# Run 100 iterations sequentially for a quick demo
+cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+                                    parallel = FALSE, seed = 42)
+cutoff_res$item_cutoffs
 
-  # Flag on bootstrap p-values in RMitemRestscore()
-  RMitemRestscore(sim_data, cutoff = cutoff_res)
+# Flag on bootstrap p-values in RMitemRestscore()
+RMitemRestscore(sim_data, cutoff = cutoff_res)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \references{
 Johansson, M. (2026). Simulation-based cutoffs for conditional item fit in

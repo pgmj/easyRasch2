@@ -101,22 +101,21 @@ case.
 }
 
 \examples{
+\dontshow{if (requireNamespace("lavaan", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("lavaan", quietly = TRUE)) {
-  data(phq9)
-  items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
-  sim <- RMdimCFACutoff(items, iterations = 50,
-                        parallel = FALSE, seed = 1)
-  tabs <- RMdimCFA(items, cutoff = sim)
-  tabs$fit
-  tabs$loadings
+data(phq9)
+items <- phq9[1:300, 1:5]  # 300 respondents, PHQ-9 items q1-q5 (0-3)
+sim <- RMdimCFACutoff(items, iterations = 50,
+                      parallel = FALSE, seed = 1)
+tabs <- RMdimCFA(items, cutoff = sim)
+tabs$fit
+tabs$loadings
 
-  # Bootstrap p-values with family-wise (Westfall-Young) correction
-  # (use iterations >= 1000 in real analyses for stable p-values)
-  RMdimCFA(items, cutoff = sim, p_value = TRUE)
+# Bootstrap p-values with family-wise (Westfall-Young) correction
+# (use iterations >= 1000 in real analyses for stable p-values)
+RMdimCFA(items, cutoff = sim, p_value = TRUE)
 }
-}
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 Ferreira, J. A. (2024). Methods of testing a 'small' or 'moderate' number

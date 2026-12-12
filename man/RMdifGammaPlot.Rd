@@ -43,28 +43,27 @@ The \pkg{ggplot2} and \pkg{ggdist} packages must be installed (they are
 in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("ggdist", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("ggdist", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
-  dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
+dif_group <- factor(sample(c("A", "B"), 200, replace = TRUE))
 
-  # Run the simulation
-  cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
-                                 iterations = 100, parallel = FALSE,
-                                 seed = 42)
+# Run the simulation
+cutoff_res <- RMdifGammaCutoff(sim_data, dif_var = dif_group,
+                               iterations = 100, parallel = FALSE,
+                               seed = 42)
 
-  # Simulated distribution only
-  RMdifGammaPlot(cutoff_res)
+# Simulated distribution only
+RMdifGammaPlot(cutoff_res)
 
-  # With observed partial gamma overlaid
-  RMdifGammaPlot(cutoff_res, data = sim_data, dif_var = dif_group)
+# With observed partial gamma overlaid
+RMdifGammaPlot(cutoff_res, data = sim_data, dif_var = dif_group)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=RMdifGammaCutoff]{RMdifGammaCutoff()}}, \code{\link[=RMdifGamma]{RMdifGamma()}}

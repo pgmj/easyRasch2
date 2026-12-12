@@ -987,31 +987,160 @@ ggplot(f_long, aes(value, out, colour = shares, shape = shares)) +
   labs(x = NULL, y = NULL)
 ```
 
+## Study 5: Studies 2 and 3 with the present SEs {#sec-s5}
+
+Studies 2 and 3 checked the impact, per-item and projection SEs in their earlier forms, from the estimated shifts alone. Two reruns checked the present forms (@sec-s4-if) in the designs of those studies, which Study 4 did not cover: DIF items in opposite directions, groups of 800 and 200, and a target population whose SDs differ from those of the sample. In both, every impact estimate and SE came from the package's internal estimation function, the code `RMdifImpact()` runs.
+
+```{r s5-prep}
+#| include: false
+# Study 5: Study 2 rerun dif_impact_sim_v2.R (host 2026-12-12), summarised by
+# dif_impact_sim_analysis_v2.R, and run 3d dif_impact_ext_sim_3d.R (host
+# 2026-12-12).
+v2 <- readRDS(file.path("dif_impact_sim", "sim2_results_slim.rds"))
+x3 <- readRDS(file.path("dif_impact_ext_sim", "ext3d_results.rds"))
+ve <- add_scen(v2$estimates)
+ve <- ve[grepl("^impact_", ve$quantity), ]
+v_or <- pick(ve, data = "dif", set = "oracle")
+v_nu <- pick(ve, data = "null", set = "oracle")
+v_fl <- pick(ve, data = "dif", set = "flagged")
+v_nf <- pick(ve, data = "null", set = "flagged")
+stopifnot(sum(ve$pkg_errors) == 0, all(ve$se_missing == 0))
+v_low <- v_or[which.min(v_or$se_ratio_shift), ]
+stopifnot(v_low$quantity == "impact_sum", v_low$k == 10, v_low$position == "near_cut")
+v_sum10 <- pick(v_or, quantity = "impact_sum", k = 10, position = "near_cut")
+d3 <- do.call(rbind, lapply(x3$results, function(r) {
+  s <- r$summary
+  s$k <- r$cell$k; s$scenario <- r$cell$scenario; s$position <- r$cell$position
+  s$d <- r$cell$d; s$n_ref <- r$cell$n_ref; s$n_focal <- r$cell$n_focal
+  s
+}))
+d3 <- add_scen(d3)
+stopifnot(sum(vapply(x3$results, `[[`, 0, "n_errors")) == 0,
+          all(vapply(x3$results, `[[`, 0, "reps_warn") == 0),
+          all(d3$reps == x3$reps))
+d3$kind <- ifelse(grepl("^item_", d3$quantity), "item",
+                  ifelse(d3$context == "projection", "projection", "impact"))
+d3_imp <- pick(d3, kind = "impact")
+d3_it <- pick(d3, kind = "item")
+d3_pr <- pick(d3, kind = "projection")
+d3_main <- d3[d3$kind != "impact", ]
+# earlier SEs, same cells: per-item ratio SE (second run of Study 3) and
+# projection from the shifts alone (first run)
+# (s1 is redefined by Study 4, so the first run is read from e1)
+e2s <- e2$summary
+o_it <- add_scen(e2s[e2s$context != "rule" & !e2s$degenerate & e2s$scale == "item", ])
+e1s <- e1$summary
+o_pr <- add_scen(e1s[e1s$context == "projection" &
+                       e1s$q %in% c("impact_latent", "impact_wle", "impact_sum",
+                                    "bias_in_se_latent", "bias_in_se_wle",
+                                    "bias_in_se_sum"), ])
+stopifnot(nrow(o_it) == 108, nrow(o_pr) == 252)
+lim3 <- 0.95 - 2 * sqrt(0.95 * 0.05 / x3$reps)
+low3d <- d3[d3$coverage <= lim3, ]
+c5 <- pick(d3[d3$kind != "item", ], k = 5, scenario = "one",
+           position = "near_cut", d = 0.8, n_ref = 800)
+stopifnot(min(c5$coverage) == min(d3$coverage[d3$kind != "item"]),
+          d3_it$scenario[which.min(d3_it$coverage)] == "two_same",
+          grepl("_sum$", d3_it$quantity[which.min(d3_it$coverage)]))
+fc5 <- function(cl) {
+  f <- v2$flag_class
+  f$coverage[f$quantity == "impact_latent" & f$class == cl & f$n >= 10]
+}
+c5v <- pick(v_or, k = 5, scenario = "one", position = "near_cut", d = 0.8,
+            n_ref = 800)
+```
+
+### Design {#sec-s5-design}
+
+The Study 2 rerun (`dif_impact_sim_v2.R`) is Study 2 with the impact and its SE from the package. It has the same cells, seeds, `r v2$reps` replications per cell and `RMdifAnchor()` flags. The earlier SE was kept in each replication, so the two SEs are compared on the same estimates. The package's impact and the earlier pipeline's agreed to within `r formatC(max(ve$max_diff_pipeline), format = "e", digits = 1)`. The data are not those of Study 2: its random streams are per worker, this run had 6 workers, and Study 2 did not record its worker count.
+
+Run 3d (`dif_impact_ext_sim_3d.R`) repeats the per-item impacts of the second run of Study 3 and the projection of its first run, with the same data generation, cells and targets, `r x3$reps` replications per cell and easyRasch2 `r x3$package_version`. The target population is that of Study 3, given as means and SDs, so its moments carry no estimation error. The rates were not rerun, since their SEs did not change.
+
+### Results {#sec-s5-results}
+
+No replication failed in either run, the package returned an SE in every replication, and in run 3d none had warnings. With the true DIF items every interval was close to nominal (@fig-s5-coverage, @tbl-s5):
+
+- impact, Study 2 rerun: SE ratio `r rng(v_or$se_ratio)`, coverage `r rng(v_or$coverage, p3)`, against `r rng(v_or$se_ratio_shift)` and `r rng(v_or$coverage_shift, p3)` for the earlier SE on the same estimates
+- impact on the no-DIF twins: `r rng(v_nu$se_ratio)` and `r rng(v_nu$coverage, p3)`
+- impact, run 3d: `r rng(d3_imp$se_ratio)` and `r rng(d3_imp$coverage, p3)`
+- per-item impacts: `r rng(d3_it$se_ratio)` and `r rng(d3_it$coverage, p3)`, against `r rng(o_it$se_ratio_delta)` and `r rng(o_it$cov_delta, p3)` for the ratio SE of Study 3
+- projected impact and bias in SE units: `r rng(d3_pr$se_ratio)` and `r rng(d3_pr$coverage, p3)`, against `r rng(o_pr$se_ratio)` and `r rng(o_pr$coverage, p3)` for the shift SE of Study 3
+
+The present impact SE was a median `r r2(stats::median(v_or$mean_se / v_or$mean_se_shift))` times the earlier one on DIF data (at most `r r2(max(v_or$mean_se / v_or$mean_se_shift))`). The earlier SE was narrowest for the sum score with ten items and a DIF item near the cut (SE ratio `r rng(v_sum10$se_ratio_shift)`, against `r rng(v_sum10$se_ratio)` for the present SE). The present SE adds the sampling of persons, which Study 4 found the shift SE to lack. With DIF items in opposite directions the per-item impacts covered `r rng(pick(d3_it, scenario = "two_opposite")$coverage, p3)`, and with 800/200 the impact of the Study 2 rerun covered `r rng(pick(v_or, n_ref = 800)$coverage, p3)` and the projection `r rng(pick(d3_pr, n_ref = 800)$coverage, p3)`.
+
+In run 3d, `r nrow(low3d)` of `r nrow(d3)` rows covered `r p3(lim3)` or less (two Monte Carlo SEs below .95), against about `r round(0.023 * nrow(d3))` by chance. They come from `r length(unique(paste(low3d$scen, low3d$d, low3d$n_lab)))` cells, each with several rows from the same replications (three estimators, and the projected impact with its bias in SE units). The impact and projection rows were lowest in the cell with five items, one DIF item of 0.8 near the cut and 800/200 (coverage `r rng(c5$coverage, p3)`, SE ratio `r rng(c5$se_ratio)`). In the Study 2 rerun the same cell, with `r v2$reps` replications, gave an SE ratio of `r r2(stats::median(c5v$se_ratio))` and coverage of `r rng(c5v$coverage, p3)` for the impact, so the low values there are sampling error of the run. The lowest per-item row (`r p3(min(d3_it$coverage))`, SE ratio `r r2(d3_it$se_ratio[which.min(d3_it$coverage)])`) was the sum-score impact of one of two DIF items in the same direction.
+
+**Flagged items.** As in Study 2, the item set and not the SE decides the coverage with the flagged items. On DIF data the impact covered `r rng(v_fl$coverage, p3)` (median `r p3(stats::median(v_fl$coverage))`), against `r rng(v_fl$coverage_shift, p3)` (median `r p3(stats::median(v_fl$coverage_shift))`) with the earlier SE. By what was flagged (cells with at least 10 datasets in the class), the impact covered `r mr(fc5("exact"))` when the flags were the DIF items, `r mr(fc5("missed"))` when a DIF item was missed and `r mr(fc5("fp"))` with a false flag. On the no-DIF twins, items were flagged by chance in `r rng(v_nf$reps_used, function(v) formatC(v, format = "d"))` replications per cell (median `r stats::median(v_nf$reps_used)`), and the interval for the impact contained zero in `r rng(v_nf$coverage, p3)` of them (median `r p3(stats::median(v_nf$coverage))`). Those items are flagged because their estimated DIF happens to be large, so their impact estimates are not centred on zero, and no SE corrects that.
+
+```{r fig-s5-coverage}
+#| echo: false
+#| fig-height: 4.6
+#| fig-cap: "Study 5. Coverage of nominal 95% CIs (left) and SE ratio, the mean SE divided by the empirical SD (right), with the true DIF items on DIF data, by group sizes. Each point is one estimator in one cell (projection: the impact and the bias in SE units), jittered vertically. Earlier SE: the shift SE (impact in the Study 2 rerun on the same estimates, projection from the first run of Study 3) or the ratio SE (per-item, second run of Study 3). Present SE: influence values (impact, per-item) or the delta method on all split-model parameters (projection). Grey band: .95 ± two Monte Carlo SEs for 500 replications. Values in @tbl-s5."
+lev5 <- c("Impact, earlier SE (Study 2 rerun)", "Impact (Study 2 rerun)",
+          "Impact (run 3d)", "Per-item, earlier SE (Study 3)", "Per-item (run 3d)",
+          "Projected, earlier SE (Study 3)", "Projected (run 3d)")
+f5 <- rbind(
+  data.frame(out = lev5[1], n_lab = v_or$n_lab, coverage = v_or$coverage_shift,
+             se_ratio = v_or$se_ratio_shift),
+  data.frame(out = lev5[2], n_lab = v_or$n_lab, coverage = v_or$coverage,
+             se_ratio = v_or$se_ratio),
+  data.frame(out = lev5[3], n_lab = d3_imp$n_lab, coverage = d3_imp$coverage,
+             se_ratio = d3_imp$se_ratio),
+  data.frame(out = lev5[4], n_lab = o_it$n_lab, coverage = o_it$cov_delta,
+             se_ratio = o_it$se_ratio_delta),
+  data.frame(out = lev5[5], n_lab = d3_it$n_lab, coverage = d3_it$coverage,
+             se_ratio = d3_it$se_ratio),
+  data.frame(out = lev5[6], n_lab = o_pr$n_lab, coverage = o_pr$coverage,
+             se_ratio = o_pr$se_ratio),
+  data.frame(out = lev5[7], n_lab = d3_pr$n_lab, coverage = d3_pr$coverage,
+             se_ratio = d3_pr$se_ratio))
+f5_long <- rbind(
+  data.frame(f5[, c("out", "n_lab")], what = "Coverage", value = f5$coverage),
+  data.frame(f5[, c("out", "n_lab")], what = "SE ratio", value = f5$se_ratio))
+f5_long$out <- factor(f5_long$out, levels = rev(lev5))
+band5 <- data.frame(what = "Coverage", ymin = 0.5, ymax = length(lev5) + 0.5,
+                    xmin = lim3, xmax = 0.95 + 2 * sqrt(0.95 * 0.05 / x3$reps))
+set.seed(20261212)
+ggplot(f5_long, aes(value, out, colour = n_lab, shape = n_lab)) +
+  geom_rect(data = band5, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+            inherit.aes = FALSE, fill = "grey88") +
+  geom_vline(data = ref, aes(xintercept = x), linetype = "dotted") +
+  geom_jitter(height = 0.25, width = 0, size = 1.5, alpha = 0.6) +
+  scale_colour_manual(name = "Reference/focal group sizes",
+                      values = c("250/250" = "#D55E00", "500/500" = "#0072B2",
+                                 "800/200" = "#009E73")) +
+  scale_shape_manual(name = "Reference/focal group sizes",
+                     values = c("250/250" = 16, "500/500" = 17, "800/200" = 15)) +
+  facet_wrap(~ what, scales = "free_x") +
+  labs(x = NULL, y = NULL)
+```
+
 ## Implications for RMdifImpact()
 
-1. **The estimation works.** With the right items split, the impact on the group difference (all three estimators), the largest local bias and the local bias at a cut-off are close to unbiased, and the delta-method CIs of Studies 2 and 3 are close to nominal. The package now computes the SE of the impact and the per-item impacts from per-person influence values, and that of the projected impact by the delta method on all split-model parameters and the latent moments (Study 4). Those CIs are close to nominal as well. No bootstrap is needed for them.
+1. **The estimation works.** With the right items split, the impact on the group difference (all three estimators), the largest local bias and the local bias at a cut-off are close to unbiased, and the delta-method CIs of Studies 2 and 3 are close to nominal. The package now computes the SE of the impact and the per-item impacts from per-person influence values, and that of the projected impact by the delta method on all split-model parameters and the latent moments (Study 4). Those CIs are close to nominal as well, with the other groups of Study 4 and in the designs of Studies 2 and 3 (Study 5). No bootstrap is needed for them.
 2. **The item set is the weak point.** Missed DIF items are the main failure, and the function cannot detect them. With few items, a false flag can cancel part of a real impact. The output and the help page have to say that the result holds for the items given.
 3. **Relevance has to be judged by size.** After selection, an impact CI that excludes zero says nothing beyond the DIF test. The size is reported on the scales of @fig-s1-scales: the share of the group difference and the SMD for a group comparison, and the largest local bias in SEM units for individuals. The bias in SE units shows whether a CI for the group difference can be trusted, and it grows with the study size for the same DIF. The function reports all of them without a threshold or a verdict.
 4. **Report the largest local bias with its location**, and the value at a user-supplied cut-off, but not the smallest.
 5. **Split and remove are equivalent for group comparisons.** Split keeps the item's precision for individual scores.
 6. **Individual scores.** Total misclassification hides the direction of the DIF, and the false-negative and false-positive rates per group show it (@fig-s3-rates). The rates are those of the classification rule the fit gives, reported with the rule as a raw-score cut per group and strategy, with delta-method CIs. The difference keep − split is zero whenever both strategies give the same rule, and its CI is the least accurate output. On the sum-score scale, an equated focal score counts as at or above the cut when its nearest whole score is (see "Sum-score rates with the package's rule").
-7. **Per-item impacts and projection.** With several DIF items, the impact of each is reported. Its SE was $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times SE(\widehat{\text{DIF}}_j)$ in Study 3 and is now computed from influence values (Study 4). The impact, its size in SE units and the rates can be projected to a target population with given group sizes and latent distributions.
+7. **Per-item impacts and projection.** With several DIF items, the impact of each is reported. Its SE was $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times SE(\widehat{\text{DIF}}_j)$ in Study 3 and is now computed from influence values (Studies 4 and 5). The impact, its size in SE units and the rates can be projected to a target population with given group sizes and latent distributions.
 8. **Other groups.** With `compare_var`, the impact is the bias in the difference between groups that are not the DIF groups. It depends on how much the share of the focal DIF group differs between them, and with equal shares it is small and its error comes mostly from the sampling of persons, which an SE from the shifts alone leaves out (Study 4).
 
 Open decisions for the function are listed in `dif-impact-design.md`.
 
 ## Limitations
 
-The studies cover uniform DIF only, two groups, normal latent distributions with equal SDs, and in Study 2 one item type (four categories) and one focal mean. The strategies in Study 2 were linked to the true metric through the DIF-free items, which isolates the effect of the DIF from anchor error. Anchor error enters only through the flagged item sets. Study 3 used the true DIF items only. The sum-score rates of its second run used a split rule that differs from the one in RMdifImpact(), and the third run repeated them with the package's rule. Studies 2 and 3 checked the earlier, shift-only forms of the impact, per-item and projection SEs. Study 4 checked the present forms, with the true DIF items, DIF items in the same direction, one comparison variable with two groups and a sum-score cut only.
+The studies cover uniform DIF only, two groups, normal latent distributions with equal SDs, and in Study 2 one item type (four categories) and one focal mean. The strategies in Study 2 were linked to the true metric through the DIF-free items, which isolates the effect of the DIF from anchor error. Anchor error enters only through the flagged item sets. Study 3 used the true DIF items only. The sum-score rates of its second run used a split rule that differs from the one in RMdifImpact(), and the third run repeated them with the package's rule. Studies 2 and 3 checked the earlier, shift-only forms of the impact, per-item and projection SEs, and Study 5 repeated them with the present forms. Study 4 checked them with a comparison variable, with the true DIF items, DIF items in the same direction, two compared groups and a sum-score cut only.
 
 ## Run notes
 
 - Study 1: `dif_impact_theory.R`, host run 2026-11-17 (8 min, all fits converged). The results file also has scenario rows from earlier sample-size settings, which are not used here.
-- Study 2: `dif_impact_sim.R`, host run 2026-11-17, seeds `20261118 + cell`, L'Ecuyer-CMRG streams per replication. The full results (`dif_impact_sim/sim_results.rds`, 41 MB) are not tracked. `dif_impact_sim_analysis.R` writes the tracked summary file `dif_impact_sim/sim_results_slim.rds` that this document reads.
+- Study 2: `dif_impact_sim.R`, host run 2026-11-17 (2.8 h), seeds `20261118 + cell`, L'Ecuyer-CMRG streams per worker (mclapply with mc.set.seed), so the data depend on the worker count, which was not recorded. The full results (`dif_impact_sim/sim_results.rds`, 41 MB) are not tracked. `dif_impact_sim_analysis.R` writes the tracked summary file `dif_impact_sim/sim_results_slim.rds` that this document reads.
 - Study 3, first run: `dif_impact_ext_sim.R`, host run 2026-11-18, seeds `20261120 + cell`, 1000 replications. The worker count changed at a restart, and mclapply streams depend on it, so a rerun does not reproduce the file bit for bit. `dif_impact_ext_sim_analysis.R` writes `dif_impact_ext_sim/ext_results_slim.rds`.
 - Study 3, second run: `dif_impact_ext_sim_3b.R`, host run 2026-11-18 on 10 workers, seeds `20261130 + cell`, 500 replications. `dif_impact_ext_sim_3b_analysis.R` writes `dif_impact_ext_sim/ext3b_results_slim.rds`. The full results files of both runs are not tracked.
 - Study 3, third run: `dif_impact_ext_sim_3c.R`, host run 2026-11-19 on 10 workers (1.3 h), seeds `20261140 + cell` with one L'Ecuyer-CMRG stream per replication, 500 replications, easyRasch2 `r e3$package_version`. `dif_impact_ext_sim_3c_analysis.R` writes `dif_impact_ext_sim/ext3c_results_slim.rds`.
 - Study 4: scripts and results in `dif_impact_crossed/`, log in its `PLAN.md`. First run `crossed_sim.R`, host 2026-12-10 (8 workers, 3.4 h), seeds `20261209 + cell`, 500 replications, writes `crossed_sim.rds`. Diagnostics `crossed_diag.R` and `crossed_diag2.R`, container 2026-12-10 (4 workers, 14 and 24 min), seeds `20261210 + cell` (same samples in both), 200 replications, write `crossed_diag.rds` and `crossed_diag2.rds`. Final run `crossed_sim3.R`, host 2026-12-11 (8 workers, 10.3 h), seeds `20261210 + cell`, 500 replications, easyRasch2 `r cs3$package_version`, writes `crossed_sim3.rds`. One L'Ecuyer-CMRG stream per replication. Per-cell files (`*_cells/`) are not tracked. `crossed_sim2.R` was written for an intermediate version of the SEs and not run.
+- Study 5: Study 2 rerun `dif_impact_sim_v2.R`, host 2026-12-12 (6 workers, 12.7 h), seeds as Study 2, `r v2$reps` replications. `dif_impact_sim_analysis_v2.R` writes `dif_impact_sim/sim2_results_slim.rds`, which has the earlier SE ratio and coverage on the same estimates. The full results (`sim2_results.rds`, 54 MB) are in the rasch_book repository (`results/dif-impact/`), not here. Run 3d `dif_impact_ext_sim_3d.R`, host 2026-12-12 (10 workers, 3.7 h), seeds `20261150 + cell` with one L'Ecuyer-CMRG stream per replication, `r x3$reps` replications, easyRasch2 `r x3$package_version`, writes `dif_impact_ext_sim/ext3d_results.rds` (per-cell summaries only). Both scripts also run from the rasch_book repository (`scripts/dif-impact/`), where they were first written and run.
 - Sum-score rule check: `dif_impact_sum_rule_check.R` (deterministic, seconds, 2026-11-19) writes `dif_impact_ext_sim/sum_rule_slim.rds`, the focal rule at the true parameters under keep, the simulated split rule and the package's.
 
 ## Appendix: tables
@@ -1091,4 +1220,24 @@ kable(data.frame(
   Shares = c(`0.5` = ".5/.5", `0.3` = ".3/.7", `0` = "0/1")[as.character(agg$p_A)],
   Rows = agg$rows, `SE ratio` = agg$ratio, Coverage = agg$cov,
   check.names = FALSE), row.names = FALSE, align = "lllrrr")
+```
+
+```{r tbl-s5}
+#| echo: false
+#| tbl-cap: "Study 5. SE ratio (mean SE / empirical SD) and coverage of nominal 95% CIs with the true DIF items, range over rows with the median in parentheses. Earlier SE: from the shifts alone (impact, projection) or the ratio SE (per-item). Present SE: the SE of the package. Projection rows: projected impact and bias in SE units, three estimators each. Rows: cells × estimators."
+t5 <- list(
+  list("Impact, DIF data", "Earlier", "Study 2 rerun", v2$reps, v_or$se_ratio_shift, v_or$coverage_shift),
+  list("Impact, DIF data", "Present", "Study 2 rerun", v2$reps, v_or$se_ratio, v_or$coverage),
+  list("Impact, no-DIF twins", "Earlier", "Study 2 rerun", v2$reps, v_nu$se_ratio_shift, v_nu$coverage_shift),
+  list("Impact, no-DIF twins", "Present", "Study 2 rerun", v2$reps, v_nu$se_ratio, v_nu$coverage),
+  list("Impact", "Present", "Run 3d", x3$reps, d3_imp$se_ratio, d3_imp$coverage),
+  list("Per-item impact", "Earlier", "Study 3, second run", e2$reps, o_it$se_ratio_delta, o_it$cov_delta),
+  list("Per-item impact", "Present", "Run 3d", x3$reps, d3_it$se_ratio, d3_it$coverage),
+  list("Projection", "Earlier", "Study 3, first run", e1$reps, o_pr$se_ratio, o_pr$coverage),
+  list("Projection", "Present", "Run 3d", x3$reps, d3_pr$se_ratio, d3_pr$coverage))
+kable(do.call(rbind, lapply(t5, function(r) data.frame(
+  Quantity = r[[1]], SE = r[[2]], Run = r[[3]], Replications = r[[4]],
+  Rows = length(r[[5]]), `SE ratio (median)` = mr(r[[5]], r2),
+  `Coverage (median)` = mr(r[[6]]), check.names = FALSE))),
+  row.names = FALSE, align = "lllrrrr")
 ```

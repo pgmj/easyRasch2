@@ -204,33 +204,34 @@ clearest misfit and testing again before interpreting the rest.
 }
 
 \examples{
+\dontshow{if (requireNamespace("iarm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("iarm", quietly = TRUE)) {
-  # Simulate binary item response data (8 items, 200 persons)
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
-  )
-  colnames(sim_data) <- paste0("Item", 1:8)
+# Simulate binary item response data (8 items, 200 persons)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 8, replace = TRUE), nrow = 200, ncol = 8)
+)
+colnames(sim_data) <- paste0("Item", 1:8)
 
-  # Default kable output
-  RMitemRestscore(sim_data)
+# Default kable output
+RMitemRestscore(sim_data)
 
-  # Sorted by absolute difference
-  RMitemRestscore(sim_data, sort = "diff")
+# Sorted by absolute difference
+RMitemRestscore(sim_data, sort = "diff")
 
-  # Return as data.frame for further processing
-  df <- RMitemRestscore(sim_data, output = "dataframe")
-
-  # Bootstrap null distribution, flagging on Westfall-Young corrected
-  # p-values (use 1000 or more iterations in a final analysis)
-  if (requireNamespace("ggdist", quietly = TRUE)) {
-    cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-                                        parallel = FALSE, seed = 42)
-    RMitemRestscore(sim_data, cutoff = cutoff_res)
-  }
+# Return as data.frame for further processing
+df <- RMitemRestscore(sim_data, output = "dataframe")
 }
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Bootstrap null distribution, flagging on Westfall-Young corrected
+# p-values (use 1000 or more iterations in a final analysis)
+cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+                                    parallel = FALSE, seed = 42)
+RMitemRestscore(sim_data, cutoff = cutoff_res)
 }
+\dontshow{\}) # examplesIf}
 }
 \references{
 Ferreira, J. A. (2024). Methods of testing a 'small' or 'moderate' number

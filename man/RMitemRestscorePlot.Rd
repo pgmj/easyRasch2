@@ -48,26 +48,24 @@ The \pkg{ggplot2} and \pkg{ggdist} packages must be installed (they are
 in Suggests).
 }
 \examples{
+\dontshow{if (requireNamespace("iarm", quietly = TRUE) && requireNamespace("ggdist", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{
-if (requireNamespace("iarm", quietly = TRUE) &&
-    requireNamespace("ggdist", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  set.seed(42)
-  sim_data <- as.data.frame(
-    matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
-  )
-  colnames(sim_data) <- paste0("Item", 1:10)
+set.seed(42)
+sim_data <- as.data.frame(
+  matrix(sample(0:1, 200 * 10, replace = TRUE), nrow = 200, ncol = 10)
+)
+colnames(sim_data) <- paste0("Item", 1:10)
 
-  cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
-                                      parallel = FALSE, seed = 42)
+cutoff_res <- RMitemRestscoreCutoff(sim_data, iterations = 100,
+                                    parallel = FALSE, seed = 42)
 
-  # Simulated differences only
-  RMitemRestscorePlot(cutoff_res)
+# Simulated differences only
+RMitemRestscorePlot(cutoff_res)
 
-  # With the observed differences overlaid
-  RMitemRestscorePlot(cutoff_res, data = sim_data)
+# With the observed differences overlaid
+RMitemRestscorePlot(cutoff_res, data = sim_data)
 }
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=RMitemRestscoreCutoff]{RMitemRestscoreCutoff()}}, \code{\link[=RMitemRestscore]{RMitemRestscore()}}

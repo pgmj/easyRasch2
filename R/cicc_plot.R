@@ -142,29 +142,25 @@
 #'   [RMdifAnchor()] for DIF tests,
 #'   [RMitemCatFitPlot()] for category-level plots given the total score.
 #'
-#' @examples
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE) && requireNamespace("patchwork", quietly = TRUE) && requireNamespace("iarm", quietly = TRUE)
 #' \donttest{
-#' if (requireNamespace("ggplot2", quietly = TRUE) &&
-#'     requireNamespace("patchwork", quietly = TRUE) &&
-#'     requireNamespace("iarm", quietly = TRUE)) {
-#'   set.seed(42)
-#'   sim_data <- as.data.frame(
-#'     matrix(sample(0:2, 200 * 4, replace = TRUE), nrow = 200, ncol = 4)
-#'   )
-#'   colnames(sim_data) <- paste0("Item", 1:4)
+#' set.seed(42)
+#' sim_data <- as.data.frame(
+#'   matrix(sample(0:2, 200 * 4, replace = TRUE), nrow = 200, ncol = 4)
+#' )
+#' colnames(sim_data) <- paste0("Item", 1:4)
 #'
-#'   # Default: quantile groups (~equal numbers of respondents per group)
-#'   RMitemICCPlot(sim_data)
+#' # Default: quantile groups (~equal numbers of respondents per group)
+#' RMitemICCPlot(sim_data)
 #'
-#'   # Equal-width intervals on the total-score scale, with the model band
-#'   RMitemICCPlot(sim_data, grouping = "width", error_band = TRUE)
+#' # Equal-width intervals on the total-score scale, with the model band
+#' RMitemICCPlot(sim_data, grouping = "width", error_band = TRUE)
 #'
-#'   # Every total score as its own group (short scales)
-#'   RMitemICCPlot(sim_data, grouping = "score")
+#' # Every total score as its own group (short scales)
+#' RMitemICCPlot(sim_data, grouping = "score")
 #'
-#'   # Manual grouping: new groups start at total scores 3, 5, and 7
-#'   RMitemICCPlot(sim_data, grouping = "manual", score_breaks = c(3, 5, 7))
-#' }
+#' # Manual grouping: new groups start at total scores 3, 5, and 7
+#' RMitemICCPlot(sim_data, grouping = "manual", score_breaks = c(3, 5, 7))
 #' }
 #'
 #' @importFrom rlang .data
