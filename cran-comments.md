@@ -1,5 +1,8 @@
 # easyRasch2 1.5.0
-## Submission
+## Resubmission
+
+This is a resubmission. The package website is now updated, so the URL
+https://pgmj.github.io/easyRasch2/articles/dif.html works.
 
 This release adds six functions. `RMitemCatFit()` and `RMitemCatFitPlot()`
 test and show whether each item's response categories work as the partial
@@ -35,10 +38,3 @@ There are no CRAN reverse dependencies.
 
   I am aware that this package has had frequent updates. It is ten weeks
   since 1.4.0.
-
-* Possibly invalid URL: https://pgmj.github.io/easyRasch2/articles/dif.html
-
-  This is the new DIF article. The package website builds the release
-  version only for release versions, so this URL will work once 1.5.0 is
-  accepted and published. Until then the article is available at
-  https://pgmj.github.io/easyRasch2/dev/articles/dif.html
