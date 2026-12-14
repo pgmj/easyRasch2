@@ -1,6 +1,6 @@
 # Changelog
 
-## easyRasch2 (development version)
+## easyRasch2 1.5.0
 
 ### New functions
 
