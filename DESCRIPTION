@@ -24,7 +24,8 @@ Description: Streamlines reproducible Rasch measurement theory analyses
     psychometric criteria summarised by Christensen et al. (2021)
     <doi:10.1111/sms.13908> -- unidimensionality, local independence,
     ordered response category thresholds, and invariance across
-    subgroups -- together with item fit, targeting, reliability,
+    subgroups, including anchored DIF tests -- together with item fit,
+    targeting, reliability,
     category functioning, and descriptive item-response plots. A
     distinguishing feature is the use of simulation-based critical
     values to replace rule-of-thumb cutoffs for conditional infit mean-square,
