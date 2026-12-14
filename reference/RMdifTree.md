@@ -1,18 +1,18 @@
 # Tree-based DIF analysis with effect-size classification
 
-Detects Differential Item Functioning (DIF) by recursively splitting the
-sample on one or more covariates using
+Detects differential item functioning (DIF) by splitting the sample on
+one or more covariates with model-based recursive partitioning:
 [`psychotree::raschtree()`](https://rdrr.io/pkg/psychotree/man/raschtree.html)
-(dichotomous data) or
+for dichotomous data (Strobl et al., 2015) or
 [`psychotree::pctree()`](https://rdrr.io/pkg/psychotree/man/pctree.html)
-(polytomous data), then computes per-split effect-size measures for
-every item – the Mantel-Haenszel odds-ratio (Holland & Thayer, 1986), on
-the Delta scale developed at the Educational Testing Service (ETS;
-Zwick, 2012), for dichotomous data, or the partial gamma coefficient for
-polytomous data – and classifies them into ETS A/B/C categories (Bjorner
-et al., 1998). Optionally, an iterative purification step (Henninger et
-al., 2025) is applied, and tree stability across resamples can be
-assessed via
+for polytomous data (Komboz et al., 2018). For every split it computes
+an effect size per item, the Mantel-Haenszel odds ratio on the Delta
+scale of the Educational Testing Service (ETS) for dichotomous data
+(Holland & Thayer, 1986, Zwick, 2012, Henninger et al., 2023), or the
+partial gamma coefficient for polytomous data (Bjorner et al., 1998,
+Henninger et al., 2025), and classifies it as A, B or C. Optional steps
+are iterative purification (Henninger et al., 2025) and an assessment of
+the stability of the tree across resamples with
 [`stablelearner::stabletree()`](https://rdrr.io/pkg/stablelearner/man/stabletree.html)
 (Philipp et al., 2018).
 
@@ -24,8 +24,8 @@ RMdifTree(
   covariates,
   model = c("auto", "PCM", "RM"),
   effect_size = c("auto", "MH", "pgamma"),
-  purification = c("none", "iterative"),
-  p_adj = c("none", "fdr", "bonferroni"),
+  purification = c("iterative", "none"),
+  p_adj = c("fdr", "bonferroni", "none"),
   thresholds = c(0.21, 0.31),
   alpha = 0.05,
   prune_negligible = FALSE,
@@ -43,222 +43,284 @@ RMdifTree(
 
 - data:
 
-  A data.frame or matrix of item responses (non-negative integers,
-  0-based). One column per item. Items only – pass covariates separately
-  via `covariates`.
+  A data.frame or matrix of item responses, items scored from 0. One
+  column per item and items only. Pass the covariates in `covariates`.
 
 - covariates:
 
-  A data.frame with `nrow(data)` rows giving the DIF covariates. Columns
-  may be numeric (continuous), factor, ordered factor, or logical. At
-  least one column is required.
+  A data.frame with `nrow(data)` rows and at least one column of DIF
+  covariates. Columns can be numeric (continuous), factor, ordered
+  factor or logical. Character columns are used as factors. Rows with a
+  missing covariate or a missing item response are dropped with a
+  message (psychotree fits the tree to complete responses), and at least
+  30 rows must remain.
 
 - model:
 
-  One of `"auto"` (default), `"PCM"`, or `"RM"`. `"auto"` picks RM when
-  the data are dichotomous (max response = 1) and PCM otherwise.
+  One of `"auto"` (default), `"PCM"` or `"RM"`. `"auto"` picks the Rasch
+  model when every item is dichotomous and the partial credit model
+  otherwise.
 
 - effect_size:
 
-  One of `"auto"` (default), `"MH"` (Mantel-Haenszel), or `"pgamma"`
-  (partial gamma). `"auto"` uses MH for RM and partial gamma for PCM.
+  One of `"auto"` (default), `"MH"` (Mantel-Haenszel) or `"pgamma"`
+  (partial gamma). `"auto"` uses MH with the Rasch model and partial
+  gamma with the PCM.
 
 - purification:
 
-  `"none"` (default) or `"iterative"`. Iterative purification recomputes
-  the effect size while excluding items already classified as DIF from
-  the matching score (Bjorner et al., 1998).
+  `"iterative"` (default) or `"none"`. Iterative purification recomputes
+  the effect size with the items already classified as DIF left out of
+  the matching score (Bjorner et al., 1998). Henninger et al. (2025)
+  found it matters most in short tests, where DIF items make up more of
+  the matching score.
+  [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/reference/RMdifGamma.md)
+  and
+  [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/reference/RMitemICCPlot.md)
+  do not purify, so their results can differ from the tree's on the same
+  data.
 
 - p_adj:
 
-  Multiple-testing adjustment for the partial-gamma classification:
-  `"none"` (default), `"fdr"` (Benjamini & Hochberg), or `"bonferroni"`.
-  Ignored for MH (which uses the ETS test directly).
+  Adjustment for multiple testing in the partial gamma classification:
+  `"fdr"` (default, Benjamini-Hochberg), `"bonferroni"` or `"none"`.
+  Without an adjustment, the chance of flagging at least one item
+  without DIF grows with the number of items (Henninger et al., 2025).
+  Not used for MH, which uses the ETS test directly.
 
 - thresholds:
 
-  Numeric length-2 vector with the partial-gamma B/C boundaries (default
-  `c(0.21, 0.31)`). Ignored for MH (the ETS Delta-scale boundaries 1.0 /
-  1.5 are used).
+  Numeric vector of length 2, the partial gamma boundaries between A and
+  B and between B and C. Default `c(0.21, 0.31)`. Not used for MH, which
+  uses the ETS boundaries 1.0 and 1.5 on the Delta scale.
 
 - alpha:
 
-  Significance level for the A/C tests. Default `0.05`.
+  Significance level of the tests in the A and C rules. Default `0.05`.
 
 - prune_negligible:
 
-  Logical. If `TRUE`, splits whose every item is classified as A are
-  pruned from the tree. Default `FALSE`.
+  Logical. Prune splits in which every item is classified A. Default
+  `FALSE`.
 
 - stability:
 
-  Logical. If `TRUE`, runs
+  Logical. Run
   [`stablelearner::stabletree()`](https://rdrr.io/pkg/stablelearner/man/stabletree.html)
-  on the fitted tree to assess variable-selection and cutpoint stability
-  across resamples. Default `FALSE`.
+  on the fitted tree to assess how stable the selected covariates and
+  cutpoints are across resamples. Default `FALSE`.
 
 - stability_B:
 
-  Integer. Number of resamples for stability assessment. Default `100`.
+  Integer. Number of resamples for the stability assessment. Default
+  `100`.
 
 - stability_sampler:
 
-  One of `"subsampling"` (default) or `"bootstrap"`. Subsampling is
-  recommended for tree stability because bootstrap resamples can drop
-  levels of categorical covariates, breaking the model fit on small
-  subsamples.
+  `"subsampling"` (default) or `"bootstrap"`. Subsampling is recommended
+  for trees, since bootstrap resamples can lose levels of categorical
+  covariates, which breaks the fit in small subsamples.
 
 - min_n_per_level:
 
-  Integer. Minimum count required for any factor level in `covariates`.
-  Default `20`. Set to `0` to disable.
+  Integer. Smallest count allowed for a level of a factor covariate.
+  Default `20`. `0` turns the check off.
 
 - on_rescale:
 
-  One of `"message"` (default), `"warning"`, or `"stop"`. Controls how
-  the function reports the situation in which one or more items have no
-  responses in their lowest category within a terminal node of the tree
-  (psychotree silently rescales those items per node, which leaves the
-  per-node item parameters on a different metric). *The MH and
-  partial-gamma effect sizes reported here are computed on the raw
-  responses and are not affected.* The diagnostic concerns only the
-  per-node item parameters that are visible via `plot(tree)`.
+  One of `"message"` (default), `"warning"` or `"stop"`. How to report
+  items with no responses in their lowest category within a terminal
+  node. psychotree rescales such items per node without saying so, which
+  puts that node's item parameters on a different metric. The MH and
+  partial gamma effect sizes are computed on the raw responses and are
+  not affected. Only the item parameters shown by `plot(tree)` are.
 
 - output:
 
-  One of `"kable"` (default), `"dataframe"`, `"tree"`, `"plot"`, or
-  `"list"`. `"kable"` renders the per-split per-item effect-size table
-  as a [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html);
-  `"dataframe"` returns the underlying tidy data.frame; `"tree"` returns
-  the augmented partykit tree object; `"plot"` returns the partykit tree
-  plot with item names on the terminal-node x-axis
-  (`tp_args = list(names = TRUE)`); `"list"` returns both views from a
-  single fit, as `list(table = <data.frame>, tree = <tree object>)`. For
-  full control over the plot, use `output = "tree"` and call
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the result
-  with your own `tp_args`. When `stability = TRUE`, the stability
-  summary is attached as `attr(result, "stability")` (a small
-  data.frame) and `attr(result, "stability_kable")` (pre-rendered
-  kable).
+  One of `"kable"` (default), `"dataframe"`, `"tree"`, `"plot"` or
+  `"list"`. See Value. For full control of the plot, use
+  `output = "tree"` and call
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on it with
+  your own `tp_args`.
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`psychotree::raschtree()`](https://rdrr.io/pkg/psychotree/man/raschtree.html)
   or
   [`psychotree::pctree()`](https://rdrr.io/pkg/psychotree/man/pctree.html),
-  e.g. `minsize`, `alpha` for the parameter-instability test. Note: this
-  `alpha` (the tree-fitting argument) is independent of the `alpha` for
-  ETS classification above; pass it via `...`.
+  for example `minsize`, or `alpha` for the test of parameter
+  instability. That `alpha` is separate from the `alpha` of the
+  classification above, and has to be passed through `...`.
 
 ## Value
 
-Depending on `output`:
+By `output`:
 
 - `"kable"`:
 
-  A `knitr_kable` object with one row per (split node x item), grouped
-  by node via `pack_rows`-style section headers. The caption summarises
-  model, effect-size measure, purification, and (if requested)
-  stability.
+  A `knitr_kable` table with one row per split and item, grouped by
+  split. The caption gives the model, the effect size, the purification
+  and, if requested, the stability.
 
 - `"dataframe"`:
 
-  A data.frame with one row per (split node x item): columns `NodeID`,
-  `Split` (human-readable description of the split), `Variable`,
-  `Direction`, `Item`, `EffectSize`, `SE`, `Class` (A/B/C), `Flagged`
-  (TRUE for B or C), `n_left`, `n_right`.
+  A data.frame with one row per split and item and the columns `NodeID`,
+  `Split` (a readable description of the split), `Variable`,
+  `Direction`, `Item`, `EffectSize`, `SE`, `Class` (A, B or C),
+  `Flagged` (`TRUE` for B or C), `n_left` and `n_right`. `NodeID` is the
+  inner node where the split happens, numbered as in the plot. The
+  effect sizes compare that node's two branches. The terminal nodes in
+  the plot are the subgroups that result.
 
 - `"tree"`:
 
-  The fitted partykit tree object with class `c("RMdifTree", ...)`, with
-  effect-size results stored at `tree$info$effectsize`.
+  The fitted partykit tree, with class `c("RMdifTree", ...)` and the
+  effect sizes in `tree$info$effectsize`.
 
 - `"plot"`:
 
-  A plotted partykit tree.
+  The partykit tree plotted, with item names on the x-axis of the
+  terminal nodes.
 
 - `"list"`:
 
-  A list with both views from a single fit: `table` (the `"dataframe"`
-  result, with its attributes) and `tree` (the `"tree"` result).
+  Both views from one fit and the analysis details: `table` (the
+  `"dataframe"` result), `tree` (the `"tree"` result), `model` (`"RM"`
+  or `"PCM"`), `effect_size` (`"MH"` or `"pgamma"`), `stability` (the
+  stability summary as a data.frame, `NULL` unless `stability = TRUE`)
+  and `rescaled_terminal_items` (a data.frame of `NodeID` and `Item` for
+  items that psychotree rescaled within a terminal node, see
+  `on_rescale`, `NULL` if none) and `membership` (a data.frame with one
+  row per row of `data`: `Row`, `Node`, the terminal node the respondent
+  ends in, and `Rule`, the splits that lead to it, e.g.
+  `"age > 49 & age <= 62"` or, after splits on two covariates,
+  `"age <= 30 & site = A"`; both `NA` for rows dropped for a missing
+  covariate or item response). `membership$Node` or `membership$Rule`
+  can be passed as `dif_var` to
+  [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/reference/RMdifAnchor.md)
+  or
+  [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/reference/RMdifImpact.md)
+  to follow up a split, after setting the nodes not compared to `NA`
+  when the tree has more than two terminal nodes.
 
-Stability results (when `stability = TRUE`) are attached to the return
-value as `attr(result, "stability")` (data.frame) and
-`attr(result, "stability_kable")` (pre-rendered kable).
+The `"dataframe"`, `"kable"` and `"tree"` results also carry these
+details as attributes (`model`, `effect_size`, `stability`,
+`stability_kable`, `rescaled_terminal_items`), kept for compatibility.
+Use `output = "list"` to get them without
+[`attr()`](https://rdrr.io/r/base/attr.html).
 
 ## Details
 
-Continuous covariates (e.g., age in years) and interactions among
-multiple covariates are handled natively by the model-based
-recursive-partitioning machinery of `partykit` / `psychotree`.
+Continuous covariates (for example age in years) and interactions
+between covariates are handled by the recursive partitioning in partykit
+and psychotree.
 
-**ETS Delta-scale Mantel-Haenszel.** The MH common odds ratio
-\\\hat{\alpha}\_{MH}\\ is mapped to the ETS Delta scale via
-\\\Delta\_{MH} = -2.35 \log \hat{\alpha}\_{MH}\\. The classification
-rules (Holland & Thayer, 1988; Zwick, 2012) are:
+**Mantel-Haenszel on the ETS Delta scale.** The MH common odds ratio
+\\\hat{\alpha}\_{MH}\\ is put on the ETS Delta scale as \\\Delta\_{MH} =
+-2.35 \log \hat{\alpha}\_{MH}\\. The classes (Holland & Thayer, 1986,
+Zwick, 2012) are:
 
-- Class **A**: \\\|\Delta\_{MH}\| \< 1\\ or test of \\\Delta\_{MH} = 0\\
-  not rejected at `alpha`.
+- **A**: \\\|\Delta\_{MH}\| \< 1\\, or the test of \\\Delta\_{MH} = 0\\
+  is not rejected at `alpha`.
 
-- Class **C**: \\\|\Delta\_{MH}\| \ge 1.5\\ and test of
-  \\\|\Delta\_{MH}\| \le 1\\ rejected at `alpha`.
+- **C**: \\\|\Delta\_{MH}\| \ge 1.5\\, and the test of
+  \\\|\Delta\_{MH}\| \le 1\\ is rejected at `alpha`.
 
-- Class **B**: otherwise.
+- **B**: otherwise.
 
-easyRasch2 uses the sign convention of `effecttree`: positive \\\Delta\\
-indicates that the item is more difficult for the second (reference)
-group.
+The sign follows `effecttree`: a positive \\\Delta\\ means the item is
+more difficult for the second (reference) group.
 
 **Partial gamma.**
 [`iarm::partgam_DIF()`](https://rdrr.io/pkg/iarm/man/partgam_DIF.html)
-provides the gamma estimate and SE per item. ETS-style classification
-follows Bjorner et al. (1998): A if \\\|\gamma\| \< 0.21\\ or the test
-of \\\gamma = 0\\ is not rejected at `alpha`; C if \\\|\gamma\| \>
-0.31\\ and the test of \\\|\gamma\| \le 0.21\\ is rejected at `alpha`; B
-otherwise.
+gives the estimate and SE per item. The classes follow Bjorner et al.
+(1998): A if \\\|\gamma\| \< 0.21\\ or the test of \\\gamma = 0\\ is not
+rejected at `alpha`, C if \\\|\gamma\| \> 0.31\\ and the test of
+\\\|\gamma\| \le 0.21\\ is rejected at `alpha`, and B otherwise.
 
-**Rule-of-thumb caveat.** The A/B/C boundaries (Delta 1.0 / 1.5; gamma
-0.21 / 0.31) are conventions carried over from large-scale educational
-testing, not values calibrated to the sample and items at hand – in
-contrast to the simulation-based cutoffs used elsewhere in this package
-– so the classification is best read as a rough magnitude guide rather
-than a calibrated test. For a sample-calibrated partial-gamma DIF test,
-see
+**These boundaries are conventions.** The A, B and C boundaries (Delta
+1.0 and 1.5, gamma 0.21 and 0.31) come from large-scale educational
+testing and are not calibrated to the sample and items at hand, unlike
+the simulation-based cutoffs elsewhere in this package. Read the classes
+as a rough guide to size, not as a calibrated test. For a calibrated
+partial gamma DIF test, use
 [`RMdifGamma()`](https://pgmj.github.io/easyRasch2/reference/RMdifGamma.md)
-with an
-[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/reference/RMdifGammaCutoff.md)
-object (optionally with `p_value = TRUE`).
+with the result of
+[`RMdifGammaCutoff()`](https://pgmj.github.io/easyRasch2/reference/RMdifGammaCutoff.md).
 
-**Continuous and interaction effects.** The recursive partitioning step
-automatically handles continuous covariates (the parameter-instability
-test searches for the optimal cutpoint) and multivariate interactions
-(later splits are conditional on earlier ones). To assess sensitivity of
-variable selection and cutpoints to the particular sample, set
-`stability = TRUE`.
+**What the MH value measures.** When the data fit the Rasch model, no
+other item has DIF and the matching score includes the studied item (as
+here), the MH odds ratio estimates the difference in the item's location
+between the groups (Holland & Thayer, 1986). When these conditions fail,
+the MH value and related observed-score indices mix the DIF with the
+item's discrimination, its location relative to the groups and the
+difference between the groups' latent means, and the same shift in
+location can give values that differ by up to an order of magnitude
+between items (Camilli, 2026). Detection also weakens for items far from
+the persons. In Camilli's simulations of dichotomous items, the indices
+lost sensitivity quickly for items more than about 1.5 SD from the
+midpoint of the two groups' latent means. Class A includes items whose
+test is not rejected, so an off-target item in class A is weak evidence
+that the item has no DIF.
 
-**Stability assessment.** When `stability = TRUE`, the same tree-fitting
-call is replayed on `stability_B` resamples of the data. The returned
-`stabletree` object reports, per covariate, the proportion of resamples
-in which it was selected at any split, and (for continuous covariates)
-the empirical distribution of cutpoints. Stability is independent of
-effect-size classification – a stable split with a negligible effect is
-still negligible, and a large effect on an unstable split should be
-interpreted with care. Cost is roughly `stability_B` times the original
-fitting time.
+**Continuous covariates and interactions.** The recursive partitioning
+handles continuous covariates (the test of parameter instability
+searches for the best cutpoint) and interactions (later splits are
+conditional on earlier ones). To see how much the selected covariates
+and cutpoints depend on the sample, set `stability = TRUE`.
 
-**Acknowledgement.** The effect-size machinery – MH and partial gamma
-per node, iterative purification, ETS A/B/C classification – follows the
-implementations by Henninger & Radek in the GitHub packages
-*raschtreeMH* and *effecttree*. The relevant code has been adapted here
-under the MIT licence (see file header).
+**Stability.** With `stability = TRUE`, the same tree is fitted to
+`stability_B` resamples of the data. For each covariate, the result
+gives the share of resamples in which it was selected for a split, and
+for continuous covariates the mean and SD of the resample cutpoints, one
+row per cutpoint of the original tree (each resample cutpoint is
+assigned to the nearest original cutpoint). Stability is separate from
+the effect sizes. A stable split with a negligible effect is still
+negligible, and a large effect on an unstable split needs care. It takes
+about `stability_B` times as long as one fit.
+
+**Real and artificial DIF.** The splits come from a joint test of all
+item parameters. The effect sizes per node, however, condition on the
+total score, so real DIF in one item can induce artificial DIF of the
+opposite sign in the others (Hagquist & Andrich, 2017). An item can then
+be classified B or C only because another item has DIF.
+`purification = "iterative"` limits this by leaving items classified as
+DIF out of the matching score (Bjorner et al., 1998).
+
+**Performance.** In a simulation study of the Rasch tree, Asamoah et al.
+(2025) found the best detection of DIF when it was balanced and large,
+and lower accuracy when it was unbalanced and more items had DIF. Adding
+an effect size reduced the detection of negligible DIF. Detection was
+lowest in small samples.
+
+**Acknowledgement.** The effect-size computations (MH and partial gamma
+per node, iterative purification, the A, B and C classes) follow the
+implementations by Henninger and Radek in the GitHub packages
+raschtreeMH and effecttree, adapted here under the MIT licence (see the
+header of the source file).
 
 ## References
+
+Asamoah, N. A. B., Turner, R. C., Lo, W.-J., Crawford, B. L., &
+Jozkowski, K. N. (2025). Impacts of DIF Item Balance and Effect Size
+Incorporation With the Rasch Tree. *Educational and Psychological
+Measurement*.
+[doi:10.1177/00131644251370605](https://doi.org/10.1177/00131644251370605)
 
 Bjorner, J. B., Kreiner, S., Ware, J. E., Damsgaard, M. T., & Bech, P.
 (1998). Differential item functioning in the Danish translation of the
 SF-36. *Journal of Clinical Epidemiology, 51*(11), 1189-1202.
 [doi:10.1016/S0895-4356(98)00111-5](https://doi.org/10.1016/S0895-4356%2898%2900111-5)
+
+Camilli, G. (2026). Composite indices of differential item functioning.
+*Journal of Educational Measurement, 63*(4), e70074.
+[doi:10.1111/jedm.70074](https://doi.org/10.1111/jedm.70074)
+
+Hagquist, C., & Andrich, D. (2017). Recent advances in analysis of
+differential item functioning in health research using the Rasch model.
+*Health and Quality of Life Outcomes, 15*, 181.
+[doi:10.1186/s12955-017-0755-0](https://doi.org/10.1186/s12955-017-0755-0)
 
 Henninger, M., Debelak, R., & Strobl, C. (2023). A new stopping
 criterion for Rasch trees based on the Mantel-Haenszel effect size
@@ -266,7 +328,7 @@ measure for DIF. *Educational and Psychological Measurement, 83*,
 181-212.
 [doi:10.1177/00131644221077135](https://doi.org/10.1177/00131644221077135)
 
-Henninger, M., Radek, J., Debelak, R., & Strobl, C. (2025). Partial
+Henninger, M., Radek, J., Sengewald, M.-A., & Strobl, C. (2025). Partial
 credit trees meet the partial gamma coefficient for quantifying DIF and
 DSF in polytomous items. *Behaviormetrika, 52*, 221-257.
 [doi:10.1007/s41237-024-00252-3](https://doi.org/10.1007/s41237-024-00252-3)
@@ -275,16 +337,20 @@ Holland, P. W., & Thayer, D. T. (1986). Differential item performance
 and the Mantel-Haenszel procedure. *ETS Research Report Series*(2).
 [doi:10.1002/j.2330-8516.1986.tb00186.x](https://doi.org/10.1002/j.2330-8516.1986.tb00186.x)
 
+Komboz, B., Strobl, C., & Zeileis, A. (2018). Tree-based global model
+tests for polytomous Rasch models. *Educational and Psychological
+Measurement, 78*(1), 128-166.
+[doi:10.1177/0013164416664394](https://doi.org/10.1177/0013164416664394)
+
 Philipp, M., Rusch, T., Hornik, K., & Strobl, C. (2018). Measuring the
 stability of results from supervised statistical learning. *Journal of
 Computational and Graphical Statistics, 27*, 685-700.
 [doi:10.1080/10618600.2018.1473779](https://doi.org/10.1080/10618600.2018.1473779)
 
-Asamoah, N. A. B., Turner, R. C., Lo, W.-J., Crawford, B. L., &
-Jozkowski, K. N. (2025). Impacts of DIF Item Balance and Effect Size
-Incorporation With the Rasch Tree. *Educational and Psychological
-Measurement*.
-[doi:10.1177/00131644251370605](https://doi.org/10.1177/00131644251370605)
+Strobl, C., Kopf, J., & Zeileis, A. (2015). Rasch trees: A new method
+for detecting differential item functioning in the Rasch model.
+*Psychometrika, 80*(2), 289-316.
+[doi:10.1007/s11336-013-9388-3](https://doi.org/10.1007/s11336-013-9388-3)
 
 Zwick, R. (2012). A review of ETS differential item functioning
 assessment procedures: Flagging rules, minimum sample size requirements,
@@ -293,53 +359,168 @@ and criterion refinement. *ETS Research Report Series*(1).
 
 ## See also
 
-[`RMdifLR`](https://pgmj.github.io/easyRasch2/reference/RMdifLR.md),
-[`RMdifGamma`](https://pgmj.github.io/easyRasch2/reference/RMdifGamma.md)
+[`RMdifLR()`](https://pgmj.github.io/easyRasch2/reference/RMdifLR.md)
+for a global test,
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/reference/RMdifAnchor.md)
+for anchored tests of items,
+[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/reference/RMdifGamma.md),
+[`RMdifImpact()`](https://pgmj.github.io/easyRasch2/reference/RMdifImpact.md).
 
 ## Examples
 
 ``` r
 # \donttest{
-if (requireNamespace("psychotree", quietly = TRUE) &&
-    requireNamespace("partykit", quietly = TRUE) &&
-    requireNamespace("difR", quietly = TRUE) &&
-    requireNamespace("iarm", quietly = TRUE)) {
-  data("DIFSimPC", package = "psychotree")
+data("DIFSimPC", package = "psychotree")
 
-  items <- as.data.frame(as.matrix(DIFSimPC$resp))
-  covs  <- DIFSimPC[, c("age", "gender", "motivation")]
+items <- as.data.frame(as.matrix(DIFSimPC$resp))
+covs  <- DIFSimPC[, c("age", "gender", "motivation")]
 
-  # Default: kable of per-split effect sizes
-  RMdifTree(items, covariates = covs)
+# Default: kable of per-split effect sizes
+RMdifTree(items, covariates = covs)
+#> 
+#> 
+#> **Node 1 -- gender: male vs female  (n left = 239, n right = 261)**
+#> 
+#> | Item | EffectSize | SE | Class | Flagged |
+#> |:-----|-----------:|---:|:------|:--------|
+#> |**I1** |**-0.249** |**0.091** |**B** |**yes** |
+#> |**I2** |**0.833**  |**0.039** |**C** |**yes** |
+#> |**I3** |**0.793**  |**0.046** |**C** |**yes** |
+#> |I4     |0.032      |0.093     |A     |no      |
+#> |**I5** |**-0.215** |**0.093** |**B** |**yes** |
+#> |**I6** |**-0.554** |**0.076** |**C** |**yes** |
+#> |**I7** |**-0.394** |**0.088** |**B** |**yes** |
+#> |**I8** |**-0.333** |**0.089** |**B** |**yes** |
+#> 
+#> **Node 3 -- age <= 40  (n left = 95, n right = 166)**
+#> 
+#> | Item | EffectSize | SE | Class | Flagged |
+#> |:-----|-----------:|---:|:------|:--------|
+#> |I1     |-0.113     |0.136     |A     |no      |
+#> |I2     |0.117      |0.128     |A     |no      |
+#> |I3     |-0.103     |0.130     |A     |no      |
+#> |**I4** |**-0.544** |**0.101** |**C** |**yes** |
+#> |I5     |-0.288     |0.126     |A     |no      |
+#> |I6     |0.194      |0.128     |A     |no      |
+#> |I7     |-0.103     |0.135     |A     |no      |
+#> |I8     |0.081      |0.139     |A     |no      |
+#> 
+#> 
+#> : Partial Credit Tree (8 items). n = 500 respondents. Effect size: partial gamma (B/C thresholds = 0.21 / 0.31). alpha = 0.05. Iterative purification applied (Bjorner et al. 1998). p-values adjusted by Benjamini-Hochberg (false discovery rate). Flagged (Class B or C): 8 / 16 (item x split combinations). **Bold** rows are flagged.
 
-  # Tidy data.frame -- one row per (split node x item)
-  df <- RMdifTree(items, covariates = covs, output = "dataframe")
-  df[df$Flagged, ]
+# data.frame with one row per split and item
+df <- RMdifTree(items, covariates = covs, output = "dataframe")
+df[df$Flagged, ]
+#>    NodeID                  Split Variable Direction Item EffectSize         SE
+#> 1       1 gender: male vs female   gender    = male   I1 -0.2494321 0.09084790
+#> 2       1 gender: male vs female   gender    = male   I2  0.8329027 0.03945099
+#> 3       1 gender: male vs female   gender    = male   I3  0.7930736 0.04586312
+#> 5       1 gender: male vs female   gender    = male   I5 -0.2152381 0.09252337
+#> 6       1 gender: male vs female   gender    = male   I6 -0.5542857 0.07560387
+#> 7       1 gender: male vs female   gender    = male   I7 -0.3936862 0.08763582
+#> 8       1 gender: male vs female   gender    = male   I8 -0.3330202 0.08899585
+#> 12      3              age <= 40      age     <= 40   I4 -0.5440415 0.10132493
+#>    Class Flagged Rescaled n_left n_right
+#> 1      B    TRUE    FALSE    239     261
+#> 2      C    TRUE    FALSE    239     261
+#> 3      C    TRUE    FALSE    239     261
+#> 5      B    TRUE    FALSE    239     261
+#> 6      C    TRUE    FALSE    239     261
+#> 7      B    TRUE    FALSE    239     261
+#> 8      B    TRUE    FALSE    239     261
+#> 12     C    TRUE    FALSE     95     166
 
-  # Tree object (for plotting via partykit::plot)
-  tree <- RMdifTree(items, covariates = covs, output = "tree")
-  plot(tree)
+# Tree object (for plotting via partykit::plot)
+tree <- RMdifTree(items, covariates = covs, output = "tree")
+plot(tree)
 
-  # Stability assessment refits the tree on B resamples.
-  # (use more resamples, e.g. 100+, in real analyses)
-  if (requireNamespace("stablelearner", quietly = TRUE)) {
-    kbl <- RMdifTree(items, covariates = covs,
-                     purification = "iterative", p_adj = "fdr",
-                     stability = TRUE, stability_B = 25)
-    kbl                          # main effect-size kable
-    attr(kbl, "stability_kable") # pre-rendered stability kable
-    attr(kbl, "stability")       # raw stability data.frame
-  }
-}
 
-#> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : 
-#>   Matrix is not positive semidefinite
-#> Error in root.matrix(switch(vcov, opg = chol2inv(chol(meat)), info = bread,  : 
-#>   Matrix is not positive semidefinite
-#> Stability assessment notes (suppressed during fitting): 169 'minimum score not zero' rescaling warning(s); 21 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
-#>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_mean Cutpoint_sd
-#> 1        age numeric          TRUE                100      44.71053    10.39727
-#> 2     gender  factor          TRUE                100            NA          NA
-#> 3 motivation ordered         FALSE                  4            NA          NA
+# Follow up a split with anchored tests. With output = "list",
+# `membership` gives each respondent's terminal node and its rule.
+res <- RMdifTree(items, covariates = covs, output = "list")
+memb <- res$membership
+table(memb$Rule)  # respondents per terminal node
+#> 
+#> gender = female & age <= 40  gender = female & age > 40 
+#>                          95                         166 
+#>               gender = male 
+#>                         239 
+
+# Keep the two nodes to compare and set everyone else to NA
+women <- ifelse(memb$Rule %in% c("gender = female & age <= 40",
+                                  "gender = female & age > 40"),
+                memb$Rule, NA)
+RMdifAnchor(items, dif_var = women)
+#> 239 row(s) with NA in `dif_var` dropped.
+#> Inclusion in the forward anchor is between .4 and .6 for I1, I6. These items are in the anchor under about half of the tie-break orderings, so the anchor and some flags can depend on how ties are broken. Compare with anchor = "gini", or rerun with another `seed`.
+#> 
+#> 
+#> Table: DIF in item locations, partial credit model, 'gender = female & age > 40' minus 'gender = female & age <= 40'. n = 261 of 500 respondents (gender = female & age <= 40: 95, gender = female & age > 40: 166), 8 items. Anchor: iterative forward method (MTT), items in at least half of 100 tie-break orderings: I2, I3, I6, I7, I8. Wald tests, single-step correction (max-|z|, family-wise error rate). Intervals are not corrected for multiple testing. **Bold** = padj < 0.05.
+#> 
+#> |Item |       DIF|        SE|     lower|     upper|        z|            p|       padj|Flagged |Anchor | Inclusion|
+#> |:----|---------:|---------:|---------:|---------:|--------:|------------:|----------:|:-------|:------|---------:|
+#> |I1   |     0.201|     0.215|    -0.222|     0.623|     0.93|       0.3516|     0.9572|no      |       |      0.44|
+#> |I2   |    -0.029|     0.178|    -0.377|     0.319|    -0.16|       0.8699|     1.0000|no      |yes    |      0.74|
+#> |I3   |     0.198|     0.179|    -0.152|     0.549|     1.11|       0.2675|     0.9002|no      |yes    |      0.71|
+#> |I4   | **1.710**| **0.315**| **1.093**| **2.328**| **5.43**| **< 0.0001**| **0.0001**|**yes** |       |  **0.00**|
+#> |I5   | **2.242**| **0.547**| **1.169**| **3.314**| **4.10**| **< 0.0001**| **0.0002**|**yes** |       |  **0.00**|
+#> |I6   |    -0.206|     0.180|    -0.558|     0.146|    -1.15|       0.2508|     0.8819|no      |yes    |      0.56|
+#> |I7   |     0.121|     0.182|    -0.235|     0.477|     0.66|       0.5067|     0.9933|no      |yes    |      0.79|
+#> |I8   |    -0.084|     0.174|    -0.425|     0.258|    -0.48|       0.6315|     0.9990|no      |yes    |      0.76|
+# }
+# \donttest{
+# Stability assessment refits the tree on B resamples
+# (use 100 or more in real analyses)
+res <- RMdifTree(items, covariates = covs,
+                 stability = TRUE, stability_B = 25,
+                 output = "list")
+#> Warning: There were unidentified items (only one category used, 3).
+#> Warning: There were unidentified items (only one category used, 3).
+#> Warning: There were unidentified items (only one category used, 3).
+#> Stability assessment notes (suppressed during fitting): 173 'minimum score not zero' rescaling warning(s); 14 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+res$table     # effect sizes per split and item
+#>    NodeID                  Split Variable Direction Item  EffectSize         SE
+#> 1       1 gender: male vs female   gender    = male   I1 -0.24943208 0.09084790
+#> 2       1 gender: male vs female   gender    = male   I2  0.83290267 0.03945099
+#> 3       1 gender: male vs female   gender    = male   I3  0.79307359 0.04586312
+#> 4       1 gender: male vs female   gender    = male   I4  0.03249097 0.09267657
+#> 5       1 gender: male vs female   gender    = male   I5 -0.21523810 0.09252337
+#> 6       1 gender: male vs female   gender    = male   I6 -0.55428571 0.07560387
+#> 7       1 gender: male vs female   gender    = male   I7 -0.39368617 0.08763582
+#> 8       1 gender: male vs female   gender    = male   I8 -0.33302020 0.08899585
+#> 9       3              age <= 40      age     <= 40   I1 -0.11301860 0.13609934
+#> 10      3              age <= 40      age     <= 40   I2  0.11677852 0.12752227
+#> 11      3              age <= 40      age     <= 40   I3 -0.10326087 0.13029987
+#> 12      3              age <= 40      age     <= 40   I4 -0.54404145 0.10132493
+#> 13      3              age <= 40      age     <= 40   I5 -0.28849028 0.12627251
+#> 14      3              age <= 40      age     <= 40   I6  0.19373219 0.12792562
+#> 15      3              age <= 40      age     <= 40   I7 -0.10334789 0.13471952
+#> 16      3              age <= 40      age     <= 40   I8  0.08099688 0.13850991
+#>    Class Flagged Rescaled n_left n_right
+#> 1      B    TRUE    FALSE    239     261
+#> 2      C    TRUE    FALSE    239     261
+#> 3      C    TRUE    FALSE    239     261
+#> 4      A   FALSE    FALSE    239     261
+#> 5      B    TRUE    FALSE    239     261
+#> 6      C    TRUE    FALSE    239     261
+#> 7      B    TRUE    FALSE    239     261
+#> 8      B    TRUE    FALSE    239     261
+#> 9      A   FALSE    FALSE     95     166
+#> 10     A   FALSE    FALSE     95     166
+#> 11     A   FALSE    FALSE     95     166
+#> 12     C    TRUE    FALSE     95     166
+#> 13     A   FALSE    FALSE     95     166
+#> 14     A   FALSE    FALSE     95     166
+#> 15     A   FALSE    FALSE     95     166
+#> 16     A   FALSE    FALSE     95     166
+res$stability # selection frequency per covariate
+#>     Variable    Type Selected_orig Selection_freq_pct Cutpoint_orig
+#> 1        age numeric          TRUE                100            40
+#> 2     gender  factor          TRUE                100            NA
+#> 3 motivation ordered         FALSE                  4            NA
+#>   Cutpoint_mean Cutpoint_sd
+#> 1      43.58974    9.416441
+#> 2            NA          NA
+#> 3            NA          NA
 # }
 ```

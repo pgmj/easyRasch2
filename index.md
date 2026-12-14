@@ -14,8 +14,13 @@ model and the observed sample (Johansson, 2025, 2026).
 
 The [Get
 Started](https://pgmj.github.io/easyRasch2/articles/easyRasch2.html)
-link contains a short introduction. For broader Rasch-analysis
-tutorials, see the
+vignette walks through a complete analysis of the bundled PHQ-9 data,
+organised by the four psychometric criteria (unidimensionality, local
+independence, ordered thresholds, invariance) followed by targeting,
+reliability, person fit and parameters. The
+[DIF](https://pgmj.github.io/easyRasch2/articles/dif.html) article goes
+through the functions for differential item functioning in more detail.
+For broader Rasch-analysis tutorials, see the
 [vignette](https://pgmj.github.io/raschrvignette/RaschRvign.html) for
 the archived sibling package
 [`easyRasch`](https://pgmj.github.io/easyRasch/).
@@ -66,9 +71,7 @@ remotes::install_github("pgmj/easyRasch2")
 
 - **Estimation**: a single engine across the package — Conditional
   Maximum Likelihood (CML) item parameters via `psychotools` and Warm’s
-  Weighted Likelihood Estimation (WLE) for person parameters. `eRm` is
-  used for Andersen’s LR test
-  ([`RMdifLR()`](https://pgmj.github.io/easyRasch2/reference/RMdifLR.md));
+  Weighted Likelihood Estimation (WLE) for person parameters.
   `mirt` (MML) is available as an optional engine (`estimator = "MML"`
   in
   [`RMlocdepQ3()`](https://pgmj.github.io/easyRasch2/reference/RMlocdepQ3.md)
@@ -104,6 +107,10 @@ remotes::install_github("pgmj/easyRasch2")
 - [`RMitemInfitMI()`](https://pgmj.github.io/easyRasch2/reference/RMitemInfitMI.md) +
   [`RMitemInfitCutoffMI()`](https://pgmj.github.io/easyRasch2/reference/RMitemInfitCutoffMI.md)
   — multiple-imputation variants
+- [`RMitemSX2()`](https://pgmj.github.io/easyRasch2/reference/RMitemSX2.md)
+  — S-X2 item fit from CML estimates, with bootstrap *p*-values given
+  the total scores and a family-wise correction. A second opinion to
+  infit at larger samples
 - [`RMitemRestscore()`](https://pgmj.github.io/easyRasch2/reference/RMitemrestscore.md)
   — item-restscore with Goodman-Kruskal’s \gamma (gamma)
 - [`RMitemRestscoreCutoff()`](https://pgmj.github.io/easyRasch2/reference/RMitemRestscoreCutoff.md) +
@@ -111,8 +118,8 @@ remotes::install_github("pgmj/easyRasch2")
   — parametric bootstrap null for item-restscore, flagged on corrected
   bootstrap *p*-values
 - [`RMitemRestscoreBoot()`](https://pgmj.github.io/easyRasch2/reference/RMitemRestscoreBoot.md)
-  — non-parametric bootstrap of item-restscore fit (descriptive; see its
-  help page)
+  — how often the asymptotic item-restscore test flags each item across
+  bootstrap samples (a stability check, not a calibrated test)
 - [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/reference/RMitemICCPlot.md) -
   conditional item characteristic curves
 
@@ -129,6 +136,9 @@ remotes::install_github("pgmj/easyRasch2")
   [`RMlocdepGammaCutoff()`](https://pgmj.github.io/easyRasch2/reference/RMlocdepGammaCutoff.md) +
   [`RMlocdepGammaPlot()`](https://pgmj.github.io/easyRasch2/reference/RMlocdepGammaPlot.md)
   — partial-γ local dependence; per-pair bootstrap *p*-values
+- [`RMlocdepGammaSlope()`](https://pgmj.github.io/easyRasch2/reference/RMlocdepGammaSlope.md)
+  (experimental) — for a flagged pair, whether the dependence varies
+  across the score range
 
 ### Dimensionality / unidimensionality
 
@@ -150,8 +160,16 @@ remotes::install_github("pgmj/easyRasch2")
 ### Differential item functioning
 
 - [`RMdifLR()`](https://pgmj.github.io/easyRasch2/reference/RMdifLR.md)
-  — Andersen’s likelihood-ratio test
-  ([`eRm::LRtest`](https://rdrr.io/pkg/eRm/man/LRtest.html))
+  — Andersen’s likelihood-ratio test of whether any item parameters
+  differ between groups
+- [`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/reference/RMdifAnchor.md)
+  — anchored Wald tests of DIF between two groups for item locations,
+  thresholds and threshold spacing, with a multiplicity correction and a
+  consensus forward or Gini anchor
+- [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/reference/RMdifImpact.md)
+  — the practical size of DIF in given items: bias in the group
+  difference and in person scores, rates at a cut-off, and a projection
+  to a target population
 - [`RMdifTree()`](https://pgmj.github.io/easyRasch2/reference/RMdifTree.md)
   — Rasch / partial-credit trees (`psychotree`) with Mantel-Haenszel or
   partial-γ effect sizes per split, optional iterative purification, and
@@ -168,6 +186,11 @@ remotes::install_github("pgmj/easyRasch2")
 
 - [`RMitemCatProb()`](https://pgmj.github.io/easyRasch2/reference/RMitemCatProb.md)
   for classic item probability function trace plots.
+- [`RMitemCatFit()`](https://pgmj.github.io/easyRasch2/reference/RMitemCatFit.md) +
+  [`RMitemCatFitPlot()`](https://pgmj.github.io/easyRasch2/reference/RMitemCatFitPlot.md)
+  — a test of whether the response categories work as the model predicts
+  given the total score, also when the thresholds are ordered, and four
+  plots that show where an item departs from the model.
 - [`RMitemHierarchy()`](https://pgmj.github.io/easyRasch2/reference/RMitemHierarchy.md)
   renders a plot sorting items based on difficulty, showing item
   threshold locations and confidence intervals.
@@ -222,42 +245,27 @@ remotes::install_github("pgmj/easyRasch2")
   &
   [`RMplotStackedbar()`](https://pgmj.github.io/easyRasch2/reference/RMplotStackedbar.md)
 
-## Example
+## Getting started
+
+Most diagnostics come in pairs: a `*Cutoff()` function simulates the
+reference distribution from the fitted model and your sample, and the
+test function flags items against it.
 
 ``` r
 
 library(easyRasch2)
-data("pcmdat2", package = "eRm")
-options(mc.cores = 4)
-set.seed(42)
+data(phq9)
+items <- phq9[, 1:9]        # nine items scored 0-3
+options(mc.cores = 4)       # parallel simulations
 
-# Conditional item infit with simulation-based cutoffs
-simfit <- RMitemInfitCutoff(pcmdat2, iterations = 400)
-# Passing the full cutoff object flags on the Westfall-Young corrected
-# p-value. The 95% interval is reported alongside as a description.
-RMitemInfit(pcmdat2, cutoff = simfit)
-
-# Test of unidimensionality via posterior-predictive ordinal CFA
-cfa_sim <- RMdimCFACutoff(pcmdat2, iterations = 250)   # simulated reference
-tabs <- RMdimCFA(pcmdat2, cutoff = cfa_sim)            # observed vs expected
-tabs$fit                                                # fit-index table
-tabs$loadings                                           # per-item loading table
-plots <- RMdimCFAPlot(cfa_sim, data = pcmdat2)          # list of 2 ggplots
-plots$loadings                                          # observed vs expected loadings
-plots$fit                                               # fit-index distributions
-
-# DIF analysis via Andersen's LR test
-grp <- factor(sample(c("A", "B"), nrow(pcmdat2), replace = TRUE))
-RMdifLR(pcmdat2, dif_var = grp)
-
-# Rasch-tree DIF with effect-size classification on continuous +
-# categorical covariates simultaneously
-covs <- data.frame(
-  group = grp,
-  band  = sample(c("low", "high"), nrow(pcmdat2), replace = TRUE)
-)
-RMdifTree(pcmdat2, covariates = covs)
+infit_cut <- RMitemInfitCutoff(items, seed = 1)
+RMitemInfit(items, cutoff = infit_cut)   # flags on corrected p-values
 ```
+
+The [Get
+Started](https://pgmj.github.io/easyRasch2/articles/easyRasch2.html)
+vignette continues this analysis through every step of the workflow, and
+each function’s help page has a worked example.
 
 ## References
 

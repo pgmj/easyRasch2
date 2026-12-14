@@ -1,12 +1,10 @@
-# Tile Plot of Item Response Distributions
+# Tile plot of item response distributions
 
-Creates a tile (heat map) plot showing the distribution of responses
-across all items and response categories. Each cell displays the count
-(or percentage) of responses, with optional conditional highlighting for
-cells with low counts. Optional faceting by a grouping variable is
-provided for inspecting subgroup response distributions before DIF
-analyses – particularly useful for spotting empty categories or
-under-represented subgroups before fitting Rasch models per group.
+Draws a tile plot (heat map) of the responses over items and response
+categories, with the count (or percentage) in each cell and low counts
+highlighted. With `group`, it draws one panel per group, which shows
+empty or sparse categories within groups before a DIF analysis, where
+they can stop the model from being fitted in a group.
 
 ## Usage
 
@@ -36,8 +34,7 @@ RMplotTile(
   Each column is one item, each row is one person. All columns must be
   numeric (integer-valued). Response categories may be coded starting
   from 0 or 1. Do not include person IDs, grouping variables, or other
-  non-item columns – supply the grouping variable separately via
-  `group`.
+  non-item columns. Pass the grouping variable in `group`.
 
 - group:
 
@@ -56,8 +53,9 @@ RMplotTile(
 - highlight:
 
   Logical. If `TRUE` (default), cell labels with counts below `cutoff`
-  are displayed in red. This includes empty cells (`n = 0`), useful for
-  identifying gaps in the response distribution.
+  are displayed in red and bold, so they stand out without colour too.
+  This includes empty cells (`n = 0`), useful for identifying gaps in
+  the response distribution.
 
 - percent:
 
@@ -79,10 +77,10 @@ RMplotTile(
 - zero_fill:
 
   Colour for cells with zero responses, or `NULL` to keep them on the
-  fill scale. Default `"white"`: empty cells are shown unfilled with a
-  light grey outline, so the *absence* of data reads as absence rather
-  than as the darkest end of the colour scale (where `n = 0` is nearly
-  indistinguishable from `n = 1`).
+  fill scale. Default `"white"`, which shows empty cells unfilled with a
+  light grey outline, so that no data reads as absence rather than as
+  the darkest end of the colour scale, where `n = 0` is hard to tell
+  from `n = 1`.
 
 - item_labels:
 
@@ -109,9 +107,8 @@ RMplotTile(
 
 - output:
 
-  Character. `"ggplot"` (default) returns the plot; `"dataframe"`
-  returns the underlying per-cell counts (one row per item x category,
-  plus group when supplied).
+  Character. `"ggplot"` (default) for the plot, or `"dataframe"` for the
+  counts per cell (one row per item and category, and group when given).
 
 ## Value
 
@@ -125,73 +122,94 @@ parameter for faceted display.
 Items are placed on the y-axis (in the same order as the columns of
 `data`, top to bottom) and response categories on the x-axis. Cell
 shading represents the count of responses (darker = more responses).
-Categories with zero responses are explicitly shown (`n = 0`), which
-helps identify gaps in the response distribution – one of the primary
-purposes of the plot, especially before DIF analyses where
-under-represented categories within a subgroup can break model fitting
-on that subgroup.
+Categories with zero responses are shown (`n = 0`), since finding such
+gaps is a main purpose of the plot, especially before DIF analyses,
+where a sparse category within a group can stop the model from being
+fitted in that group.
 
 When `group` is supplied, percentages and the highlight cutoff are
 applied within each group, so a cell labelled "5" in the group-A facet
 contains the count for group A only.
 
-The plot caption reports the sample in the standard
-`n = X of Y respondents (policy)` form: rows with `NA` group are dropped
-(and counted in `Y` only), while item-level `NA`s are retained – each
-cell simply counts the non-missing responses for that item.
+The caption gives the sample size in the form
+`n = X of Y respondents (policy)`. Rows with a missing group are dropped
+(counted in `Y` only), while missing responses are kept, and each cell
+counts the responses to that item.
+
+## See also
+
+[`RMplotBar()`](https://pgmj.github.io/easyRasch2/reference/RMplotBar.md),
+[`RMplotStackedbar()`](https://pgmj.github.io/easyRasch2/reference/RMplotStackedbar.md),
+[`RMdifGamma()`](https://pgmj.github.io/easyRasch2/reference/RMdifGamma.md)
+and
+[`RMdifAnchor()`](https://pgmj.github.io/easyRasch2/reference/RMdifAnchor.md)
+for DIF tests.
 
 ## Examples
 
 ``` r
 # \donttest{
-if (requireNamespace("eRm", quietly = TRUE)) {
-  data("pcmdat2", package = "eRm")
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
+gender <- phq9$gender[1:300]
 
-  # Basic tile plot
-  RMplotTile(pcmdat2)
+# Basic tile plot
+RMplotTile(items)
 
-  # With percentages
-  RMplotTile(pcmdat2, percent = TRUE)
 
-  # Faceted by an external grouping variable
-  set.seed(1)
-  grp <- sample(c("A", "B"), nrow(pcmdat2), replace = TRUE)
-  RMplotTile(pcmdat2, group = grp)
+# With percentages
+RMplotTile(items, percent = TRUE)
 
-  # With custom labels and tighter cutoff
-  RMplotTile(pcmdat2,
-             group = grp,
-             group_labels = c("Female", "Male"),
-             cutoff = 5,
-             facet_ncol = 2)
 
-  # Underlying counts as a data.frame
-  RMplotTile(pcmdat2, group = grp, output = "dataframe")
-}
-#>    group item item_label category  n percentage
-#> 1      A   I1         I1        0 44       30.1
-#> 2      A   I1         I1        1 64       43.8
-#> 3      A   I1         I1        2 38       26.0
-#> 4      A   I2         I2        0 55       37.7
-#> 5      A   I2         I2        1 57       39.0
-#> 6      A   I2         I2        2 34       23.3
-#> 7      A   I3         I3        0  8        5.5
-#> 8      A   I3         I3        1 59       40.4
-#> 9      A   I3         I3        2 79       54.1
-#> 10     A   I4         I4        0 17       11.6
-#> 11     A   I4         I4        1 63       43.2
-#> 12     A   I4         I4        2 66       45.2
-#> 13     B   I1         I1        0 32       20.8
-#> 14     B   I1         I1        1 80       51.9
-#> 15     B   I1         I1        2 42       27.3
-#> 16     B   I2         I2        0 53       34.4
-#> 17     B   I2         I2        1 55       35.7
-#> 18     B   I2         I2        2 46       29.9
-#> 19     B   I3         I3        0  6        3.9
-#> 20     B   I3         I3        1 55       35.7
-#> 21     B   I3         I3        2 93       60.4
-#> 22     B   I4         I4        0 17       11.0
-#> 23     B   I4         I4        1 55       35.7
-#> 24     B   I4         I4        2 82       53.2
+# Faceted by an external grouping variable
+RMplotTile(items, group = gender)
+#> 10 row(s) with NA in `group` dropped.
+
+
+# With custom labels and tighter cutoff
+RMplotTile(items,
+           group = gender,
+           group_labels = c("Women", "Men"),
+           cutoff = 5,
+           facet_ncol = 2)
+#> 10 row(s) with NA in `group` dropped.
+
+
+# Underlying counts as a data.frame
+RMplotTile(items, group = gender, output = "dataframe")
+#> 10 row(s) with NA in `group` dropped.
+#>     group item item_label category   n percentage
+#> 1  Female   q2         q2        0  22       10.3
+#> 2  Female   q2         q2        1  63       29.6
+#> 3  Female   q2         q2        2  55       25.8
+#> 4  Female   q2         q2        3  73       34.3
+#> 5  Female   q3         q3        0  27       12.7
+#> 6  Female   q3         q3        1  51       23.9
+#> 7  Female   q3         q3        2  41       19.2
+#> 8  Female   q3         q3        3  94       44.1
+#> 9  Female   q4         q4        0   8        3.8
+#> 10 Female   q4         q4        1  45       21.1
+#> 11 Female   q4         q4        2  51       23.9
+#> 12 Female   q4         q4        3 109       51.2
+#> 13 Female   q5         q5        0  25       11.7
+#> 14 Female   q5         q5        1  52       24.4
+#> 15 Female   q5         q5        2  55       25.8
+#> 16 Female   q5         q5        3  81       38.0
+#> 17   Male   q2         q2        0   9       11.7
+#> 18   Male   q2         q2        1  20       26.0
+#> 19   Male   q2         q2        2  13       16.9
+#> 20   Male   q2         q2        3  35       45.5
+#> 21   Male   q3         q3        0   9       11.7
+#> 22   Male   q3         q3        1  16       20.8
+#> 23   Male   q3         q3        2  18       23.4
+#> 24   Male   q3         q3        3  34       44.2
+#> 25   Male   q4         q4        0   6        7.8
+#> 26   Male   q4         q4        1  14       18.2
+#> 27   Male   q4         q4        2  16       20.8
+#> 28   Male   q4         q4        3  41       53.2
+#> 29   Male   q5         q5        0  14       18.2
+#> 30   Male   q5         q5        1  14       18.2
+#> 31   Male   q5         q5        2  23       29.9
+#> 32   Male   q5         q5        3  26       33.8
 # }
 ```

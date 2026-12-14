@@ -52,12 +52,14 @@ RMretestSD(
 
 - parallel:
 
-  Logical. Use `mirai` for the simulation if available. Default `TRUE`.
+  Logical. Run the simulation in parallel via mirai when it is
+  installed. Default `TRUE`.
 
 - n_cores:
 
-  Integer or `NULL`. Parallel workers. When `NULL`,
-  `getOption("mc.cores")` is checked first.
+  Integer or `NULL`. Number of parallel workers. When `NULL`,
+  `getOption("mc.cores")` is used. If that is unset too, the simulation
+  runs sequentially.
 
 - verbose:
 
@@ -78,7 +80,9 @@ RMretestSD(
 
 - seed:
 
-  Integer or `NULL`. Random seed.
+  Integer or `NULL`. Random seed for the simulation and the bootstrap.
+  See
+  [easyRasch2-reproducibility](https://pgmj.github.io/easyRasch2/reference/easyRasch2-reproducibility.md).
 
 - output:
 
@@ -203,6 +207,14 @@ answers the practical question from the other end: it reports how much
 occasion noise each flagged result would tolerate, which you can weigh
 against a published coefficient without converting anything.
 
+## References
+
+Caronni, A., Picardi, M., Scarano, S., Rota, V., & Amadei, M. (2026).
+Improving single-subject change assessment: Deriving the minimal
+detectable change of questionnaires' ordinal scores from Rasch analysis
+measures. *Disability and Rehabilitation, 48*(7), 2169-2186.
+[doi:10.1080/09638288.2025.2547398](https://doi.org/10.1080/09638288.2025.2547398)
+
 ## See also
 
 [`RMpersonChange()`](https://pgmj.github.io/easyRasch2/reference/RMpersonChange.md)
@@ -211,12 +223,19 @@ against a published coefficient without converting anything.
 
 ``` r
 # \donttest{
+# Simulate partial credit responses: thr holds each item's thresholds
+sim_pcm <- function(thr, theta) {
+  sapply(thr, function(d) vapply(theta, function(t) {
+    p <- exp(cumsum(c(0, t - d)))
+    sample(seq_along(p) - 1L, 1L, prob = p)
+  }, integer(1)))
+}
 set.seed(1)
 thr <- lapply(seq(-1.2, 1.2, length.out = 6), function(b) b + c(-0.8, 0, 0.8))
 theta <- rnorm(200, 0, 1.4)
 # a true occasion SD of 0.3 logits
-r1 <- as.data.frame(easyRasch2:::sim_partial_score(thr, theta + rnorm(200, 0, 0.3)))
-r2 <- as.data.frame(easyRasch2:::sim_partial_score(thr, theta + rnorm(200, 0, 0.3)))
+r1 <- as.data.frame(sim_pcm(thr, theta + rnorm(200, 0, 0.3)))
+r2 <- as.data.frame(sim_pcm(thr, theta + rnorm(200, 0, 0.3)))
 colnames(r1) <- colnames(r2) <- paste0("I", 1:6)
 RMretestSD(r1, r2, sim_iter = 100, parallel = FALSE, boot = FALSE)
 #> 

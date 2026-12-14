@@ -1,10 +1,8 @@
-# Item Response Distribution Bar Chart
+# Bar chart of item response distributions
 
-Creates a faceted bar chart showing the response distribution for each
-item, with counts and percentages displayed on each bar. Each item gets
-its own panel, with response categories on the x-axis and percentage of
-responses on the y-axis. This is a descriptive data visualization tool
-intended for use before model fitting.
+Draws one panel per item with the response categories on the x-axis and
+the percentage of responses on the y-axis, with the count on each bar. A
+descriptive plot for use before any model is fitted.
 
 ## Usage
 
@@ -86,16 +84,12 @@ Each item is displayed as a separate facet panel with the item label in
 the strip on the left side. Bars are coloured by response category using
 the viridis palette. Each bar shows the count (`n = X`) as text.
 
-The plot caption reports the sample in the standard
-`n = X respondents (policy)` form; item-level `NA`s are retained – each
-bar counts the non-missing responses for that item.
+The caption gives the sample size in the form
+`n = X respondents (policy)`. Missing responses are kept, and each bar
+counts the responses to that item.
 
-**Input requirements:**
-
-- All columns must be numeric (integer-valued).
-
-- The data frame must contain at least 2 columns (items) and at least 1
-  row (person).
+The data must have at least 2 numeric (integer-valued) columns and at
+least 1 row.
 
 ## See also
 
@@ -105,36 +99,37 @@ bar counts the non-missing responses for that item.
 ## Examples
 
 ``` r
-if (requireNamespace("eRm", quietly = TRUE) &&
-    requireNamespace("ggplot2", quietly = TRUE)) {
-  data(pcmdat2, package = "eRm")
+data(phq9)
+items <- phq9[1:300, 2:5]  # 300 respondents, PHQ-9 items q2-q5 (0-3)
 
-  # Basic response distribution plot
-  RMplotBar(pcmdat2)
+# Basic response distribution plot
+RMplotBar(items)
 
-  # With custom item labels
-  RMplotBar(
-    pcmdat2,
-    item_labels = c("Mood", "Sleep", "Appetite", "Energy")
-  )
 
-  # Two-column layout with wrapped labels
-  RMplotBar(
-    pcmdat2,
-    item_labels = c(
-      "General mood and emotional wellbeing",
-      "Quality of sleep at night",
-      "Appetite and eating habits",
-      "Overall energy level during the day"
-    ),
-    ncol = 2, label_wrap = 20
-  )
+# With custom item labels
+RMplotBar(
+  items,
+  item_labels = c("Mood", "Sleep", "Energy", "Appetite")
+)
 
-  # With custom category labels
-  RMplotBar(
-    pcmdat2,
-    category_labels = c("Never", "Sometimes", "Often")
-  )
-}
 
+# Two-column layout with wrapped labels
+RMplotBar(
+  items,
+  item_labels = c(
+    "Feeling down, depressed, or hopeless",
+    "Trouble falling or staying asleep, or sleeping too much",
+    "Feeling tired or having little energy",
+    "Poor appetite or overeating"
+  ),
+  ncol = 2, label_wrap = 20
+)
+
+
+# With custom category labels
+RMplotBar(
+  items,
+  category_labels = c("Not at all", "Several days",
+                      "More than half the days", "Nearly every day")
+)
 ```
