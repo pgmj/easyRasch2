@@ -54,7 +54,7 @@ RMUreliability(draws)
 \references{
 Bignardi, G., Kievit, R., & Bürkner, P. C. (2026). A general method for
 estimating reliability using Bayesian Measurement Uncertainty. \emph{PsyArXiv}.
-\url{https://osf.io/preprints/psyarxiv/h54k8}
+\url{https://www.psyarxiv.org/h54k8}
 }
 \seealso{
 \code{\link[=RMreliability]{RMreliability()}}

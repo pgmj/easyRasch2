@@ -412,7 +412,7 @@
 #'
 #' Kreiner, S. (2025). On specific objectivity and measurement by Rasch
 #' models: A statistical viewpoint. *Educational Methods & Psychometrics, 3*,
-#' 20. \doi{10.61186/emp.2025.7}
+#' 20. \doi{10.61186/emp.2024.7}
 #'
 #' Marais, I. (2009). Response dependence and the measurement of change.
 #' *Journal of Applied Measurement, 10*(1), 17-29.

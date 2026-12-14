@@ -198,7 +198,7 @@ RMreliability(items, draws = 1000,
 \references{
 Bignardi, G., Kievit, R., & Bürkner, P. C. (2026). A general method for
 estimating reliability using Bayesian Measurement Uncertainty. \emph{PsyArXiv}.
-\url{https://osf.io/preprints/psyarxiv/h54k8}
+\url{https://www.psyarxiv.org/h54k8}
 
 Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M. D.
 (1984). Technical Guidelines for Assessing Computerized Adaptive Tests.
