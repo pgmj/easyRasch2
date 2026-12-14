@@ -54,6 +54,7 @@ reference:
       - RMlocdepGamma
       - RMlocdepGammaCutoff
       - RMlocdepGammaPlot
+      - RMlocdepGammaSlope
   - title: "Differential Item Functioning (DIF)"
     desc: "DIF assessment functions"
     contents:

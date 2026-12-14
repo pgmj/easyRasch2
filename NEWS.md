@@ -9,6 +9,8 @@
   (forward or Gini anchor, Strobl et al., 2021).
 - `RMdifImpact()`: the practical size of DIF in group differences, person
   scores, classification and a target population.
+- `RMlocdepGammaSlope()` (experimental): whether local dependence in a
+  flagged item pair varies across the score range, with a profile plot.
 
 ## Changes
 
@@ -40,7 +42,10 @@
 - `RMdimCFACutoff()` uses only scaled CFI and RMSEA, and needs a robust
   estimator and at least 4 items.
 - `RMreliabilityCurve()` reports the median SEM, not the mean.
-- Simulation plots draw the interval their table uses.
+- The simulation plots (`RMitemInfitPlot()`, `RMitemRestscorePlot()`,
+  `RMdimCFAPlot()`, `RMlocdepQ3Plot()`, `RMlocdepGammaPlot()`,
+  `RMdifGammaPlot()`) draw the interval their table uses. Tables do not
+  change.
 - `output = "list"` ends with `kable` and holds everything that was only an
   attribute.
 - Smaller changes: `RMpersonFit()` runs in parallel by default,

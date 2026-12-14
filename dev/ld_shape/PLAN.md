@@ -200,3 +200,134 @@ Each simulation step needs MJ's yes first. Full runs as host scripts, at most
 
 - 2026-11-30: brief written from the rasch_q3fwer pre-study discussion and
   Svend Kreiner's reply of 2026-11-24.
+
+## Thin wrapper for 1.5.0: `RMlocdepGammaSlope()` (decided 2026-12-14)
+
+MJ asked for a minimal, **experimental** function for the 1.5.0 submission,
+not the full two-axis diagnostic. Only axis 2 (variation across the score
+range). Everything else in this plan stays deferred.
+
+Decisions (MJ, 2026-12-14):
+
+- **Name** `RMlocdepGammaSlope()`, in the `RMlocdepGamma*` family. Leaves
+  `RMlocdepProfile` free for a later plot.
+- **Statistic**: weighted least-squares slope of per-stratum partial gamma on
+  rest score, weights C_k + D_k, strata at full rest-score resolution (no
+  binning), from `.partgam_one(strata = TRUE)`. **Units: per SD of the
+  observed rest score**, so values compare across scale lengths. The observed
+  SD is used as a fixed constant for the simulated slopes too.
+- **Reference**: constant LD, calibrated to the pair's observed pooled gamma
+  (ported from `dev/ld_profile_prototype.R`: shift-form response dependence,
+  9-point grid, isotonic inversion). Not independence.
+- **Output**: observed slope, expected slope under constant LD (simulated
+  median, not zero, the profile arches), difference, and an interval
+  `[s_obs - q_hi, s_obs - q_lo]` from the simulated quantiles. Assumes the
+  spread does not change much under non-uniformity; unvalidated. No p-value.
+- **Experimental** label in title and description. Sequential only (each
+  simulated dataset needs no refit, so it is fast), no `parallel` arguments.
+- **Minimal calibration**: null false positive rate and interval coverage
+  with the byscore generator, small smoke run in the container, full run as
+  a host script with `--cores`.
+
+### Built 2026-12-14
+
+- `R/ld_gamma_slope.R`: `RMlocdepGammaSlope()` plus internals `.lgs_*`
+  (ported from the prototype, sequential). Exported; `_pkgdown.yml`,
+  `NEWS.md`, `README.md` updated. Tests in
+  `tests/testthat/test-ld_gamma_slope.R` (17 pass), including a check that
+  the slope equals a weighted `lm()` slope times the rest-score SD.
+- phq9, 400 iterations, seed 1 (difference, 95% interval):
+  q1+q2 -0.027 [-0.144, 0.112]; q3+q4 0.157 [-0.017, 0.365];
+  q3+q5 0.210 [0.000, 0.386]; q2+q9 -0.187 [-0.367, 0.027]. Same pattern as
+  the September prototype (q3/q4/q5 stronger among high scorers, q2+q9 the
+  reverse), none clearly excluding zero.
+- Calibration script `dev/ld_shape/slope_calibration_sim.R` (`--cores`,
+  `--reps`, `--iterations`, `--n`, `--b`, `--tag`). Byscore generator, d0 = 1,
+  b = 0 / 0.5 / 1, n = 300 / 600 / 1000. Smoke run in the container (24 reps,
+  200 iterations, n = 300/600, b = 0/1): mean difference 0.005 / -0.006 under
+  b = 0, excluded zero 0/24 and 1/24; b = 1 excluded zero 12/24 and 18/24.
+  Smoke only, not a result. **Full run pending on host** (500 reps per cell,
+  about 30 min at 10 cores).
+- **Full calibration run, host, 2026-12-14** (500 reps per cell, 400
+  iterations, 10 cores, 19 min, 0 failures;
+  `dev/ld_shape/results/slope_calibration.rds`). Proportion of 95% intervals
+  excluding zero (MCSE about 1 percentage point):
+
+  | n | b = 0 | b = 0.5 | b = 1 | mean width |
+  |---|---|---|---|---|
+  | 300 | 5.0% | 17.6% | 48.0% | 0.48 |
+  | 600 | 4.4% | 37.4% | 86.8% | 0.32 |
+  | 1000 | 5.0% | 64.6% | 98.6% | 0.24 |
+
+  Under b = 0 the tails are 2.2-3.0% below and 1.8-2.2% above, mean
+  difference -0.006 to -0.011. Pooled gamma about .47-.49 in all cells.
+  Not tested: other constant-LD mechanisms than the reference's own shift
+  form; selection on a flagged pair; interval coverage of the true difference
+  under b > 0. Numbers added to the help page's Calibration paragraph.
+- **Plot added 2026-12-14** (MJ: yes, band on by default). `output =
+  c("kable", "dataframe", "ggplot", "list")`; list = `table`, `profile`,
+  `ggplot`, `kable`. New args `class_intervals = 4` (quantile groups, as
+  RMitemICCPlot) and `error_band = TRUE`. RMitemICCPlot style: sienna diamonds
+  = observed gamma per rest-score group, pooled from single levels with the
+  slope weights; black line = simulated median; grey ribbon = simultaneous
+  band (prototype's `.lp_envelope`); top-left annotation = difference and
+  interval. Same simulations as the slope, no extra run time; the table is
+  unchanged for a given seed (tested). On phq9 the top rest-score group's band
+  is very wide (ceiling, few comparable pairs), so the plot is most readable
+  in the lower three groups. 28 tests pass.
+- **`cal_iterations` check 2026-12-14** (`dev/ld_shape/cal_iterations_check.R`,
+  results `results/cal_iterations_check.rds`; 4 phq9 pairs x 6 seeds x
+  cal_iterations 40 vs 400, container, 4 cores). The default 40 came from
+  the prototype unexamined. Findings:
+  - Calibration miss (mean gamma achieved at the calibrated strength, 300
+    fresh datasets, minus observed gamma): mean -0.000 to +0.015, SD about
+    .011 at 40; mean -0.004 to +0.009, SD .003-.006 at 400. q3-q4 misses by
+    about +.01 at both, so that part is interpolation, not grid noise.
+  - Calibrated strength SD across seeds .014-.036 at 40, .005-.009 at 400.
+  - What users see does not change: expected slope differs between 40 and
+    400 by <= .004 on average, and its seed-to-seed SD is the same at both
+    (.003-.009), so it is driven by the reference's own `iterations`.
+    Interval-limit SD across seeds .009-.019 at both, against widths
+    .28-.40 (about 3-5% of the width), no consistent gain from 400.
+  - **Recommendation (awaiting MJ): keep 40.** The leftover run-to-run variation comes from
+    `iterations`, which is the argument to raise for more stable limits.
+  - **MJ decided 2026-12-14: defaults raised to `iterations = 500`,
+    `cal_iterations = 50`.** The help page's calibration paragraph states
+    that the host run used 400 / 40.
+  - **Pending (MJ, host, later):** rerun the calibration at the new defaults,
+    `Rscript dev/ld_shape/slope_calibration_sim.R --cores=10 --iterations=500 --tag=slope_calibration_500`.
+    Then update the help page's Calibration paragraph to the new numbers and
+    settings.
+- **Why the constant-LD line is not flat, check 2026-12-14**
+  (`dev/ld_shape/expected_profile_check.R`, `results/expected_profile_check.rds`;
+  phq9 q1+q2 at calibrated d = 1.35, local OR 2.46, Yule's Q .42, 300
+  datasets per stratum, as observed and with theta shifted -1.5).
+  - Confirmed: mean stratum gamma tracks the number of categories of item i
+    in use (weighted cor .71; .84 floor-shifted). About .60 where 3.8-3.9
+    categories are used, .40-.47 at 2.3-2.6 categories, near Q.
+  - NEW: in the sparsest strata (fewer than ~10 comparable pairs) the sample
+    gamma is mostly exactly +/-1 (p up to .97), and its mean can even turn
+    negative (rest 1: mean -.18, median -1) though the population association
+    is positive: with one respondent in the rare category of item i, the sign
+    is decided by where that one person's item-j answer falls.
+  - Sparse END groups therefore have a median near +/-1 (floor-shifted top
+    strata: median .71-1.00 while the mean falls to .06-.40). This explains
+    MJ's real-data case of an observed 1.0 in the lowest class with the
+    simulated line bending toward it: the same sparsity gives 1.0 in most
+    simulated datasets. Not leakage of the observed profile.
+  - Help-page wording "attenuated where comparable pairs run out" is wrong
+    and needs replacing (fewer categories in use; sparse strata dominated by
+    +/-1).
+- **Changes 2026-12-14 (MJ: yes).** Help text: the "attenuated where
+  comparable pairs run out" explanation replaced by fewer categories in use
+  and sparse strata dominated by +/-1, plus a plot-section note that the
+  line bends toward +/-1 in sparse end groups. `profile` gains `pairs`
+  (comparable response pairs per group) and `percentile` (mid-rank, ties
+  count half, pointwise). 33 tests pass. phq9 at the new defaults, seed 1:
+  q3+q4 top group observed .86 with 116 pairs, percentile 100, above the
+  simultaneous band (.82); q1+q2 top group .61, percentile 68.
+- 2026-12-14 (MJ: yes): help text states the slope captures only a steady
+  (monotone) change; U-shaped, arched or zigzag profiles leave it near the
+  expected value, so look at the plot. An omnibus "profile outside the
+  simultaneous band" flag was discussed and kept out of 1.5.0 (no null or
+  power check yet).
