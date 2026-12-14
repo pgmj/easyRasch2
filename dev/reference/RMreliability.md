@@ -223,7 +223,7 @@ response category that is missing from the sample.
 
 Bignardi, G., Kievit, R., & Bürkner, P. C. (2026). A general method for
 estimating reliability using Bayesian Measurement Uncertainty.
-*PsyArXiv*. <https://osf.io/preprints/psyarxiv/h54k8>
+*PsyArXiv*. <https://www.psyarxiv.org/h54k8>
 
 Green, B. F., Bock, R. D., Humphreys, L. G., Linn, R. L., & Reckase, M.
 D. (1984). Technical Guidelines for Assessing Computerized Adaptive

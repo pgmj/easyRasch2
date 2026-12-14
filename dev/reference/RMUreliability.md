@@ -55,7 +55,7 @@ Needs the ggdist package (in Suggests).
 
 Bignardi, G., Kievit, R., & Bürkner, P. C. (2026). A general method for
 estimating reliability using Bayesian Measurement Uncertainty.
-*PsyArXiv*. <https://osf.io/preprints/psyarxiv/h54k8>
+*PsyArXiv*. <https://www.psyarxiv.org/h54k8>
 
 ## See also
 
