@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,8 @@
 <code><a href="../reference/RMdifAnchor.html">RMdifAnchor()</a></code>: anchored Wald tests of DIF and DSF between two groups (forward or Gini anchor, Strobl et al., 2021).</li>
 <li>
 <code><a href="../reference/RMdifImpact.html">RMdifImpact()</a></code>: the practical size of DIF in group differences, person scores, classification and a target population.</li>
+<li>
+<code><a href="../reference/RMlocdepGammaSlope.html">RMlocdepGammaSlope()</a></code> (experimental): whether local dependence in a flagged item pair varies across the score range, with a profile plot.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changes-development-version">Changes<a class="anchor" aria-label="anchor" href="#changes-development-version"></a></h3>
@@ -78,7 +80,7 @@
 <code><a href="../reference/RMdimCFACutoff.html">RMdimCFACutoff()</a></code> uses only scaled CFI and RMSEA, and needs a robust estimator and at least 4 items.</li>
 <li>
 <code><a href="../reference/RMreliabilityCurve.html">RMreliabilityCurve()</a></code> reports the median SEM, not the mean.</li>
-<li>Simulation plots draw the interval their table uses.</li>
+<li>The simulation plots (<code><a href="../reference/RMitemInfitPlot.html">RMitemInfitPlot()</a></code>, <code><a href="../reference/RMitemRestscorePlot.html">RMitemRestscorePlot()</a></code>, <code><a href="../reference/RMdimCFAPlot.html">RMdimCFAPlot()</a></code>, <code><a href="../reference/RMlocdepQ3plot.html">RMlocdepQ3Plot()</a></code>, <code><a href="../reference/RMlocdepGammaPlot.html">RMlocdepGammaPlot()</a></code>, <code><a href="../reference/RMdifGammaPlot.html">RMdifGammaPlot()</a></code>) draw the interval their table uses. Tables do not change.</li>
 <li>
 <code>output = "list"</code> ends with <code>kable</code> and holds everything that was only an attribute.</li>
 <li>Smaller changes: <code><a href="../reference/RMpersonFit.html">RMpersonFit()</a></code> runs in parallel by default, <code><a href="../reference/RMdimCFA.html">RMdimCFA()</a></code> notes few iterations as the other bootstrap functions do, <code><a href="../reference/RMitemRestscoreBoot.html">RMitemRestscoreBoot()</a></code> warns that its test is miscalibrated, <code><a href="../reference/RMitemICCPlot.html">RMitemICCPlot()</a></code> takes <code>grouping</code> (was <code>method</code>), and plots no longer rely on colour alone.</li>

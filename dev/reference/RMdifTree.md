@@ -477,7 +477,7 @@ res <- RMdifTree(items, covariates = covs,
 #> Warning: There were unidentified items (only one category used, 3).
 #> Warning: There were unidentified items (only one category used, 3).
 #> Warning: There were unidentified items (only one category used, 3).
-#> Stability assessment notes (suppressed during fitting): 173 'minimum score not zero' rescaling warning(s); 11 'items with null categories' warning(s); 1 resample fit(s) errored out (rank-deficient score covariance in the M-fluctuation test); affected splits skipped. These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
+#> Stability assessment notes (suppressed during fitting): 173 'minimum score not zero' rescaling warning(s); 14 'items with null categories' warning(s). These reflect sparsity in some resamples and are normal sampling variability; selection-frequency and cutpoint summaries are based on resamples that completed successfully.
 res$table     # effect sizes per split and item
 #>    NodeID                  Split Variable Direction Item  EffectSize         SE
 #> 1       1 gender: male vs female   gender    = male   I1 -0.24943208 0.09084790
@@ -519,7 +519,7 @@ res$stability # selection frequency per covariate
 #> 2     gender  factor          TRUE                100            NA
 #> 3 motivation ordered         FALSE                  4            NA
 #>   Cutpoint_mean Cutpoint_sd
-#> 1      44.02632    9.134097
+#> 1      43.58974    9.416441
 #> 2            NA          NA
 #> 3            NA          NA
 # }

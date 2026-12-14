@@ -136,6 +136,9 @@ remotes::install_github("pgmj/easyRasch2")
   [`RMlocdepGammaCutoff()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaCutoff.md) +
   [`RMlocdepGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaPlot.md)
   — partial-γ local dependence; per-pair bootstrap *p*-values
+- [`RMlocdepGammaSlope()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaSlope.md)
+  (experimental) — for a flagged pair, whether the dependence varies
+  across the score range
 
 ### Dimensionality / unidimensionality
 

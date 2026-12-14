@@ -17,6 +17,9 @@
 - [`RMdifImpact()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifImpact.md):
   the practical size of DIF in group differences, person scores,
   classification and a target population.
+- [`RMlocdepGammaSlope()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaSlope.md)
+  (experimental): whether local dependence in a flagged item pair varies
+  across the score range, with a profile plot.
 
 ### Changes
 
@@ -68,7 +71,14 @@
   least 4 items.
 - [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
   reports the median SEM, not the mean.
-- Simulation plots draw the interval their table uses.
+- The simulation plots
+  ([`RMitemInfitPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemInfitPlot.md),
+  [`RMitemRestscorePlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemRestscorePlot.md),
+  [`RMdimCFAPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdimCFAPlot.md),
+  [`RMlocdepQ3Plot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepQ3plot.md),
+  [`RMlocdepGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaPlot.md),
+  [`RMdifGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMdifGammaPlot.md))
+  draw the interval their table uses. Tables do not change.
 - `output = "list"` ends with `kable` and holds everything that was only
   an attribute.
 - Smaller changes:

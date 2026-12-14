@@ -184,6 +184,6 @@ RMitemParameters(dich, output = "dataframe")
 # Write the parameter table to a CSV (also returned invisibly)
 RMitemParameters(poly, output = "file",
                  filename = tempfile(fileext = ".csv"))
-#> Wrote 10 row(s) to '/tmp/RtmpBy58uW/file1f1f4cbe9d1.csv'.
+#> Wrote 10 row(s) to '/tmp/RtmpJ0Tuks/file1e385cf72f62.csv'.
 # }
 ```

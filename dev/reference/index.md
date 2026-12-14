@@ -58,6 +58,8 @@ cutoffs
   : Simulation-based partial gamma local dependence cutoffs
 - [`RMlocdepGammaPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaPlot.md)
   : Plot the simulated partial gamma local dependence values
+- [`RMlocdepGammaSlope()`](https://pgmj.github.io/easyRasch2/dev/reference/RMlocdepGammaSlope.md)
+  : Does local dependence vary across the score range? (experimental)
 
 ## Differential Item Functioning (DIF)
 
