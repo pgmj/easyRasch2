@@ -53,7 +53,8 @@
   `RMitemRestscoreBoot()` warns that its test is miscalibrated,
   `RMitemICCPlot()` takes `grouping` (was `method`), and plots no longer
   rely on colour alone.
-- Help pages reviewed throughout. New `vignette("dif")`.
+- Help pages reviewed throughout. 
+- New `vignette("dif")` on Differential Item Functioning.
 
 ## Bug fixes
 
