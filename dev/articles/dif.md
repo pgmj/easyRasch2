@@ -368,12 +368,12 @@ RMdifImpact(items, dif_var = phq9$gender, items = "q9")
 | WLE mean | logits | 0.107 | 0.059 | 0.139 | 0.047 | 0.020 | 0.008 | 0.087 | 80.4 | 0.033 | 0.34 |
 
 Impact of keeping the DIF items on the group difference (‘Male’ minus
-‘Female’). Impact = Delta_keep - Delta_split, 95% CI by the delta
-method. Pct_of_Delta: impact as a percentage of \|Delta_split\|. SMD:
-impact / SD (square root of the average of the two group variances).
-Impact_in_SE: impact / SE of Delta_split in these data. No threshold is
-implied. Split: q9 (8 common items). n = 569 of 600 respondents (Female:
-426, Male: 143). {.table}
+‘Female’). Impact = Delta_keep - Delta_split, 95% CI from per-person
+influence values (Intervals in ?RMdifImpact). Pct_of_Delta: impact as a
+percentage of \|Delta_split\|. SMD: impact / SD (square root of the
+average of the two group variances). Impact_in_SE: impact / SE of
+Delta_split in these data. No threshold is implied. Split: q9 (8 common
+items). n = 569 of 600 respondents (Female: 426, Male: 143). {.table}
 
 Keeping q9 makes the mean WLE difference between men and women 0.05
 logits larger (95% CI 0.01 to 0.09), which is 0.03 standard deviations
@@ -483,17 +483,17 @@ RMdifImpact(items, dif_var = phq9$gender, items = c("q2", "q9"),
 
 Impact of keeping the DIF items on the group difference (‘university’
 minus ‘other’, the groups of compare_var). Impact = Delta_keep -
-Delta_split, 95% CI by the delta method. Pct_of_Delta: impact as a
-percentage of \|Delta_split\|. SMD: impact / SD (square root of the
-average of the two group variances). Impact_in_SE: impact / SE of
-Delta_split in these data. No threshold is implied. DIF is between
-‘Male’ and ‘Female’ (dif_var), and the share of ‘Male’ is .28 in ‘other’
-and .22 in ‘university’. The impact grows with the difference between
-these shares. With equal shares it nearly cancels, but persons in the
-two DIF groups are still shifted relative to each other (table =
-“local”). Split: q2, q9 (7 common items). n = 569 of 600 respondents
-(Female: 426, Male: 143; other: 264, university: 305). {.table
-style="width:100%;"}
+Delta_split, 95% CI from per-person influence values (Intervals in
+?RMdifImpact). Pct_of_Delta: impact as a percentage of \|Delta_split\|.
+SMD: impact / SD (square root of the average of the two group
+variances). Impact_in_SE: impact / SE of Delta_split in these data. No
+threshold is implied. DIF is between ‘Male’ and ‘Female’ (dif_var), and
+the share of ‘Male’ is .28 in ‘other’ and .22 in ‘university’. The
+impact grows with the difference between these shares. With equal shares
+it nearly cancels, but persons in the two DIF groups are still shifted
+relative to each other (table = “local”). Split: q2, q9 (7 common
+items). n = 569 of 600 respondents (Female: 426, Male: 143; other: 264,
+university: 305). {.table style="width:100%;"}
 
 The share of men is 0.28 among respondents without a degree and 0.22
 among those with one. The bias in a comparison of the two groups depends

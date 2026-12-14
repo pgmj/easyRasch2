@@ -403,7 +403,7 @@ RMdifImpact(items, dif_var = phq9$gender, items = "q9")
 #> 31 row(s) with NA in `dif_var` dropped.
 #> 
 #> 
-#> Table: Impact of keeping the DIF items on the group difference ('Male' minus 'Female'). Impact = Delta_keep - Delta_split, 95% CI by the delta method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143).
+#> Table: Impact of keeping the DIF items on the group difference ('Male' minus 'Female'). Impact = Delta_keep - Delta_split, 95% CI from per-person influence values (Intervals in ?RMdifImpact). Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143).
 #> 
 #> |Estimator |Units      | Delta_keep| Delta_split| SE_Delta| Impact|    SE| lower| upper| Pct_of_Delta|   SMD| Impact_in_SE|
 #> |:---------|:----------|----------:|-----------:|--------:|------:|-----:|-----:|-----:|------------:|-----:|------------:|
@@ -472,7 +472,7 @@ RMdifImpact(items, dif_var = phq9$gender, items = "q9", compare_var = uni,
 #> 31 row(s) with NA in `dif_var` dropped.
 #> 
 #> 
-#> Table: Impact of keeping the DIF items on the group difference ('university' minus 'other', the groups of compare_var). Impact = Delta_keep - Delta_split, 95% CI by the delta method. Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. DIF is between 'Male' and 'Female' (dif_var), and the share of 'Male' is .28 in 'other' and .22 in 'university'. The impact grows with the difference between these shares. With equal shares it nearly cancels, but persons in the two DIF groups are still shifted relative to each other (table = "local"). Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143; other: 264, university: 305).
+#> Table: Impact of keeping the DIF items on the group difference ('university' minus 'other', the groups of compare_var). Impact = Delta_keep - Delta_split, 95% CI from per-person influence values (Intervals in ?RMdifImpact). Pct_of_Delta: impact as a percentage of |Delta_split|. SMD: impact / SD (square root of the average of the two group variances). Impact_in_SE: impact / SE of Delta_split in these data. No threshold is implied. DIF is between 'Male' and 'Female' (dif_var), and the share of 'Male' is .28 in 'other' and .22 in 'university'. The impact grows with the difference between these shares. With equal shares it nearly cancels, but persons in the two DIF groups are still shifted relative to each other (table = "local"). Split: q9 (8 common items). n = 569 of 600 respondents (Female: 426, Male: 143; other: 264, university: 305).
 #> 
 #> |Estimator   |Units      | Delta_keep| Delta_split| SE_Delta| Impact|    SE|  lower| upper| Pct_of_Delta|    SMD| Impact_in_SE|
 #> |:-----------|:----------|----------:|-----------:|--------:|------:|-----:|------:|-----:|------------:|------:|------------:|

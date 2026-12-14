@@ -194,6 +194,9 @@ RMscoreSE(sim_data, output = "ggplot")
 # \donttest{
 # EAP via mirt
 RMscoreSE(sim_data, method = "EAP")
+#> Warning: Observed log-likelihood/log-posterior may still be increasing.
+#>   Final values were: 
+#>   -1622.681, -1509.429, -1237.186
 #> 
 #> 
 #> Table: Person locations via EAPsum (MML item parameters from mirt; depends on a normal theta prior). n = 200 respondents.
