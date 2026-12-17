@@ -198,14 +198,20 @@ RMUreliability <- function(input_draws, level = 0.95, verbose = FALSE) {
 #'   `mirt::fscores()` for the plausible values. Default `c(-10, 10)`. The
 #'   argument of the same name in [RMreliabilityCurve()] sets the plotted
 #'   grid instead.
+#' @param statistics Character vector. Which coefficients to report, any of
+#'   `"alpha"`, `"psi"`, `"marginal"` and `"rmu"`. Default all four. Without
+#'   `"rmu"` no `mirt` model is fitted and `draws`, `rmu_iter`, `estim` and
+#'   `theta_range` are ignored. The other coefficients do not change.
 #' @param output Character. `"kable"` (default) for a `knitr::kable()`
 #'   table, or `"dataframe"`.
 #'
 #' @return
-#' * `output = "kable"`: a `knitr_kable` table with one row per coefficient.
+#' * `output = "kable"`: a `knitr_kable` table with one row per coefficient
+#'   in `statistics`.
 #' * `output = "dataframe"`: a data.frame with the columns `metric`
 #'   (`"Cronbach's alpha"`, `"PSI"`, `"Marginal (curve mean)"` and
-#'   `"RMU (<estim>)"`), `estimate`, `lower`, `upper` and `notes`.
+#'   `"RMU (<estim>)"`, those in `statistics`), `estimate`, `lower`,
+#'   `upper` and `notes`.
 #'
 #' @details
 #' \strong{Data.} Respondents with no responses are dropped. Cronbach's
@@ -345,10 +351,17 @@ RMreliability <- function(
   seed = NULL,
   verbose = FALSE,
   theta_range = c(-10, 10),
+  statistics = c("alpha", "psi", "marginal", "rmu"),
   output = "kable"
 ) {
   output <- match.arg(output, c("kable", "dataframe"))
   estim <- match.arg(estim, c("WLE", "EAP", "MAP", "ML"))
+  statistics <- match.arg(
+    statistics,
+    c("alpha", "psi", "marginal", "rmu"),
+    several.ok = TRUE
+  )
+  want_rmu <- "rmu" %in% statistics
 
   if (!requireNamespace("ggdist", quietly = TRUE)) {
     stop(
@@ -393,7 +406,10 @@ RMreliability <- function(
   # .mml_fit() runs the shared category check before mirt, which renumbers
   # items with an empty lowest or interior category (the CML paths check in
   # .fit_cml_thresholds()).
-  mirt_fit <- .mml_fit(data, accelerate = "squarem")
+  # The mirt model only feeds the RMU plausible values.
+  if (want_rmu) {
+    mirt_fit <- .mml_fit(data, accelerate = "squarem")
+  }
   # --- Marginal reliability point estimate (native CML test info) ------------
   marg_rel <- .marginal_rxx(data)
 
@@ -404,35 +420,40 @@ RMreliability <- function(
   alpha <- cronbach_alpha(data)
 
   # --- Plausible values + RMU ------------------------------------------------
-  set.seed(seed)
-  pvs <- mirt::fscores(
-    mirt_fit,
-    method = estim,
-    theta_lim = theta_range,
-    plausible.draws = draws,
-    plausible.type = "MH",
-    verbose = FALSE
-  )
-  rmu_input <- do.call(cbind, lapply(pvs, as.numeric))
+  # Skipping RMU leaves the other coefficients unchanged: the bootstrap
+  # reseeds from `seed + 1L` below.
+  rmu_summary <- list(estimate = NA_real_, lower = NA_real_, upper = NA_real_)
+  if (want_rmu) {
+    set.seed(seed)
+    pvs <- mirt::fscores(
+      mirt_fit,
+      method = estim,
+      theta_lim = theta_range,
+      plausible.draws = draws,
+      plausible.type = "MH",
+      verbose = FALSE
+    )
+    rmu_input <- do.call(cbind, lapply(pvs, as.numeric))
 
-  # mirt's MH plausible-value sampler leaves the R RNG in a nondeterministic
-  # state even under set.seed() (the draws themselves are reproducible, the
-  # stream advancement is not), so the RMU column splits below would differ
-  # between identical calls. Re-seed to make the whole result reproducible;
-  # + 2L keeps the stream distinct from the bootstrap's seed + 1L.
-  set.seed(seed + 2L)
+    # mirt's MH plausible-value sampler leaves the R RNG in a nondeterministic
+    # state even under set.seed() (the draws themselves are reproducible, the
+    # stream advancement is not), so the RMU column splits below would differ
+    # between identical calls. Re-seed to make the whole result reproducible;
+    # + 2L keeps the stream distinct from the bootstrap's seed + 1L.
+    set.seed(seed + 2L)
 
-  rmu_iter_results <- do.call(
-    rbind,
-    lapply(seq_len(rmu_iter), function(i) {
-      RMUreliability(rmu_input, level = conf_int)[, 1:3, drop = FALSE]
-    })
-  )
-  rmu_summary <- list(
-    estimate = mean(rmu_iter_results$rmu_estimate),
-    lower = mean(rmu_iter_results$hdci_lowerbound),
-    upper = mean(rmu_iter_results$hdci_upperbound)
-  )
+    rmu_iter_results <- do.call(
+      rbind,
+      lapply(seq_len(rmu_iter), function(i) {
+        RMUreliability(rmu_input, level = conf_int)[, 1:3, drop = FALSE]
+      })
+    )
+    rmu_summary <- list(
+      estimate = mean(rmu_iter_results$rmu_estimate),
+      lower = mean(rmu_iter_results$hdci_lowerbound),
+      upper = mean(rmu_iter_results$hdci_upperbound)
+    )
+  }
 
   # --- Bootstrap (optional) --------------------------------------------------
   alpha_lower <- NA_real_
@@ -549,6 +570,11 @@ RMreliability <- function(
     stringsAsFactors = FALSE,
     row.names = NULL
   )
+  keep <- c("alpha", "psi", "marginal", "rmu") %in% statistics
+  if (!all(keep)) {
+    result_df <- result_df[keep, , drop = FALSE]
+    rownames(result_df) <- NULL
+  }
 
   if (output == "dataframe") {
     return(result_df)

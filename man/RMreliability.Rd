@@ -17,6 +17,7 @@ RMreliability(
   seed = NULL,
   verbose = FALSE,
   theta_range = c(-10, 10),
+  statistics = c("alpha", "psi", "marginal", "rmu"),
   output = "kable"
 )
 }
@@ -65,15 +66,22 @@ the bootstrap. Default \code{FALSE}.}
 argument of the same name in \code{\link[=RMreliabilityCurve]{RMreliabilityCurve()}} sets the plotted
 grid instead.}
 
+\item{statistics}{Character vector. Which coefficients to report, any of
+\code{"alpha"}, \code{"psi"}, \code{"marginal"} and \code{"rmu"}. Default all four. Without
+\code{"rmu"} no \code{mirt} model is fitted and \code{draws}, \code{rmu_iter}, \code{estim} and
+\code{theta_range} are ignored. The other coefficients do not change.}
+
 \item{output}{Character. \code{"kable"} (default) for a \code{knitr::kable()}
 table, or \code{"dataframe"}.}
 }
 \value{
 \itemize{
-\item \code{output = "kable"}: a \code{knitr_kable} table with one row per coefficient.
+\item \code{output = "kable"}: a \code{knitr_kable} table with one row per coefficient
+in \code{statistics}.
 \item \code{output = "dataframe"}: a data.frame with the columns \code{metric}
 (\code{"Cronbach's alpha"}, \code{"PSI"}, \code{"Marginal (curve mean)"} and
-\code{"RMU (<estim>)"}), \code{estimate}, \code{lower}, \code{upper} and \code{notes}.
+\code{"RMU (<estim>)"}, those in \code{statistics}), \code{estimate}, \code{lower},
+\code{upper} and \code{notes}.
 }
 }
 \description{

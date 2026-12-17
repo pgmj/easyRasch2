@@ -254,3 +254,36 @@ test_that("RMreliability is reproducible from a session-level set.seed()", {
   expect_identical(r1$lower, r2$lower)
   expect_identical(r1$upper, r2$upper)
 })
+
+test_that("statistics without rmu skips mirt and leaves the other rows unchanged", {
+  skip_on_cran()
+  skip_if_not_installed("mirt")
+  skip_if_not_installed("ggdist")
+  df <- make_dichotomous()
+  full <- RMreliability(df, draws = 50, rmu_iter = 5, seed = 1,
+                        boot = TRUE, boot_iter = 10, parallel = FALSE,
+                        output = "dataframe")
+  # The plausible-value sampler is never reached (jamovi blocks its
+  # formula), so a failing fscores() must not matter.
+  local_mocked_bindings(
+    fscores = function(...) stop("fscores called"),
+    .package = "mirt"
+  )
+  part <- RMreliability(df, draws = 50, rmu_iter = 5, seed = 1,
+                        boot = TRUE, boot_iter = 10, parallel = FALSE,
+                        statistics = c("alpha", "psi", "marginal"),
+                        output = "dataframe")
+  expect_identical(part, full[1:3, ])
+  expect_error(RMreliability(df, statistics = "omega"))
+})
+
+test_that("statistics picks rows in the fixed order", {
+  skip_on_cran()
+  skip_if_not_installed("mirt")
+  skip_if_not_installed("ggdist")
+  df <- make_dichotomous()
+  res <- RMreliability(df, draws = 50, rmu_iter = 5, seed = 1,
+                       statistics = c("rmu", "alpha"), output = "dataframe")
+  expect_identical(res$metric, c("Cronbach's alpha", "RMU (WLE)"))
+  expect_identical(rownames(res), c("1", "2"))
+})

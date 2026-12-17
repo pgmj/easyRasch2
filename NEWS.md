@@ -1,3 +1,9 @@
+# easyRasch2 (development version)
+
+- `RMreliability()` gains `statistics`, to report only some of the four
+  coefficients. Without `"rmu"` no `mirt` model is fitted. Results do not
+  change.
+
 # easyRasch2 1.5.0
 
 ## New functions
