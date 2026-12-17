@@ -17,7 +17,7 @@ RMUreliability()) from plausible values drawn with mirt::fscores()."><meta name=
 
     <a class="navbar-brand me-2" href="../index.html">easyRasch2</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.4.0.9020</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.5.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,7 @@ distribution), and the relative measurement uncertainty (RMU,
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  theta_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="fl">10</span><span class="op">)</span>,</span>
+<span>  statistics <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"alpha"</span>, <span class="st">"psi"</span>, <span class="st">"marginal"</span>, <span class="st">"rmu"</span><span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="st">"kable"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -148,6 +149,13 @@ argument of the same name in <code><a href="RMreliabilityCurve.html">RMreliabili
 grid instead.</p></dd>
 
 
+<dt id="arg-statistics">statistics<a class="anchor" aria-label="anchor" href="#arg-statistics"></a></dt>
+<dd><p>Character vector. Which coefficients to report, any of
+<code>"alpha"</code>, <code>"psi"</code>, <code>"marginal"</code> and <code>"rmu"</code>. Default all four. Without
+<code>"rmu"</code> no <code>mirt</code> model is fitted and <code>draws</code>, <code>rmu_iter</code>, <code>estim</code> and
+<code>theta_range</code> are ignored. The other coefficients do not change.</p></dd>
+
+
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>Character. <code>"kable"</code> (default) for a <code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code>
 table, or <code>"dataframe"</code>.</p></dd>
@@ -156,10 +164,12 @@ table, or <code>"dataframe"</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
 
-<ul><li><p><code>output = "kable"</code>: a <code>knitr_kable</code> table with one row per coefficient.</p></li>
+<ul><li><p><code>output = "kable"</code>: a <code>knitr_kable</code> table with one row per coefficient
+in <code>statistics</code>.</p></li>
 <li><p><code>output = "dataframe"</code>: a data.frame with the columns <code>metric</code>
 (<code>"Cronbach's alpha"</code>, <code>"PSI"</code>, <code>"Marginal (curve mean)"</code> and
-<code>"RMU (&lt;estim&gt;)"</code>), <code>estimate</code>, <code>lower</code>, <code>upper</code> and <code>notes</code>.</p></li>
+<code>"RMU (&lt;estim&gt;)"</code>, those in <code>statistics</code>), <code>estimate</code>, <code>lower</code>,
+<code>upper</code> and <code>notes</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

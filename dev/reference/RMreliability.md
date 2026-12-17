@@ -25,6 +25,7 @@ RMreliability(
   seed = NULL,
   verbose = FALSE,
   theta_range = c(-10, 10),
+  statistics = c("alpha", "psi", "marginal", "rmu"),
   output = "kable"
 )
 ```
@@ -105,6 +106,13 @@ RMreliability(
   [`RMreliabilityCurve()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliabilityCurve.md)
   sets the plotted grid instead.
 
+- statistics:
+
+  Character vector. Which coefficients to report, any of `"alpha"`,
+  `"psi"`, `"marginal"` and `"rmu"`. Default all four. Without `"rmu"`
+  no `mirt` model is fitted and `draws`, `rmu_iter`, `estim` and
+  `theta_range` are ignored. The other coefficients do not change.
+
 - output:
 
   Character. `"kable"` (default) for a
@@ -113,12 +121,13 @@ RMreliability(
 
 ## Value
 
-- `output = "kable"`: a `knitr_kable` table with one row per
-  coefficient.
+- `output = "kable"`: a `knitr_kable` table with one row per coefficient
+  in `statistics`.
 
 - `output = "dataframe"`: a data.frame with the columns `metric`
   (`"Cronbach's alpha"`, `"PSI"`, `"Marginal (curve mean)"` and
-  `"RMU (<estim>)"`), `estimate`, `lower`, `upper` and `notes`.
+  `"RMU (<estim>)"`, those in `statistics`), `estimate`, `lower`,
+  `upper` and `notes`.
 
 ## Details
 

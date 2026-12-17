@@ -2,6 +2,14 @@
 
 ## easyRasch2 (development version)
 
+- [`RMreliability()`](https://pgmj.github.io/easyRasch2/dev/reference/RMreliability.md)
+  gains `statistics`, to report only some of the four coefficients.
+  Without `"rmu"` no `mirt` model is fitted. Results do not change.
+
+## easyRasch2 1.5.0
+
+CRAN release: 2026-12-15
+
 ### New functions
 
 - [`RMitemCatFit()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemCatFit.md)
@@ -91,8 +99,10 @@
   [`RMitemICCPlot()`](https://pgmj.github.io/easyRasch2/dev/reference/RMitemICCPlot.md)
   takes `grouping` (was `method`), and plots no longer rely on colour
   alone.
-- Help pages reviewed throughout. New
-  [`vignette("dif")`](https://pgmj.github.io/easyRasch2/dev/articles/dif.md).
+- Help pages reviewed throughout.
+- New
+  [`vignette("dif")`](https://pgmj.github.io/easyRasch2/dev/articles/dif.md)
+  on Differential Item Functioning.
 
 ### Bug fixes
 
